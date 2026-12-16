@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 public actor MockProcessRunner: ProcessRunner {
     /// Keyed by `<executable name> <arguments joined by space>`.
@@ -6,6 +7,14 @@ public actor MockProcessRunner: ProcessRunner {
     public var defaultOutput: ProcessOutput
     public var error: ProcessError?
     public private(set) var calls: [String] = []
+
+    private nonisolated let streamed =
+        Mutex<[[String: String]?]>([])
+
+    /// The environment passed to each `stream` call.
+    public nonisolated var streamEnvironments: [[String: String]?] {
+        streamed.withLock { $0 }
+    }
 
     private nonisolated let streamLines: [String]
 
@@ -51,6 +60,7 @@ public actor MockProcessRunner: ProcessRunner {
         directory: URL?,
         environment: [String: String]?
     ) -> ProcessStream {
+        streamed.withLock { $0.append(environment) }
         let lines = streamLines
         let events = AsyncStream<ProcessEvent> { continuation in
             for line in lines { continuation.yield(.line(line)) }

@@ -29,11 +29,13 @@ nonisolated public struct SandboxSettings: Sendable {
         "Bash(git push --force*)",
         "Bash(xcodebuild*)",
         "Bash(open *)",
-        "Bash(osascript *)"
+        "Bash(osascript *)",
+        "Bash(mdfind*)",
+        "Bash(mdls*)"
     ]
 
     public static let guardedTools =
-        "Read|Edit|Write|MultiEdit|Glob|Grep|NotebookEdit"
+        "Read|Edit|Write|MultiEdit|Glob|Grep|NotebookEdit|LSP"
 
     public init() {}
 
@@ -42,7 +44,9 @@ nonisolated public struct SandboxSettings: Sendable {
     public func data(
         worktree: URL,
         guardScript: URL,
-        extraFolders: [URL] = []
+        extraFolders: [URL] = [],
+        unixSockets: [String] = [],
+        userFolders: [String] = SandboxSettings.darwinUserFolders()
     ) throws -> Data {
         let extra = extraFolders.map(\.path)
         let caches = [
@@ -57,7 +61,7 @@ nonisolated public struct SandboxSettings: Sendable {
             "~/.config/gh",
             "~/.ssh",
             "~/.gnupg"
-        ] + caches + [worktree.path] + extra
+        ] + caches + [worktree.path] + extra + userFolders
         let command = [
             "/bin/zsh",
             Self.shellQuoted(guardScript.path),
@@ -72,7 +76,7 @@ nonisolated public struct SandboxSettings: Sendable {
                 "filesystem": [
                     "denyRead": ["~/"],
                     "allowRead": allowRead,
-                    "allowWrite": caches + [worktree.path] + extra
+                    "allowWrite": caches + [worktree.path] + extra + userFolders
                 ],
                 "network": [
                     "allowedDomains": [
@@ -80,7 +84,13 @@ nonisolated public struct SandboxSettings: Sendable {
                         "*.github.com",
                         "*.githubusercontent.com"
                     ],
-                    "strictAllowlist": true
+                    "strictAllowlist": true,
+                    "allowMachLookup": [
+                        "com.apple.CoreSimulator.*",
+                        "com.apple.trustd.agent",
+                        "com.apple.trustd"
+                    ],
+                    "allowUnixSockets": unixSockets
                 ],
                 "credentials": [
                     "files": [
@@ -109,18 +119,35 @@ nonisolated public struct SandboxSettings: Sendable {
         to file: URL,
         worktree: URL,
         guardScript: URL,
-        extraFolders: [URL] = []
+        extraFolders: [URL] = [],
+        unixSockets: [String] = [],
+        userFolders: [String] = SandboxSettings.darwinUserFolders()
     ) throws {
         let data = try data(
             worktree: worktree,
             guardScript: guardScript,
-            extraFolders: extraFolders
+            extraFolders: extraFolders,
+            unixSockets: unixSockets,
+            userFolders: userFolders
         )
         try FileManager.default.createDirectory(
             at: file.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
         try data.write(to: file, options: .atomic)
+    }
+
+    /// DARWIN_USER_TEMP_DIR and DARWIN_USER_CACHE_DIR, which tools such as
+    /// the TLS stack use.
+    public static func darwinUserFolders() -> [String] {
+        var folders = [FileManager.default.temporaryDirectory.path]
+        var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+        if confstr(_CS_DARWIN_USER_CACHE_DIR, &buffer, buffer.count) > 0 {
+            let bytes = buffer.prefix { $0 != 0 }
+                .map { UInt8(bitPattern: $0) }
+            folders.append(String(decoding: bytes, as: UTF8.self))
+        }
+        return folders.map { $0.hasSuffix("/") ? String($0.dropLast()) : $0 }
     }
 
     private static func shellQuoted(_ path: String) -> String {

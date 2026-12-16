@@ -57,6 +57,29 @@ struct PromptBuilderTests {
         #expect(text.contains("`blocked`"))
     }
 
+    @Test func triageNewHasAnalysisTemplate() {
+        let text = prompt(.triage, .triageNew)
+        #expect(text.contains("## Analysis"))
+        #expect(text.contains("**Blocking:**"))
+        #expect(text.contains("Spec and canvas"))
+        #expect(text.contains("Do not change the issue's board status"))
+    }
+
+    @Test func triageCommentFoldsAnswersAndDecides() {
+        let text = prompt(.triage, .triageComment(commentID: 5))
+        #expect(text.contains("fold the answer"))
+        #expect(text.contains("PM-DECISION: code"))
+    }
+
+    @Test func codeSpellsOutTheWorkflow() {
+        let text = prompt(.code, .code(brief: nil))
+        #expect(text.contains("Closes #7"))
+        #expect(text.contains("git push -u origin HEAD"))
+        #expect(text.contains("Never force-push"))
+        #expect(text.contains("merge `origin/main`"))
+        #expect(text.contains("gh issue view 7 --comments"))
+    }
+
     @Test func failureQuotesTheLog() {
         let text = prompt(
             .triage,

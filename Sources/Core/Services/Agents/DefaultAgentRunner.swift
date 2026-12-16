@@ -12,6 +12,8 @@ public actor DefaultAgentRunner: AgentRunner {
     private let locator: any ExecutableLocator
     private let guardScript: URL?
     private let paths: AppPaths
+    private let tokens: (any TokenProvider)?
+    private var activity: (any NSObjectProtocol)?
     private var active: [String: Active] = [:]
     private var timedOut: Set<UUID> = []
     private let logger = Logger(
@@ -27,12 +29,36 @@ public actor DefaultAgentRunner: AgentRunner {
             forResource: "agent-path-guard",
             withExtension: "sh"
         ),
-        paths: AppPaths = .standard
+        paths: AppPaths = .standard,
+        tokens: (any TokenProvider)? = nil
     ) {
         self.runner = runner
         self.locator = locator
         self.guardScript = guardScript
         self.paths = paths
+        self.tokens = tokens
+    }
+
+    /// The sandbox can't reach the keychain, so gh needs `GH_TOKEN`; a GUI
+    /// app's PATH lacks Homebrew, so the path guard couldn't find jq.
+    public nonisolated static func environment(
+        token: String?,
+        home: String
+    ) -> [String: String] {
+        var environment = [
+            "PATH": [
+                "\(home)/.local/bin",
+                "/opt/homebrew/bin",
+                "/opt/homebrew/sbin",
+                "/usr/local/bin",
+                "/usr/bin",
+                "/bin",
+                "/usr/sbin",
+                "/sbin"
+            ].joined(separator: ":")
+        ]
+        if let token, !token.isEmpty { environment["GH_TOKEN"] = token }
+        return environment
     }
 
     public nonisolated static func arguments(
@@ -72,12 +98,15 @@ public actor DefaultAgentRunner: AgentRunner {
         guard active[key] == nil else {
             return Self.failed(.alreadyRunning)
         }
+        let token = await currentToken()
+        let socket = await gpgAgentSocket()
         do {
             try SandboxSettings().write(
                 to: request.settingsFile,
                 worktree: request.worktree,
                 guardScript: guardScript,
-                extraFolders: request.localGitDirectory.map { [$0] } ?? []
+                extraFolders: request.localGitDirectory.map { [$0] } ?? [],
+                unixSockets: socket.map { [$0] } ?? []
             )
         } catch {
             return Self.failed(.launchFailed(error.localizedDescription))
@@ -86,12 +115,16 @@ public actor DefaultAgentRunner: AgentRunner {
             executable,
             arguments: Self.arguments(for: request),
             directory: request.worktree,
-            environment: nil
+            environment: Self.environment(
+                token: token,
+                home: FileManager.default.homeDirectoryForCurrentUser.path
+            )
         )
         active[key] = Active(
             runID: request.run.id,
             terminate: process.terminate
         )
+        beginActivityIfNeeded()
         let (stream, continuation) = AsyncStream<AgentEvent>.makeStream()
         continuation.onTermination = { reason in
             if case .cancelled = reason { process.terminate() }
@@ -125,6 +158,67 @@ public actor DefaultAgentRunner: AgentRunner {
     }
 
     // MARK: Helpers
+
+    private func beginActivityIfNeeded() {
+        guard activity == nil else { return }
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: [.userInitiated, .idleSystemSleepDisabled],
+            reason: "Agent run"
+        )
+    }
+
+    private func endActivityIfIdle() {
+        guard active.isEmpty, let activity else { return }
+        ProcessInfo.processInfo.endActivity(activity)
+        self.activity = nil
+    }
+
+    private func currentToken() async -> String? {
+        guard let tokens else { return nil }
+        do {
+            return try await tokens.token()
+        } catch {
+            logger.error("Token failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Starts gpg-agent and returns its socket, so commits can be signed.
+    private func gpgAgentSocket() async -> String? {
+        let gpgconf: URL
+        do {
+            gpgconf = try await locator.locate("gpgconf")
+        } catch {
+            logger.debug("gpgconf not found")
+            return nil
+        }
+        do {
+            _ = try await runner.run(
+                gpgconf,
+                arguments: ["--launch", "gpg-agent"],
+                directory: nil,
+                environment: nil,
+                stdin: nil
+            )
+            let output = try await runner.run(
+                gpgconf,
+                arguments: ["--list-dirs", "agent-socket"],
+                directory: nil,
+                environment: nil,
+                stdin: nil
+            )
+            let socket = output.stdout
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard output.status == 0, !socket.isEmpty else {
+                logger.error("gpgconf gave no agent socket")
+                return nil
+            }
+            return socket
+        } catch {
+            logger.error("gpgconf failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
 
     private func markTimedOut(_ runID: UUID) {
         timedOut.insert(runID)
@@ -162,6 +256,7 @@ public actor DefaultAgentRunner: AgentRunner {
         }
         watchdog.cancel()
         active[key] = nil
+        endActivityIfIdle()
         let didTimeOut = timedOut.remove(request.run.id) != nil
         continuation.yield(.finished(AgentOutcome(
             exitCode: exitCode,

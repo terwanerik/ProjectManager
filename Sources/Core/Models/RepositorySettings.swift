@@ -6,7 +6,7 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     public var pollInterval: Int = 300
     public var models: [AgentRole: ModelChoice] = defaultModels
     public var attemptLimit: Int = 3
-    public var timeLimitMinutes: Int = 60
+    public var timeLimitMinutes: Int = 240
     public var allowedUsers: AllowedUsers = .collaborators
     public var requireWorkflowApproval: Bool = true
     public var autoPublish: Bool = false
@@ -28,7 +28,7 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         pollInterval: Int = 300,
         models: [AgentRole: ModelChoice] = defaultModels,
         attemptLimit: Int = 3,
-        timeLimitMinutes: Int = 60,
+        timeLimitMinutes: Int = 240,
         allowedUsers: AllowedUsers = .collaborators,
         requireWorkflowApproval: Bool = true,
         autoPublish: Bool = false,

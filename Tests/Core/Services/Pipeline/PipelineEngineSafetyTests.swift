@@ -5,9 +5,14 @@ import Testing
 struct PipelineEngineSafetyTests {
     private typealias F = PipelineFixtures
 
+    private static let limit = TimeInterval(
+        RepositorySettings.defaults(for: PipelineFixtures.repository.id)
+            .timeLimitMinutes * 60
+    )
+
     @Test func runPastTheTimeLimitIsStopped() {
-        let old = F.run(.code, .running, age: 61 * 60)
-        let fresh = F.run(.test, .running, issue: 2, age: 59 * 60)
+        let old = F.run(.code, .running, age: Self.limit + 60)
+        let fresh = F.run(.test, .running, issue: 2, age: Self.limit - 60)
         let actions = F.actions(F.snapshot(runs: [old, fresh]))
         #expect(actions == [.stopRun(old.id)])
     }
@@ -18,7 +23,7 @@ struct PipelineEngineSafetyTests {
     }
 
     @Test func timedOutIssueDoesNotGetASecondRun() {
-        let old = F.run(.triage, .running, age: 2 * 3600)
+        let old = F.run(.triage, .running, age: Self.limit + 3600)
         let snapshot = F.snapshot(issues: [F.issue(1)], runs: [old])
         #expect(F.actions(snapshot) == [.stopRun(old.id)])
     }
@@ -26,7 +31,7 @@ struct PipelineEngineSafetyTests {
     @Test func pausedOnlyStopsRuns() {
         var settings = RepositorySettings.defaults(for: F.repository.id)
         settings.isPaused = true
-        let old = F.run(.code, .running, issue: 9, age: 2 * 3600)
+        let old = F.run(.code, .running, issue: 9, age: Self.limit + 3600)
         let snapshot = F.snapshot(
             issues: [
                 F.issue(1),

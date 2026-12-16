@@ -144,7 +144,8 @@ public final class AppEnvironment {
             agentRunner: DefaultAgentRunner(
                 runner: processRunner,
                 locator: locator,
-                paths: paths
+                paths: paths,
+                tokens: tokens
             ),
             runStore: DefaultRunStore(url: paths.runs),
             logStore: DefaultLogStore(),

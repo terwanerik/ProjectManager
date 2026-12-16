@@ -9,7 +9,7 @@ struct RepositorySettingsTests {
         #expect(settings.repositoryID == "a/b")
         #expect(settings.pollInterval == 300)
         #expect(settings.attemptLimit == 3)
-        #expect(settings.timeLimitMinutes == 60)
+        #expect(settings.timeLimitMinutes == 240)
         #expect(settings.allowedUsers == .collaborators)
         #expect(settings.requireWorkflowApproval)
         #expect(!settings.autoPublish)

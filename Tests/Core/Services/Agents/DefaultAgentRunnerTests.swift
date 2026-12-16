@@ -68,13 +68,15 @@ struct DefaultAgentRunnerTests {
     private func runner(
         _ process: any ProcessRunner,
         folder: URL,
-        locator: any ExecutableLocator = MockExecutableLocator()
+        locator: any ExecutableLocator = MockExecutableLocator(),
+        tokens: (any TokenProvider)? = nil
     ) -> DefaultAgentRunner {
         DefaultAgentRunner(
             runner: process,
             locator: locator,
             guardScript: folder.appending(path: "agent-path-guard.sh"),
-            paths: AppPaths(root: folder)
+            paths: AppPaths(root: folder),
+            tokens: tokens
         )
     }
 
@@ -91,6 +93,41 @@ struct DefaultAgentRunnerTests {
             "--permission-mode", "acceptEdits",
             "--permission-prompts", "none"
         ])
+    }
+
+    @Test func environmentWithATokenSetsPathAndGHToken() {
+        let environment = DefaultAgentRunner.environment(
+            token: "abc",
+            home: "/Users/x"
+        )
+        let path = environment["PATH"] ?? ""
+        #expect(path.hasPrefix("/Users/x/.local/bin"))
+        #expect(path.contains("/opt/homebrew/bin"))
+        #expect(environment["GH_TOKEN"] == "abc")
+    }
+
+    @Test func environmentWithoutATokenHasNoGHToken() {
+        let environment = DefaultAgentRunner.environment(
+            token: nil,
+            home: "/Users/x"
+        )
+        #expect(environment["PATH"] != nil)
+        #expect(environment["GH_TOKEN"] == nil)
+    }
+
+    @Test func startPassesTheTokenToTheProcess() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let process = MockProcessRunner()
+        let runner = runner(
+            process,
+            folder: folder,
+            tokens: MockTokenProvider(token: "secret")
+        )
+        for await _ in await runner.start(request(in: folder)) {}
+        let environments = process.streamEnvironments
+        #expect(environments.count == 1)
+        #expect(environments.first??["GH_TOKEN"] == "secret")
     }
 
     @Test func resumeUsesResumeFlag() {

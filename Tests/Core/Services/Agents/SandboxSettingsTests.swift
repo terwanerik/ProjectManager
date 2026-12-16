@@ -7,12 +7,16 @@ struct SandboxSettingsTests {
     private let script = URL(filePath: "/tmp/pm/agent-path-guard.sh")
 
     private func settings(
-        extra: [URL] = []
+        extra: [URL] = [],
+        sockets: [String] = [],
+        userFolders: [String] = ["/var/folders/t"]
     ) throws -> [String: Any] {
         let data = try SandboxSettings().data(
             worktree: worktree,
             guardScript: script,
-            extraFolders: extra
+            extraFolders: extra,
+            unixSockets: sockets,
+            userFolders: userFolders
         )
         let object = try JSONSerialization.jsonObject(with: data)
         return try #require(object as? [String: Any])
@@ -70,6 +74,44 @@ struct SandboxSettingsTests {
         #expect(files["denyRead"] as? [String] == ["~/"])
         let network = try #require(sandbox["network"] as? [String: Any])
         #expect(network["strictAllowlist"] as? Bool == true)
+    }
+
+    @Test func allowsMachLookupSocketsAndUserFolders() throws {
+        let folders = ["/var/folders/t", "/var/folders/c"]
+        let sandbox = try #require(
+            try settings(
+                sockets: ["/run/agent.sock"],
+                userFolders: folders
+            )["sandbox"] as? [String: Any]
+        )
+        let network = try #require(sandbox["network"] as? [String: Any])
+        #expect(network["allowMachLookup"] as? [String] == [
+            "com.apple.CoreSimulator.*",
+            "com.apple.trustd.agent",
+            "com.apple.trustd"
+        ])
+        #expect(network["allowUnixSockets"] as? [String] == [
+            "/run/agent.sock"
+        ])
+        let files = try #require(sandbox["filesystem"] as? [String: Any])
+        let read = try #require(files["allowRead"] as? [String])
+        let write = try #require(files["allowWrite"] as? [String])
+        for folder in folders {
+            #expect(read.contains(folder))
+            #expect(write.contains(folder))
+        }
+    }
+
+    @Test func deniesSpotlightAndGuardsLSP() throws {
+        #expect(SandboxSettings.denyRules.contains("Bash(mdfind*)"))
+        #expect(SandboxSettings.denyRules.contains("Bash(mdls*)"))
+        #expect(SandboxSettings.guardedTools.contains("LSP"))
+    }
+
+    @Test func darwinUserFoldersHaveNoTrailingSlash() {
+        let folders = SandboxSettings.darwinUserFolders()
+        #expect(!folders.isEmpty)
+        #expect(folders.allSatisfy { !$0.hasSuffix("/") })
     }
 
     @Test func writeCreatesTheFile() throws {
