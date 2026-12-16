@@ -1,0 +1,112 @@
+import Foundation
+
+/// The per-run Claude Code settings: sandbox, deny rules and the path guard
+/// hook. Key names follow TabBook's verified `issue-agent-settings.json`.
+nonisolated public struct SandboxSettings: Sendable {
+    public static let denyRules = [
+        "Bash(gh pr merge*)",
+        "Bash(gh issue close*)",
+        "Bash(gh issue edit* --add-assignee*)",
+        "Bash(gh pr edit* --add-assignee*)",
+        "Bash(gh api*merge*)",
+        "Bash(git push --force*)",
+        "Bash(xcodebuild*)",
+        "Bash(open *)",
+        "Bash(osascript *)"
+    ]
+
+    public static let guardedTools =
+        "Read|Edit|Write|MultiEdit|Glob|Grep|NotebookEdit"
+
+    public init() {}
+
+    /// `extraFolders` are readable and writable too: a worktree commits into
+    /// its clone's `.git`, which lies outside the worktree.
+    public func data(
+        worktree: URL,
+        guardScript: URL,
+        extraFolders: [URL] = []
+    ) throws -> Data {
+        let extra = extraFolders.map(\.path)
+        let caches = [
+            "~/Library/Developer",
+            "~/Library/Caches",
+            "~/Library/org.swift.swiftpm"
+        ]
+        let allowRead = [
+            "~/.gitconfig",
+            "~/.gitignore",
+            "~/.config/git",
+            "~/.config/gh",
+            "~/.ssh",
+            "~/.gnupg"
+        ] + caches + [worktree.path] + extra
+        let command = [
+            "/bin/zsh",
+            Self.shellQuoted(guardScript.path),
+            Self.shellQuoted(worktree.path)
+        ].joined(separator: " ")
+        let settings: [String: Any] = [
+            "sandbox": [
+                "enabled": true,
+                "failIfUnavailable": true,
+                "allowUnsandboxedCommands": false,
+                "autoAllowBashIfSandboxed": true,
+                "filesystem": [
+                    "denyRead": ["~/"],
+                    "allowRead": allowRead,
+                    "allowWrite": caches + [worktree.path] + extra
+                ],
+                "network": [
+                    "allowedDomains": [
+                        "github.com",
+                        "*.github.com",
+                        "*.githubusercontent.com"
+                    ],
+                    "strictAllowlist": true
+                ],
+                "credentials": [
+                    "files": [
+                        ["path": "~/.gnupg/private-keys-v1.d", "mode": "deny"],
+                        ["path": "~/.gnupg/openpgp-revocs.d", "mode": "deny"]
+                    ]
+                ]
+            ],
+            "permissions": ["deny": Self.denyRules],
+            "hooks": [
+                "PreToolUse": [
+                    [
+                        "matcher": Self.guardedTools,
+                        "hooks": [["type": "command", "command": command]]
+                    ]
+                ]
+            ]
+        ]
+        return try JSONSerialization.data(
+            withJSONObject: settings,
+            options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        )
+    }
+
+    public func write(
+        to file: URL,
+        worktree: URL,
+        guardScript: URL,
+        extraFolders: [URL] = []
+    ) throws {
+        let data = try data(
+            worktree: worktree,
+            guardScript: guardScript,
+            extraFolders: extraFolders
+        )
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: file, options: .atomic)
+    }
+
+    private static func shellQuoted(_ path: String) -> String {
+        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+}
