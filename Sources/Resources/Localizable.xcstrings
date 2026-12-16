@@ -1,0 +1,4165 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Actions.Column.Reference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Column.Role": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Column.Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Column.Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Column.Workflow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflow"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Options.AutoPublish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Publish automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Options.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Options.RequireApproval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes to workflows wait for approval"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Cancelled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelled"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Passed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.PublishRole": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publish"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Queued": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Run.Skipped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run a runner for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Idle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online, waiting for jobs"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.InstallingAutomatically": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing automatically…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.NotInstalled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.PublicNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-hosted runners are only used for private repositories."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Restart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Restarting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restarting runner…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Start": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.Starting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting runner…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runs.Empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No workflow runs yet"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runs.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflow runs"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld workflows"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.AddWorkflows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add workflows"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.BuildCommand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build command"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.Detect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.NoLocalFolder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the repository's local folder in its settings first."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.OpenPullRequest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open pull request"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.Placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.PublishCommand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publish command"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.PublishHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs after each merge to the default branch when auto-publish is on."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.TestCommand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test command"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.UpdateWorkflows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update workflows"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Verification.WorkflowsHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens a pull request with the workflows. Merging it is your approval."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Workflows.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflow files"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Workflows.Managed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Managed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Comment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Coordinator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coordinator"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Test": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agent.Role.Triage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triage"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Discard.Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Discard.ConfirmMessage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work that is not pushed is lost for good."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Discard.ConfirmTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard this worktree?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Empty.Message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents show up here when they start on an issue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Empty.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agents yet"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Error.Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Error.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Discard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard worktree"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing logged yet"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.Error": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fail"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.Result": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ok"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.System": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "info"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.Tool": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tool"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Kind.User": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "user"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.NoSelection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an agent to see its log"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Log.Stop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Row.CleanedUp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cleaned up"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Row.Kept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "worktree kept"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Row.Worktree": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "worktree %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Section.NeedsYou": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Section.Queued": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Section.Recent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.Section.Running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.NeedsInput": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs your answer"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.Queued": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.Running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.Stopped": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Agents.State.Succeeded": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Succeeded"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.ChecksPassed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks passed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.CopyLink": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.FiledByYou": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filed by you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.MergedByYou": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged by you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.MoveToTodo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Todo"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.NeedsYou": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs your answer"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.NextUp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next up"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.OpenOnGitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open on GitHub"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.Queued": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Queued"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.AddIssue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add issue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.Backlog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backlog"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.BacklogSubtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triage runs on arrival"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.Duplicate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.InProgress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.InReview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In review"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.InReviewSubtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waits for you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.NotPlanned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not planned"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.Todo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Column.TodoSubtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code picks up from the top"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Error.Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Error.RefusedDrop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents and GitHub move issues into In progress, In review and Done. You can move an issue to Backlog or Todo."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Error.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.AgentAuthor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.AgentsNeverAssign": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents never assign anyone."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.CommentButton": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.CommentFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't post the comment. Try again."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.CommentFootnote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posted to GitHub as you. Triage reads it and decides what happens next."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.CommentPlaceholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a comment"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.CommentsTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comments"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.DescriptionTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.History": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.NoComments": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comments yet."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.NoDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No description."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.NoSelection": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select an issue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.Unassigned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Loading.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load issues: %@. Retrying."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Loading.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading issues from GitHub…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.ApprovalTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ needs your approval"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.Approve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.QuestionTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has a question"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.Reject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reject"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.ReplyOnGitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply on GitHub"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NeedsYou.SendAnswer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send answer"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NewIssue.BodyField": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NewIssue.Cancel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NewIssue.Create": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NewIssue.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Issue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.NewIssue.TitleField": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Search.Prompt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Toolbar.Inspector": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspector"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Toolbar.ShowClosed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Closed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Composer.Placeholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message the coordinator"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Composer.Send": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.NoFolder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose this repository's local folder in its settings to use the Coordinator."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Proposal.Apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Proposal.Discard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Proposal.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposed change"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex session pm-%1$@ · %2$@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Terminal.Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex isn't running, so the Coordinator runs in Terminal. Its replies and proposed settings show here."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Terminal.OpenTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Terminal"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coordinator"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ActionsError.decoding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the answer: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ActionsError.http": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Actions answered with status %lld."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ActionsError.notFound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Actions could not find that."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ActionsError.notSignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are not signed in to GitHub."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.AgentError.alreadyRunning": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent is already working on this issue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.AgentError.claudeNotFound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not find the claude command."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.AgentError.launchFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the agent: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.CoordinatorError.rexUnavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex is not available."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.CoordinatorError.sendFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not send the message: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.CoordinatorError.sessionMissing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The coordinator session is not running."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.decoding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read GitHub's answer: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.http": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub answered with status %lld."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.notFound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub could not find that."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.notSignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are not signed in to GitHub."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are offline."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.rateLimited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate limit reached until %@."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.GitHubError.statusUnavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issue statuses are not available here."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.LoginItemError.failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not change the login item: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ProcessError.launchFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the process: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ProcessError.nonZeroExit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The process exited with %1$lld: %2$@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.ProcessError.notFound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not find %@."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunStoreError.readFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the run history: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunStoreError.writeFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the run history: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunnerError.downloadFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not download the runner: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunnerError.launchFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not start the runner: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunnerError.publicRepository": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not attach a runner to a public repository."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.RunnerError.registrationFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not register the runner: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.SettingsError.noProposal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no proposed change."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.SettingsError.readFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the settings: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.SettingsError.writeFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the settings: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.WorktreeError.gitFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git failed: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.WorktreeError.notARepository": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local folder is not a git repository."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.WorktreeError.notFound": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The worktree does not exist."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.WorktreeError.unpushedWork": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This worktree has work that is not pushed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Attention": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs your answer"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Empty": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No agents running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.PauseAll": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause all"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Question.Detail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has a question for you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.ResumeAll": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume all"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Notification.Question.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has a question · %2$@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Failure.Comment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ failed: %2$@\n\n```\n%3$@\n```\n\nThe Code agent is fixing it."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.History.Asked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asked you a question"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.History.Dispatched": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started the %@ workflow"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.History.Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Publish.FailedBody": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nFiled by Publish."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Publish.FailedTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publish failed on %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.Approval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull request #%lld changes workflow or build scripts. Run the build anyway?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.Approve": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.AttemptLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%lld did not get past the attempt limit. How should it continue?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.Reject": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reject"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "RelayTrack.State.Blocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "needs you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "RelayTrack.State.Done": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "done"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "RelayTrack.State.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "RelayTrack.State.Pending": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pending"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "RelayTrack.State.Running": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Add.ChooseFolder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Folder…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Add.Explanation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a local clone. Project Manager links it to GitHub through its remote, and agents and the Coordinator work only inside it."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Add.Footnote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board columns are GitHub issue statuses."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Add.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Error.Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Error.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Folder.GitFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git failed: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Folder.NoBuildSystem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Xcode project or Swift package found in this folder."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Folder.NoGitHubRemote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This repository has no GitHub remote."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Folder.NotARepository": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder is not a git repository."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Header.Subtitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld tracked · signed in as %2$@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Header.SubtitleSignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tracked · not signed in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Header.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositories"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Remove.Confirm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Remove.MenuItem": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Remove.Message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The local folder, the agents' worktrees and everything on GitHub stay as they are."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Remove.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop tracking %@?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Runner.Busy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busy"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Runner.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Runner.Idle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idle"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Runner.NotInstalled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Runner.Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.Agents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.Name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracked"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.OpenIssues": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.Questions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Table.Runner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Account": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Claude": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.ClaudePath": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code path"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.ClaudePathPlaceholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.General": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.LaunchAtLogin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Notifications": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show notifications"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Rex": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.RexAvailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex is running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.RexChecking": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.RexEnabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Rex for the coordinator"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.RexStatus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.RexUnavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex is not running"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.SignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with gh as %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.SignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run gh auth login in Terminal"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.AllowedUsers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who can start agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.AllowedUsersHint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text from anyone else waits for you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.AttemptLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attempts before asking you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.AutoPublish": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publish pull requests automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ChooseFolder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Collaborators": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collaborators"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.DeleteConfirmation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the notes for this repository?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.FolderMismatch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder belongs to %1$@, not %2$@."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ListedUsers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listed users"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ListedUsersPlaceholder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logins, separated by commas"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.LocalFolder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local folder"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Memory": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.MemoryNotes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Models": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Models"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.NotSet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause agents for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Pipeline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Poll.1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Poll.15": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Poll.5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.PollInterval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check GitHub every"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Reveal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reveal"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Runner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run workflows on this Mac"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Safety": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safety"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Time.120": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 hours"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Time.30": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Time.60": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.TimeLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop a run after"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.WorkflowApproval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask before workflow changes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Action.CheckAgain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Action.Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Action.ContinueAnyway": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue anyway"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.InstallFirst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Claude Code first"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.LoginStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.OtherMethod": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with %@; agents need a claude.ai login for connectors such as the design canvas."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents need a signed-in Claude account."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.SignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in (claude.ai)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.SignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude sign-in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read the sign-in status."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.InstallStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs the agents that work on your issues."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.TooOld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version can't run background sessions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.UpdateStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command line developer tools are missing."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provides git, which every repository operation uses."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the command line developer tools."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command line tools"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPG signing"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPGMissing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit signing is on, but GPG isn't available."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPGStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install GPG with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents commit for you, so signing must work unattended."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.SSH": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents can't sign commits with SSH keys yet: the sandbox blocks the SSH agent. Use GPG signing, or disable signing for agent commits."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit signing"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.CopyCommand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the command into Terminal:"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to fix"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.LearnMore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learn more"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.InstallFirst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the GitHub CLI first"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.LoginStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with the GitHub CLI."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.MissingScopes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token lacks these scopes: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs repo and workflow access to manage issues and create workflow files."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.RefreshStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the missing scopes to your login."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedInAs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to GitHub."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub sign-in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.UnknownScopes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read the token's scopes; it needs Contents, Issues, Pull requests, Actions and Workflows write access."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Broken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GitHub CLI doesn't run."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GitHub CLI isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talks to GitHub for issues, pull requests and Actions."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the GitHub CLI with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Intro.Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project Manager drives Claude Code and the GitHub CLI on this Mac. These checks make sure both are installed and signed in."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jq isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent's path guard uses it to check tool calls."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install jq with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jq"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Rex the Coordinator opens in Terminal instead."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets the app drive the Coordinator session."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Rex and open it once to manage the Coordinator from the app."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Section.Optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Section.Required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Summary.Missing": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld required item needs attention."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld required items need attention."
+                }
+              }
+            }
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Summary.Ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything's ready."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Window.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building Xcode projects needs Xcode."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds and tests Xcode projects."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Xcode from the App Store"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Connection.Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline. Showing the last data; running agents continue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Connection.RateLimited": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub rate limit reached. Resumes at %@."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Error.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Footer.Restart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Footer.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.CheckSetup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Setup…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.Inspector": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Inspector"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.Issues": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.MoveToTodo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move Issue to Todo"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.NewIssue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Issue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.NewTab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Tab"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.PauseAgents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause Agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.Search": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.MenuBar.Label": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Runner.Failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Runner.NotInstalled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner not installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Runner.Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner offline"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Runner.Online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner online"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Runner.Restarting": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restarting runner…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Search.Prompt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Section.Actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Section.Agents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Section.Board": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Board"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Section.Coordinator": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coordinator"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Section.Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.SignIn.Button": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to sign in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.SignIn.Help": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run “gh auth login” in Terminal, then reopen Project Manager."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.SignIn.Message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project Manager uses your GitHub CLI login."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.SignIn.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to GitHub"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Toolbar.Inspector": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle inspector"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Toolbar.NewIssue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New issue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Toolbar.PauseAgents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Toolbar.ResumeAgents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Window.NotTracked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository not tracked"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Window.Repositories": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositories"
+          }
+        }
+      },
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}

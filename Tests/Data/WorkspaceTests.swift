@@ -1,0 +1,130 @@
+import Foundation
+import Testing
+@testable import ProjectManager
+
+@MainActor
+struct WorkspaceTests {
+    private let repo = "o/r"
+
+    private func issue(
+        _ number: Int,
+        status: IssueStatus = .inProgress,
+        labels: [String] = [],
+        age: TimeInterval = 0
+    ) -> ProjectManager.Issue {
+        ProjectManager.Issue(
+            number: number,
+            nodeID: "n\(number)",
+            repositoryID: repo,
+            title: "t",
+            body: "",
+            author: "me",
+            status: status,
+            labels: labels,
+            assignees: [],
+            pullRequestNumber: nil,
+            updatedAt: Date(timeIntervalSince1970: 1_000_000 - age)
+        )
+    }
+
+    private func run(
+        _ role: AgentRole,
+        _ state: RunState,
+        issue: Int,
+        at seconds: TimeInterval
+    ) -> AgentRun {
+        AgentRun(
+            id: UUID(),
+            repositoryID: repo,
+            issueNumber: issue,
+            role: role,
+            model: .sonnet,
+            state: state,
+            sessionID: UUID(),
+            attempt: 1,
+            startedAt: Date(timeIntervalSince1970: seconds),
+            endedAt: nil,
+            worktreePath: nil,
+            branch: nil,
+            summary: ""
+        )
+    }
+
+    @Test func progressFromLatestRunPerStage() {
+        let item = issue(1, labels: ["ready"])
+        let workspace = Workspace(
+            runs: [
+                run(.triage, .succeeded, issue: 1, at: 1),
+                run(.code, .succeeded, issue: 1, at: 2),
+                run(.build, .failed, issue: 1, at: 3),
+                run(.test, .running, issue: 1, at: 4)
+            ]
+        )
+        let progress = workspace.progress(for: item)
+        #expect(progress.state(of: .triage) == .done)
+        #expect(progress.state(of: .code) == .done)
+        #expect(progress.state(of: .build) == .failed)
+        #expect(progress.state(of: .test) == .running)
+    }
+
+    @Test func blockedIssueBlocksLatestStage() {
+        let item = issue(1, labels: ["ready", "blocked"])
+        let workspace = Workspace(
+            runs: [
+                run(.triage, .succeeded, issue: 1, at: 1),
+                run(.build, .failed, issue: 1, at: 2),
+                run(.code, .succeeded, issue: 1, at: 3)
+            ]
+        )
+        let progress = workspace.progress(for: item)
+        #expect(progress.state(of: .code) == .blocked)
+        #expect(progress.state(of: .build) == .failed)
+    }
+
+    @Test func readyWithoutRunsHasTriageDone() {
+        let workspace = Workspace()
+        let progress = workspace.progress(
+            for: issue(1, status: .todo, labels: ["ready"])
+        )
+        #expect(progress.state(of: .triage) == .done)
+        #expect(progress.state(of: .code) == .pending)
+    }
+
+    @Test func inReviewIsAllDone() {
+        let workspace = Workspace()
+        let progress = workspace.progress(for: issue(1, status: .inReview))
+        #expect(AgentRole.stages.allSatisfy { progress.state(of: $0) == .done })
+    }
+
+    @Test func issuesFilterAndSort() {
+        let workspace = Workspace(
+            issues: [
+                repo: [
+                    issue(1, status: .todo, age: 0),
+                    issue(2, status: .todo, age: 500),
+                    issue(3, status: .backlog, age: 100),
+                    issue(4, status: .backlog, age: 10)
+                ]
+            ]
+        )
+        #expect(
+            workspace.issues(in: repo, status: .todo).map(\.number) == [1, 2]
+        )
+        #expect(
+            workspace.issues(in: repo, status: .backlog).map(\.number)
+                == [4, 3]
+        )
+        #expect(workspace.issues(in: repo, status: .done).isEmpty)
+    }
+
+    @Test func demoDataHasOneQuestionAndActiveRuns() {
+        let workspace = DemoData.workspace()
+        #expect(workspace.questionCount == 1)
+        let blocked = workspace.issues(
+            in: DemoData.tabBook.id,
+            status: .inProgress
+        ).first { $0.number == 142 }
+        #expect(blocked.flatMap { workspace.question(for: $0) } != nil)
+        #expect(workspace.activeRuns(in: DemoData.tabBook.id).count == 3)
+    }
+}

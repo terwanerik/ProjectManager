@@ -1,0 +1,98 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "display-p3:0.35686,0.40784,0.89020,1.00000",
+      "srgb:0.16863,0.20000,0.56078,1.00000"
+    ],
+    "orientation" : {
+      "start" : {
+        "x" : 0.5,
+        "y" : 0
+      },
+      "stop" : {
+        "x" : 0.5,
+        "y" : 0.7
+      }
+    }
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.59608,0.63922,1.00000,1.00000"
+              }
+            }
+          ],
+          "image-name" : "1-chevron.svg",
+          "name" : "1-chevron"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.33333,0.77647,0.81961,1.00000"
+              }
+            }
+          ],
+          "image-name" : "2-track-top.svg",
+          "name" : "2-track-top"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.85098,0.76078,0.34118,1.00000"
+              }
+            }
+          ],
+          "image-name" : "3-track-middle.svg",
+          "name" : "3-track-middle"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.78824,0.60392,0.94118,1.00000"
+              }
+            }
+          ],
+          "image-name" : "4-track-bottom.svg",
+          "name" : "4-track-bottom"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

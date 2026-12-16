@@ -1,0 +1,30 @@
+{
+  "configurations": [
+    {
+      "id": "6F1C0A52-3B1E-4C2D-9A0E-2B7D51E4B201",
+      "name": "Default",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": {
+      "targets": [
+        {
+          "containerPath": "container:ProjectManager.xcodeproj",
+          "identifier": "000000000000000100000000",
+          "name": "ProjectManager"
+        }
+      ]
+    }
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:ProjectManager.xcodeproj",
+        "identifier": "0330F84830D28CF6001421CE",
+        "name": "Tests"
+      }
+    }
+  ],
+  "version": 1
+}

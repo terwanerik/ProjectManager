@@ -1,0 +1,15 @@
+{
+  "originHash" : "c81258d6a6641904c7829932c920bef12c667e0dc8137684f586f724a282dbb0",
+  "pins" : [
+    {
+      "identity" : "commons",
+      "kind" : "remoteSourceControl",
+      "location" : "git@github.com:terwanerik/Commons.git",
+      "state" : {
+        "revision" : "92443cac73963ff164babb2bb6d8eb0ef8dd181b",
+        "version" : "0.2.3"
+      }
+    }
+  ],
+  "version" : 3
+}

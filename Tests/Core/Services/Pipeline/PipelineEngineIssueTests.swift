@@ -1,0 +1,135 @@
+import Foundation
+import Testing
+@testable import ProjectManager
+
+struct PipelineEngineIssueTests {
+    private typealias F = PipelineFixtures
+
+    @Test func newBacklogIssueIsTriaged() {
+        let actions = F.actions(F.snapshot(issues: [F.issue(1)]))
+        #expect(actions == [.startAgent(.triage, issue: 1, task: .triageNew)])
+    }
+
+    @Test func readyIssueIsNotTriagedAgain() {
+        let issue = F.issue(1, labels: [IssueLabel.ready])
+        #expect(F.actions(F.snapshot(issues: [issue])).isEmpty)
+    }
+
+    @Test func issueWithTriageRunIsNotTriagedAgain() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1)],
+            runs: [F.run(.triage, .succeeded)]
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
+    @Test func issuesByOthersAreIgnored() {
+        let snapshot = F.snapshot(
+            issues: [
+                F.issue(1, author: "stranger"),
+                F.issue(2, status: .todo, labels: ["ready"], author: "x")
+            ]
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
+    @Test func allowedAuthorMatchIgnoresCase() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1, author: "Me")],
+            allowed: ["me"]
+        )
+        #expect(F.actions(snapshot).count == 1)
+    }
+
+    @Test func todoWithoutReadyIsTriagedFirst() {
+        let snapshot = F.snapshot(issues: [F.issue(1, status: .todo)])
+        #expect(
+            F.actions(snapshot)
+                == [.startAgent(.triage, issue: 1, task: .triageNew)]
+        )
+    }
+
+    @Test func readyTodoStartsCode() {
+        let issue = F.issue(1, status: .todo, labels: ["ready"])
+        #expect(
+            F.actions(F.snapshot(issues: [issue]))
+                == [
+                    .setStatus(issue: 1, .inProgress),
+                    .startAgent(.code, issue: 1, task: .code(brief: nil))
+                ]
+        )
+    }
+
+    @Test func onlyTopReadyTodoStarts() {
+        let snapshot = F.snapshot(
+            issues: [
+                F.issue(2, status: .todo, labels: ["ready"]),
+                F.issue(1, status: .todo, labels: ["ready"])
+            ]
+        )
+        let starts = F.actions(snapshot).filter {
+            if case .startAgent = $0 { true } else { false }
+        }
+        #expect(
+            starts == [.startAgent(.code, issue: 2, task: .code(brief: nil))]
+        )
+    }
+
+    @Test func blockedTodoDoesNotStart() {
+        let issue = F.issue(1, status: .todo, labels: ["ready", "blocked"])
+        #expect(F.actions(F.snapshot(issues: [issue])).isEmpty)
+    }
+
+    @Test func todoWithPullRequestDoesNotStart() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1, status: .todo, labels: ["ready"])],
+            pullRequests: [F.pullRequest(5)]
+        )
+        // Only the pull request rules apply.
+        #expect(
+            F.actions(snapshot)
+                == [.dispatchWorkflow(.build, pullRequest: 5)]
+        )
+    }
+
+    @Test func activeCodeRunElsewhereBlocksStart() {
+        let snapshot = F.snapshot(
+            issues: [
+                F.issue(1, status: .inProgress, labels: ["ready"]),
+                F.issue(2, status: .todo, labels: ["ready"])
+            ],
+            runs: [F.run(.code, .running, issue: 1)]
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
+    @Test func secondRunOnSameIssueNeverStarts() {
+        let snapshot = F.snapshot(
+            issues: [
+                F.issue(1),
+                F.issue(2, status: .todo, labels: ["ready"])
+            ],
+            runs: [
+                F.run(.triage, .running, issue: 1),
+                F.run(.test, .queued, issue: 2)
+            ]
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
+    @Test func attemptLimitAsksTheUser() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1, status: .todo, labels: ["ready"])],
+            runs: (0..<3).map { _ in F.run(.code, .failed) }
+        )
+        let actions = F.actions(snapshot)
+        #expect(actions.count == 2)
+        guard case .askUser(let question) = actions[0] else {
+            Testing.Issue.record("Expected a question")
+            return
+        }
+        #expect(question.issueNumber == 1)
+        #expect(question.kind == .answer)
+        #expect(actions[1] == .addLabel(issue: 1, "blocked"))
+    }
+}
