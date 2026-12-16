@@ -1,0 +1,136 @@
+import Foundation
+import Observation
+
+/// The in-memory store the ViewModels read. GitHub is the truth.
+@Observable
+@MainActor
+public final class Workspace {
+    public var account: String?
+    public var connection: ConnectionState
+    public var repositories: [Repository]
+    public var available: [Repository]
+    public var issues: [String: [Issue]]
+    public var pullRequests: [String: [PullRequest]]
+    public var comments: [String: [Int: [Comment]]]
+    public var runs: [AgentRun]
+    public var logs: [UUID: [LogEntry]]
+    public var workflowRuns: [String: [WorkflowRun]]
+    public var workflows: [String: [WorkflowFile]]
+    public var runnerStates: [String: RunnerState]
+    public var settings: AppSettings
+    public var settingsProposal: AppSettings?
+    public var coordinator: [String: [CoordinatorMessage]]
+    public var history: [String: [Int: [HistoryEvent]]]
+    public var questions: [Question]
+    public var isPaused: Bool
+
+    public init(
+        account: String? = nil,
+        connection: ConnectionState = .online,
+        repositories: [Repository] = [],
+        available: [Repository] = [],
+        issues: [String: [Issue]] = [:],
+        pullRequests: [String: [PullRequest]] = [:],
+        comments: [String: [Int: [Comment]]] = [:],
+        runs: [AgentRun] = [],
+        logs: [UUID: [LogEntry]] = [:],
+        workflowRuns: [String: [WorkflowRun]] = [:],
+        workflows: [String: [WorkflowFile]] = [:],
+        runnerStates: [String: RunnerState] = [:],
+        settings: AppSettings = .defaults,
+        settingsProposal: AppSettings? = nil,
+        coordinator: [String: [CoordinatorMessage]] = [:],
+        history: [String: [Int: [HistoryEvent]]] = [:],
+        questions: [Question] = [],
+        isPaused: Bool = false
+    ) {
+        self.account = account
+        self.connection = connection
+        self.repositories = repositories
+        self.available = available
+        self.issues = issues
+        self.pullRequests = pullRequests
+        self.comments = comments
+        self.runs = runs
+        self.logs = logs
+        self.workflowRuns = workflowRuns
+        self.workflows = workflows
+        self.runnerStates = runnerStates
+        self.settings = settings
+        self.settingsProposal = settingsProposal
+        self.coordinator = coordinator
+        self.history = history
+        self.questions = questions
+        self.isPaused = isPaused
+    }
+
+    // MARK: Derived
+
+    /// Todo keeps the given order (it is the queue); others: newest first.
+    public func issues(
+        in repositoryID: String,
+        status: IssueStatus
+    ) -> [Issue] {
+        let matching = (issues[repositoryID] ?? []).filter {
+            $0.status == status
+        }
+        guard status != .todo else { return matching }
+        return matching.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    public func progress(for issue: Issue) -> RelayProgress {
+        if issue.status == .inReview || issue.status == .done {
+            return RelayProgress(
+                states: Dictionary(
+                    uniqueKeysWithValues: AgentRole.stages.map { ($0, .done) }
+                )
+            )
+        }
+        let issueRuns = runs.filter {
+            $0.repositoryID == issue.repositoryID
+                && $0.issueNumber == issue.number
+                && AgentRole.stages.contains($0.role)
+        }
+        var states: [AgentRole: StageState] = [:]
+        for role in AgentRole.stages {
+            let latest = issueRuns
+                .filter { $0.role == role }
+                .max { $0.startedAt < $1.startedAt }
+            if let latest { states[role] = Self.stageState(of: latest.state) }
+        }
+        if issue.isReady && states[.triage] == nil { states[.triage] = .done }
+        let isRunning = issueRuns.contains { $0.state == .running }
+        if issue.isBlocked && !isRunning {
+            let latest = issueRuns.max { $0.startedAt < $1.startedAt }
+            states[latest?.role ?? .triage] = .blocked
+        }
+        return RelayProgress(states: states)
+    }
+
+    public func activeRuns(in repositoryID: String) -> [AgentRun] {
+        runs.filter { $0.repositoryID == repositoryID && $0.state.isActive }
+    }
+
+    public var questionCount: Int { questions.count }
+
+    public func question(for issue: Issue) -> Question? {
+        questions.first {
+            $0.repositoryID == issue.repositoryID
+                && $0.issueNumber == issue.number
+        }
+    }
+
+    public func settings(for repositoryID: String) -> RepositorySettings {
+        settings.settings(for: repositoryID)
+    }
+
+    private static func stageState(of state: RunState) -> StageState {
+        switch state {
+        case .queued: .pending
+        case .running: .running
+        case .succeeded: .done
+        case .failed, .stopped: .failed
+        case .needsInput: .blocked
+        }
+    }
+}

@@ -1,0 +1,61 @@
+import Foundation
+
+public actor MockWorktreeService: WorktreeService {
+    public var root: URL
+    public var existing: [URL]
+    public var unpushed: Set<URL>
+    public var error: WorktreeError?
+    public private(set) var calls: [String] = []
+
+    public init(
+        root: URL = URL(filePath: "/tmp/pm-worktrees"),
+        existing: [URL] = [],
+        unpushed: Set<URL> = []
+    ) {
+        self.root = root
+        self.existing = existing
+        self.unpushed = unpushed
+    }
+
+    public func setExisting(_ existing: [URL]) { self.existing = existing }
+    public func setUnpushed(_ unpushed: Set<URL>) { self.unpushed = unpushed }
+    public func setError(_ error: WorktreeError?) { self.error = error }
+
+    public func prepare(
+        _ repository: Repository,
+        issue: Int,
+        branch: String
+    ) async throws(WorktreeError) -> URL {
+        calls.append("prepare \(repository.id)#\(issue) \(branch)")
+        if let error { throw error }
+        let url = root.appending(path: "\(repository.name)/\(issue)")
+        if !existing.contains(url) { existing.append(url) }
+        return url
+    }
+
+    public func hasUnpushedWork(
+        at url: URL
+    ) async throws(WorktreeError) -> Bool {
+        calls.append("hasUnpushedWork \(url.path)")
+        if let error { throw error }
+        return unpushed.contains(url)
+    }
+
+    public func remove(
+        at url: URL,
+        discardingWork: Bool
+    ) async throws(WorktreeError) {
+        calls.append("remove \(url.path) \(discardingWork)")
+        if let error { throw error }
+        guard existing.contains(url) else { throw .notFound }
+        if unpushed.contains(url) && !discardingWork { throw .unpushedWork }
+        existing.removeAll { $0 == url }
+        unpushed.remove(url)
+    }
+
+    public func worktrees() async throws(WorktreeError) -> [URL] {
+        calls.append("worktrees")
+        if let error { throw error }
+        return existing
+    }
+}
