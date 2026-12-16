@@ -7,6 +7,8 @@ nonisolated public struct AgentRunRequest: Sendable, Hashable, Codable {
     public let settingsFile: URL
     public let resume: Bool
     public let timeLimit: Duration
+    /// `<local folder>/.git`: a worktree commits into it.
+    public let localGitDirectory: URL?
 
     public init(
         run: AgentRun,
@@ -14,7 +16,8 @@ nonisolated public struct AgentRunRequest: Sendable, Hashable, Codable {
         worktree: URL,
         settingsFile: URL,
         resume: Bool,
-        timeLimit: Duration
+        timeLimit: Duration,
+        localGitDirectory: URL? = nil
     ) {
         self.run = run
         self.prompt = prompt
@@ -22,5 +25,6 @@ nonisolated public struct AgentRunRequest: Sendable, Hashable, Codable {
         self.settingsFile = settingsFile
         self.resume = resume
         self.timeLimit = timeLimit
+        self.localGitDirectory = localGitDirectory
     }
 }

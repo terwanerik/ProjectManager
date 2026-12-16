@@ -67,7 +67,9 @@ struct PipelineDriverGateTests {
             pullRequests: [id: pullRequests],
             comments: [id: comments],
             runs: runs,
-            settings: AppSettings(repositories: settings),
+            settings: AppSettings(
+                repositories: F.settingsWithFolder(settings)
+            ),
             syncedRepositories: [id]
         )
         let github = MockGitHubService(
@@ -207,6 +209,22 @@ struct PipelineDriverGateTests {
             )
         )
         rig.workspace.syncedRepositories = []
+        await run(rig)
+        #expect(rig.workspace.runs.isEmpty)
+    }
+
+    @Test func repositoryWithoutLocalFolderIsNotTicked() async {
+        let rig = rig(
+            issues: [F.issue(1)],
+            engine: MockPipelineEngine(
+                actions: [
+                    .startAgent(.triage, issue: 1, task: .triageNew)
+                ]
+            )
+        )
+        rig.workspace.settings.repositories = [
+            .defaults(for: F.repository.id)
+        ]
         await run(rig)
         #expect(rig.workspace.runs.isEmpty)
     }

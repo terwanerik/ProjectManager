@@ -1,18 +1,34 @@
 import Foundation
 
 /// Search order: overrides, /opt/homebrew/bin, /usr/local/bin,
-/// ~/.local/bin, then `zsh -lc "command -v <name>"` (GUI apps get no PATH).
+/// ~/.local/bin, `knownLocations`, then `zsh -lc "command -v <name>"`
+/// (GUI apps get no PATH).
 public actor DefaultExecutableLocator: ExecutableLocator {
     public var overrides: [String: String]
 
+    /// Where apps install their CLI without putting it on a login PATH.
+    public static let knownLocations: [String: [String]] = [
+        "rex": [
+            NSHomeDirectory() + "/Library/Application Support/"
+                + "com.superlogical.rex/RexServer/Versions/Current/"
+                + "Rex Server.app/Contents/MacOS/rex",
+            "/Applications/Rex.app/Contents/Helpers/"
+                + "Rex Server.rex/Contents/MacOS/rex"
+        ]
+    ]
+
     private let runner: any ProcessRunner
+    private let knownLocations: [String: [String]]
     private var cache: [String: URL] = [:]
 
     public init(
         overrides: [String: String] = [:],
-        runner: any ProcessRunner = DefaultProcessRunner()
+        runner: any ProcessRunner = DefaultProcessRunner(),
+        knownLocations: [String: [String]] =
+            DefaultExecutableLocator.knownLocations
     ) {
         self.overrides = overrides
+        self.knownLocations = knownLocations
         self.runner = runner
     }
 
@@ -33,6 +49,7 @@ public actor DefaultExecutableLocator: ExecutableLocator {
             "/usr/local/bin/\(name)",
             NSHomeDirectory() + "/.local/bin/\(name)"
         ]
+        candidates += knownLocations[name] ?? []
         if let path = candidates.first(
             where: { fileManager.isExecutableFile(atPath: $0) }
         ) {

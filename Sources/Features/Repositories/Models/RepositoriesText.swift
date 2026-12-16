@@ -32,15 +32,19 @@ public struct RepositoriesText {
     )
     public var addSection = String(
         localized: "Repositories.Add.Title",
-        defaultValue: "Add from GitHub"
+        defaultValue: "Add a repository"
     )
-    public var add = String(
-        localized: "Repositories.Add.Button",
-        defaultValue: "Add"
+    public var addExplanation = String(
+        localized: "Repositories.Add.Explanation",
+        defaultValue: """
+            Choose a local clone. Project Manager links it to GitHub \
+            through its remote, and agents and the Coordinator work only \
+            inside it.
+            """
     )
-    public var nothingToAdd = String(
-        localized: "Repositories.Add.Empty",
-        defaultValue: "Every repository you can reach is tracked."
+    public var chooseFolder = String(
+        localized: "Repositories.Add.ChooseFolder",
+        defaultValue: "Choose Folder…"
     )
     public var footnote = String(
         localized: "Repositories.Add.Footnote",

@@ -1,6 +1,7 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Tracked repositories, and the ones you can add.
+/// Tracked repositories, and a way to add one from a local folder.
 public struct RepositoriesView<Model: RepositoriesViewModel>: View {
     @State private var viewModel: Model
     private let onOpen: (Repository) -> Void
@@ -14,7 +15,8 @@ public struct RepositoriesView<Model: RepositoriesViewModel>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Padding.m) {
+        @Bindable var viewModel = viewModel
+        return VStack(alignment: .leading, spacing: Padding.m) {
             VStack(alignment: .leading, spacing: Padding.xxs) {
                 Text(viewModel.text.title).font(.pmTitle)
                 Text(viewModel.subtitle)
@@ -49,17 +51,28 @@ public struct RepositoriesView<Model: RepositoriesViewModel>: View {
         } message: {
             Text(viewModel.errorMessage ?? "")
         }
+        .fileImporter(
+            isPresented: $viewModel.isFolderPickerPresented,
+            allowedContentTypes: [.folder]
+        ) { result in
+            switch result {
+            case .success(let url):
+                Task {
+                    if let repository = await viewModel.addFolder(url) {
+                        onOpen(repository)
+                    }
+                }
+            case .failure(let error):
+                viewModel.folderPickerFailed(error)
+            }
+        }
     }
 
     private var addSection: some View {
         AddSection(
-            items: viewModel.available,
             text: viewModel.text,
-            onAdd: { repository in
-                Task {
-                    if await viewModel.add(repository) { onOpen(repository) }
-                }
-            }
+            isAdding: viewModel.isAddingFolder,
+            onChoose: { viewModel.chooseFolder() }
         )
     }
 }
@@ -80,7 +93,11 @@ private struct TrackedTable: View {
                 }
             }
             TableColumn(text.openIssuesColumn) { row in
-                Text(row.openIssues, format: .number).font(.pmHeadline)
+                if row.isLoading {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Text(row.openIssues, format: .number).font(.pmHeadline)
+                }
             }
             TableColumn(text.agentsColumn) { row in
                 Text(row.runningAgents, format: .number).font(.pmHeadline)
@@ -105,29 +122,21 @@ private struct TrackedTable: View {
 }
 
 private struct AddSection: View {
-    let items: [AvailableRepositoryContent]
     let text: RepositoriesText
-    let onAdd: (Repository) -> Void
+    let isAdding: Bool
+    let onChoose: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Padding.xs) {
             Text(text.addSection).font(.pmHeadline)
-            if items.isEmpty {
-                Text(text.nothingToAdd)
-                    .font(.pmCallout)
-                    .foregroundStyle(Palette.ink2)
-            } else {
-                List(items) { item in
-                    HStack {
-                        VStack(alignment: .leading, spacing: Padding.xxs) {
-                            Text(item.repository.id).font(.pmBody)
-                            Text(item.visibility)
-                                .font(.pmCaption)
-                                .foregroundStyle(Palette.ink2)
-                        }
-                        Spacer(minLength: Padding.s)
-                        Button(text.add) { onAdd(item.repository) }
-                    }
+            Text(text.addExplanation)
+                .font(.pmCallout)
+                .foregroundStyle(Palette.ink2)
+            HStack(spacing: Padding.xs) {
+                Button(text.chooseFolder, action: onChoose)
+                    .disabled(isAdding)
+                if isAdding {
+                    ProgressView().controlSize(.small)
                 }
             }
             Text(text.footnote)
@@ -143,13 +152,14 @@ private func previewViewModel(
 ) -> DefaultRepositoriesViewModel {
     DefaultRepositoriesViewModel(
         workspace: workspace,
-        settingsStore: MockSettingsStore()
+        settingsStore: MockSettingsStore(),
+        github: MockGitHubService(),
+        localRepositories: MockLocalRepositoryService()
     )
 }
 
 #Preview("Empty") {
     let workspace = DemoData.workspace()
-    workspace.available.append(contentsOf: workspace.repositories)
     workspace.repositories = []
     return RepositoriesView(
         viewModel: previewViewModel(workspace),
@@ -176,7 +186,6 @@ private func previewViewModel(
     )
     let workspace = DemoData.workspace()
     workspace.repositories.append(long)
-    workspace.available.append(long)
     return RepositoriesView(
         viewModel: previewViewModel(workspace),
         onOpen: { _ in }

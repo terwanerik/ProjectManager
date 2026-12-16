@@ -91,6 +91,23 @@ struct DefaultGitHubServiceTests {
             == "application/vnd.github+json")
     }
 
+    @Test func repositoryFetchesByIDAndDecodes() async throws {
+        let json = """
+        {"full_name":"o/r","name":"r","owner":{"login":"o"},
+         "private":true,"default_branch":"dev"}
+        """
+        let (api, http) = service { _ in
+            MockHTTPClient.response(body: json)
+        }
+        let found = try await api.repository("o/r")
+        #expect(found.id == "o/r")
+        #expect(found.owner == "o")
+        #expect(found.isPrivate)
+        #expect(found.defaultBranch == "dev")
+        let url = try #require(await http.requests.first?.url)
+        #expect(url.path == "/repos/o/r")
+    }
+
     @Test func notModifiedGivesNilIssues() async throws {
         let (service, http) = service(Self.issuesRouter(probe: 304))
         let page = try await service.issues(in: repo, etag: "\"abc\"")

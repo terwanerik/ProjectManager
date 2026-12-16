@@ -8,7 +8,8 @@ struct RepositorySettingsViewModelTests {
 
     private func makeModel(
         store: MockSettingsStore = MockSettingsStore(),
-        workspace: Workspace = Workspace()
+        workspace: Workspace = Workspace(),
+        local: MockLocalRepositoryService = MockLocalRepositoryService()
     ) -> DefaultRepositorySettingsViewModel {
         DefaultRepositorySettingsViewModel(
             workspace: workspace,
@@ -16,8 +17,44 @@ struct RepositorySettingsViewModelTests {
             settingsStore: store,
             paths: AppPaths(
                 root: URL.temporaryDirectory.appending(path: UUID().uuidString)
+            ),
+            localRepositories: local
+        )
+    }
+
+    @Test func folderOfAnotherRepositoryIsRejectedAndNothingSaved() async {
+        let store = MockSettingsStore()
+        let model = makeModel(
+            store: store,
+            local: MockLocalRepositoryService(
+                result: LocalRepository(
+                    root: URL(filePath: "/work/x"),
+                    gitHubID: "someone/else"
+                )
             )
         )
+        await model.setLocalFolder(URL(filePath: "/work/x"))
+        #expect(model.errorMessage?.contains("someone/else") == true)
+        #expect(model.settings.localPath == nil)
+        #expect(await store.calls.isEmpty)
+    }
+
+    @Test func folderOfThisRepositoryIsSaved() async {
+        let store = MockSettingsStore()
+        let model = makeModel(
+            store: store,
+            local: MockLocalRepositoryService(
+                result: LocalRepository(
+                    root: URL(filePath: "/work/tabbook"),
+                    gitHubID: repository.id.uppercased()
+                )
+            )
+        )
+        await model.setLocalFolder(URL(filePath: "/work/tabbook"))
+        #expect(model.errorMessage == nil)
+        #expect(model.settings.localPath == "/work/tabbook")
+        let saved = await store.settings.settings(for: repository.id)
+        #expect(saved.localPath == "/work/tabbook")
     }
 
     @Test func savesChangedSettingsThroughTheStore() async {

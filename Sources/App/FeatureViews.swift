@@ -69,8 +69,7 @@ public enum FeatureViews {
                 workspace: environment.workspace,
                 repository: repository,
                 coordinator: environment.coordinator,
-                settingsStore: environment.settingsStore,
-                paths: environment.paths
+                settingsStore: environment.settingsStore
             )
         )
     }
@@ -84,7 +83,8 @@ public enum FeatureViews {
                 workspace: environment.workspace,
                 repository: repository,
                 settingsStore: environment.settingsStore,
-                paths: environment.paths
+                paths: environment.paths,
+                localRepositories: environment.localRepositories
             )
         )
     }
@@ -109,7 +109,9 @@ private struct RepositoriesScreen: View {
         RepositoriesView(
             viewModel: DefaultRepositoriesViewModel(
                 workspace: environment.workspace,
-                settingsStore: environment.settingsStore
+                settingsStore: environment.settingsStore,
+                github: environment.github,
+                localRepositories: environment.localRepositories
             )
         ) { repository in
             openWindow(value: WindowTarget.repository(id: repository.id))

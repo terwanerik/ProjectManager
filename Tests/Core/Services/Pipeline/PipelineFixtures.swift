@@ -9,6 +9,24 @@ enum PipelineFixtures {
         isPrivate: false,
         defaultBranch: "main"
     )
+    static let localPath = "/tmp/pm-local-clone"
+
+    /// The given settings, plus defaults for `ids`, all with a local folder.
+    static func settingsWithFolder(
+        _ settings: [RepositorySettings],
+        for ids: [String] = [repository.id, "o/s"]
+    ) -> [RepositorySettings] {
+        var result = settings
+        for id in ids where !result.contains(where: { $0.repositoryID == id }) {
+            result.append(.defaults(for: id))
+        }
+        return result.map {
+            var copy = $0
+            copy.localPath = copy.localPath ?? localPath
+            return copy
+        }
+    }
+
     static let now = Date(timeIntervalSince1970: 1_000_000)
 
     static func issue(

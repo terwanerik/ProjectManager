@@ -14,6 +14,7 @@ public protocol BoardViewModel: AnyObject, Observable {
     var draftTitle: String { get set }
     var draftBody: String { get set }
     var answerSelection: String? { get set }
+    var commentDraft: String { get set }
     var errorMessage: String? { get set }
     /// The column a card is being dragged over.
     var dropTarget: IssueStatus? { get set }
@@ -21,6 +22,12 @@ public protocol BoardViewModel: AnyObject, Observable {
     var columns: [BoardColumnContent] { get }
     var inspector: IssueInspectorContent? { get }
     var canCreateIssue: Bool { get }
+    var isPostingComment: Bool { get }
+    var canPostComment: Bool { get }
+    /// True until the repository has synced or shows its first issues.
+    var isLoading: Bool { get }
+    /// The last sync failure, formatted for display.
+    var loadError: String? { get }
 
     func select(_ number: Int)
     func beginNewIssue(in status: IssueStatus)
@@ -30,6 +37,7 @@ public protocol BoardViewModel: AnyObject, Observable {
     func drop(_ items: [IssueDragItem], on status: IssueStatus) -> Bool
     func moveToTodo(_ number: Int)
     func sendAnswer() async
+    func postComment() async
     func approve() async
     func reject() async
     func url(for number: Int) -> URL?
@@ -47,8 +55,10 @@ public final class DefaultBoardViewModel: BoardViewModel {
     public var draftTitle = ""
     public var draftBody = ""
     public var answerSelection: String?
+    public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
+    public private(set) var isPostingComment = false
 
     /// Only you move issues here; agents and GitHub own the other columns.
     private static let userStatuses: Set<IssueStatus> = [.backlog, .todo]
@@ -62,6 +72,8 @@ public final class DefaultBoardViewModel: BoardViewModel {
         category: "BoardViewModel"
     )
     private var draftStatus = IssueStatus.backlog
+    @ObservationIgnored private var markdownCache: [String: [MarkdownBlock]]
+        = [:]
 
     public init(
         workspace: Workspace,
@@ -95,12 +107,24 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
     }
 
+    public var isLoading: Bool {
+        !workspace.syncedRepositories.contains(repository.id)
+            && (workspace.issues[repository.id] ?? []).isEmpty
+    }
+
+    public var loadError: String? {
+        workspace.syncErrors[repository.id].map { text.loadFailed($0) }
+    }
+
     public var canCreateIssue: Bool {
         !draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public func select(_ number: Int) {
-        if selectedIssueNumber != number { answerSelection = nil }
+        if selectedIssueNumber != number {
+            answerSelection = nil
+            commentDraft = ""
+        }
         selectedIssueNumber = number
         isInspectorPresented = true
     }
@@ -194,6 +218,10 @@ public final class DefaultBoardViewModel: BoardViewModel {
             number: number,
             ref: ref,
             title: issue.title,
+            body: issue.body
+                .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? nil : markdown(issue.body),
+            comments: commentContents(for: number),
             progress: workspace.progress(for: issue),
             needs: workspace.question(for: issue).map(needsContent),
             history: workspace.history[repository.id]?[number] ?? [],
@@ -238,6 +266,33 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
     }
 
+    public var canPostComment: Bool {
+        !trimmedDraft.isEmpty
+            && !isPostingComment
+            && selectedIssueNumber != nil
+    }
+
+    public func postComment() async {
+        guard canPostComment, let number = selectedIssueNumber else { return }
+        isPostingComment = true
+        defer { isPostingComment = false }
+        do {
+            let comment = try await github.postComment(
+                trimmedDraft,
+                on: number,
+                in: repository
+            )
+            workspace.comments[repository.id, default: [:]][
+                number,
+                default: []
+            ].append(comment)
+            commentDraft = ""
+        } catch {
+            logger.error("Comment failed: \(error.localizedDescription)")
+            errorMessage = text.commentFailed
+        }
+    }
+
     public func approve() async {
         await setApproval(true)
     }
@@ -259,6 +314,31 @@ public final class DefaultBoardViewModel: BoardViewModel {
     }
 
     // MARK: Helpers
+
+    private var trimmedDraft: String {
+        commentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func commentContents(for number: Int) -> [IssueCommentContent] {
+        let comments = workspace.comments[repository.id]?[number] ?? []
+        return comments.sorted { $0.createdAt < $1.createdAt }.map {
+            IssueCommentContent(
+                id: $0.id,
+                author: $0.marker == nil && $0.isFromAgent
+                    ? text.agentAuthor : $0.author,
+                date: $0.createdAt.formatted(.relative(presentation: .named)),
+                body: markdown($0.body),
+                agentRole: $0.marker?.role
+            )
+        }
+    }
+
+    private func markdown(_ text: String) -> [MarkdownBlock] {
+        if let cached = markdownCache[text] { return cached }
+        let blocks = MarkdownParser.blocks(from: text)
+        markdownCache[text] = blocks
+        return blocks
+    }
 
     private func issue(_ number: Int) -> Issue? {
         workspace.issues[repository.id]?.first { $0.number == number }
@@ -444,11 +524,20 @@ public final class MockBoardViewModel: BoardViewModel {
     public var draftTitle = ""
     public var draftBody = ""
     public var answerSelection: String?
+    public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
+    public var isPostingComment = false
     public var columns: [BoardColumnContent]
     public var inspector: IssueInspectorContent?
     public var canCreateIssue = false
+    public var isLoading = false
+    public var loadError: String?
+    public var canPostComment: Bool {
+        !commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !isPostingComment
+            && selectedIssueNumber != nil
+    }
 
     public init(
         columns: [BoardColumnContent] = [],
@@ -470,6 +559,7 @@ public final class MockBoardViewModel: BoardViewModel {
     ) -> Bool { false }
     public func moveToTodo(_ number: Int) {}
     public func sendAnswer() async {}
+    public func postComment() async {}
     public func approve() async {}
     public func reject() async {}
     public func url(for number: Int) -> URL? { nil }

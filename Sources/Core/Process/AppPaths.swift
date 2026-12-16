@@ -22,10 +22,6 @@ nonisolated public struct AppPaths: Sendable {
 
     public var runs: URL { root.appending(path: "runs.json") }
 
-    public func clone(for repositoryID: String) -> URL {
-        folder("repos", repositoryID)
-    }
-
     public func worktree(for repositoryID: String, issue: Int) -> URL {
         folder("worktrees", repositoryID)
             .appending(path: String(issue), directoryHint: .isDirectory)

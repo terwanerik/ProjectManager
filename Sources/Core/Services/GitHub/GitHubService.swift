@@ -1,6 +1,7 @@
 nonisolated public protocol GitHubService: Sendable {
     func currentUser() async throws(GitHubError) -> String
     func repositories() async throws(GitHubError) -> [Repository]
+    func repository(_ id: String) async throws(GitHubError) -> Repository
     func issues(
         in repository: Repository,
         etag: String?

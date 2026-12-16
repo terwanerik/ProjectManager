@@ -25,6 +25,9 @@ struct PipelineDriverTests {
             repositories: [F.repository],
             issues: [F.repository.id: issues],
             comments: [F.repository.id: comments],
+            settings: AppSettings(
+                repositories: F.settingsWithFolder([])
+            ),
             syncedRepositories: [F.repository.id]
         )
         let runner = MockAgentRunner()

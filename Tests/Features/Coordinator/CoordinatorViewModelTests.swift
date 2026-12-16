@@ -9,14 +9,22 @@ struct CoordinatorViewModelTests {
     private func makeModel(
         workspace: Workspace = Workspace(),
         coordinator: MockCoordinatorService = MockCoordinatorService(),
-        store: MockSettingsStore = MockSettingsStore()
+        store: MockSettingsStore = MockSettingsStore(),
+        localPath: String? = nil
     ) -> DefaultCoordinatorViewModel {
-        DefaultCoordinatorViewModel(
+        if let localPath {
+            workspace.settings.repositories.append(
+                RepositorySettings(
+                    repositoryID: repository.id,
+                    localPath: localPath
+                )
+            )
+        }
+        return DefaultCoordinatorViewModel(
             workspace: workspace,
             repository: repository,
             coordinator: coordinator,
-            settingsStore: store,
-            paths: AppPaths(root: URL(filePath: "/tmp/pm-test"))
+            settingsStore: store
         )
     }
 
@@ -36,13 +44,25 @@ struct CoordinatorViewModelTests {
         let model = makeModel(
             workspace: workspace,
             coordinator: coordinator,
-            store: MockSettingsStore(proposal: proposal)
+            store: MockSettingsStore(proposal: proposal),
+            localPath: "/tmp/clone"
         )
         await model.start()
         #expect(await coordinator.calls.contains("open \(repository.id)"))
+        #expect(
+            await coordinator.openedClones == [URL(filePath: "/tmp/clone")]
+        )
         #expect(model.messages == [message])
         #expect(model.proposalLines.contains { $0.kind == .added })
         #expect(model.proposalLines.allSatisfy { $0.kind != .unchanged })
+    }
+
+    @Test func missingFolderShowsErrorAndNeverOpens() async {
+        let coordinator = MockCoordinatorService()
+        let model = makeModel(coordinator: coordinator)
+        await model.start()
+        #expect(model.errorMessage == model.text.noFolder)
+        #expect(await coordinator.openedClones.isEmpty)
     }
 
     @Test func unavailableRexSkipsOpen() async {

@@ -68,6 +68,18 @@ public actor MockGitHubService: GitHubService {
         return repositoryList
     }
 
+    public func repository(
+        _ id: String
+    ) async throws(GitHubError) -> Repository {
+        try record("repository \(id)")
+        guard
+            let found = repositoryList.first(where: {
+                $0.id.lowercased() == id.lowercased()
+            })
+        else { throw .notFound }
+        return found
+    }
+
     public func issues(
         in repository: Repository,
         etag: String?

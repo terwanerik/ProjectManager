@@ -8,7 +8,6 @@ public final class Workspace {
     public var account: String?
     public var connection: ConnectionState
     public var repositories: [Repository]
-    public var available: [Repository]
     public var issues: [String: [Issue]]
     public var pullRequests: [String: [PullRequest]]
     public var comments: [String: [Int: [Comment]]]
@@ -25,12 +24,13 @@ public final class Workspace {
     public var isPaused: Bool
     /// Repositories whose issues and comments GitHubSync has loaded once.
     public var syncedRepositories: Set<String>
+    /// Repository id to the message of its last failed sync.
+    public var syncErrors: [String: String]
 
     public init(
         account: String? = nil,
         connection: ConnectionState = .online,
         repositories: [Repository] = [],
-        available: [Repository] = [],
         issues: [String: [Issue]] = [:],
         pullRequests: [String: [PullRequest]] = [:],
         comments: [String: [Int: [Comment]]] = [:],
@@ -45,12 +45,12 @@ public final class Workspace {
         history: [String: [Int: [HistoryEvent]]] = [:],
         questions: [Question] = [],
         isPaused: Bool = false,
-        syncedRepositories: Set<String> = []
+        syncedRepositories: Set<String> = [],
+        syncErrors: [String: String] = [:]
     ) {
         self.account = account
         self.connection = connection
         self.repositories = repositories
-        self.available = available
         self.issues = issues
         self.pullRequests = pullRequests
         self.comments = comments
@@ -66,6 +66,7 @@ public final class Workspace {
         self.questions = questions
         self.isPaused = isPaused
         self.syncedRepositories = syncedRepositories
+        self.syncErrors = syncErrors
     }
 
     // MARK: Derived

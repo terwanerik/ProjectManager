@@ -1,6 +1,6 @@
 import Foundation
 
-/// One clone per repository, one `git worktree` per issue.
+/// One `git worktree` per issue, added from the repository's local folder.
 public actor DefaultWorktreeService: WorktreeService {
     private let runner: any ProcessRunner
     private let locator: any ExecutableLocator
@@ -18,19 +18,18 @@ public actor DefaultWorktreeService: WorktreeService {
 
     public func prepare(
         _ repository: Repository,
+        clone: URL,
         issue: Int,
         branch: String
     ) async throws(WorktreeError) -> URL {
-        let clone = paths.clone(for: repository.id)
         let worktree = paths.worktree(for: repository.id, issue: issue)
         let fileManager = FileManager.default
-        if !fileManager.fileExists(atPath: clone.appending(path: ".git").path) {
-            try createFolder(clone.deletingLastPathComponent())
-            try await git(
-                ["clone", "git@github.com:\(repository.id).git", clone.path],
-                in: nil
-            )
-        }
+        let gitDir = try await git(
+            ["rev-parse", "--git-dir"],
+            in: clone,
+            allowFailure: true
+        )
+        guard gitDir.status == 0 else { throw .notARepository }
         try await git(["fetch", "origin"], in: clone)
         if fileManager.fileExists(
             atPath: worktree.appending(path: ".git").path
@@ -87,9 +86,16 @@ public actor DefaultWorktreeService: WorktreeService {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw .notFound
         }
+        let common = try await git(
+            ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+            in: url
+        )
+        let gitDir = common.stdout
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !gitDir.isEmpty else { throw .notARepository }
         try await git(
             ["worktree", "remove", "--force", url.path],
-            in: cloneURL(forWorktree: url)
+            in: URL(filePath: gitDir).deletingLastPathComponent()
         )
     }
 
@@ -116,15 +122,6 @@ public actor DefaultWorktreeService: WorktreeService {
     }
 
     // MARK: Helpers
-
-    /// `<root>/worktrees/<owner>/<name>/<issue>` belongs to
-    /// `<root>/repos/<owner>/<name>`.
-    private func cloneURL(forWorktree url: URL) -> URL {
-        let parts = url.standardizedFileURL.pathComponents.suffix(3)
-        return paths.clone(
-            for: parts.dropLast().joined(separator: "/")
-        )
-    }
 
     private func hasCommits(
         in directory: URL,

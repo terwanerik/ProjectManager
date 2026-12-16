@@ -21,6 +21,23 @@ public struct BoardView<Model: BoardViewModel>: View {
             }
             .padding(Padding.m)
         }
+        .overlay {
+            if viewModel.isLoading {
+                LoadingOverlay(
+                    title: viewModel.text.loading,
+                    error: viewModel.loadError
+                )
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !viewModel.isLoading, let error = viewModel.loadError {
+                Text(error)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+                    .padding(.horizontal, Padding.m)
+                    .padding(.top, Padding.xs)
+            }
+        }
         .toolbar {
             ToolbarItem {
                 Toggle(
@@ -53,6 +70,27 @@ public struct BoardView<Model: BoardViewModel>: View {
 
 private let columnsPerScreen: CGFloat = 5
 private let minimumColumnWidth: CGFloat = 220
+
+private struct LoadingOverlay: View {
+    let title: String
+    let error: String?
+
+    var body: some View {
+        VStack(spacing: Padding.xs) {
+            ProgressView()
+            Text(title)
+                .font(.pmCallout)
+                .foregroundStyle(Palette.ink2)
+            if let error {
+                Text(error)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(Padding.l)
+    }
+}
 
 private struct ColumnView<Model: BoardViewModel>: View {
     let column: BoardColumnContent
@@ -158,6 +196,11 @@ private struct NewIssueSheet<Model: BoardViewModel>: View {
         )
     )
     .shottyLayout(.screen)
+}
+
+#Preview("Loading") {
+    BoardView(viewModel: BoardPreviewSupport.loadingViewModel())
+        .shottyLayout(.screen)
 }
 
 #Preview("Typical") {

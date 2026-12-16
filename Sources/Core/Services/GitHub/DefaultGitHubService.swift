@@ -25,14 +25,25 @@ public actor DefaultGitHubService: GitHubService {
     public func repositories() async throws(GitHubError) -> [Repository] {
         let (data, _) = try await get("/user/repos?per_page=100&sort=pushed")
         return try Self.decode([RestRepositoryDTO].self, data).map {
-            Repository(
-                id: $0.fullName,
-                owner: $0.owner.login,
-                name: $0.name,
-                isPrivate: $0.private,
-                defaultBranch: $0.defaultBranch
-            )
+            Self.repository($0)
         }
+    }
+
+    public func repository(
+        _ id: String
+    ) async throws(GitHubError) -> Repository {
+        let (data, _) = try await get("/repos/\(id)")
+        return Self.repository(try Self.decode(RestRepositoryDTO.self, data))
+    }
+
+    private static func repository(_ dto: RestRepositoryDTO) -> Repository {
+        Repository(
+            id: dto.fullName,
+            owner: dto.owner.login,
+            name: dto.name,
+            isPrivate: dto.private,
+            defaultBranch: dto.defaultBranch
+        )
     }
 
     public func issues(

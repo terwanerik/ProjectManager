@@ -8,20 +8,27 @@ public protocol RepositoriesViewModel: AnyObject, Observable {
     var errorMessage: String? { get set }
     var subtitle: String { get }
     var rows: [RepositoryRowContent] { get }
-    var available: [AvailableRepositoryContent] { get }
+    var isFolderPickerPresented: Bool { get set }
+    var isAddingFolder: Bool { get }
 
-    /// Tracks the repository with default settings. True when added; the
-    /// caller then opens its window.
-    func add(_ repository: Repository) async -> Bool
+    func chooseFolder()
+    /// Links the git folder to its GitHub repository and tracks it. Returns
+    /// the repository, so the caller can open its window.
+    func addFolder(_ url: URL) async -> Repository?
+    func folderPickerFailed(_ error: any Error)
 }
 
 @Observable
 public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
     public let text = RepositoriesText()
     public var errorMessage: String?
+    public var isFolderPickerPresented = false
+    public private(set) var isAddingFolder = false
 
     private let workspace: Workspace
     private let settingsStore: any SettingsStore
+    private let github: any GitHubService
+    private let localRepositories: any LocalRepositoryService
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "RepositoriesViewModel"
@@ -29,10 +36,14 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
 
     public init(
         workspace: Workspace,
-        settingsStore: any SettingsStore
+        settingsStore: any SettingsStore,
+        github: any GitHubService,
+        localRepositories: any LocalRepositoryService
     ) {
         self.workspace = workspace
         self.settingsStore = settingsStore
+        self.github = github
+        self.localRepositories = localRepositories
     }
 
     public var subtitle: String {
@@ -58,55 +69,69 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
                 runningAgents: workspace.activeRuns(in: repository.id).count,
                 questions: workspace.questions
                     .filter { $0.repositoryID == repository.id }.count,
-                runner: runnerText(workspace.runnerStates[repository.id])
+                runner: runnerText(workspace.runnerStates[repository.id]),
+                isLoading: !workspace.syncedRepositories
+                    .contains(repository.id) && issues.isEmpty
             )
         }
     }
 
-    public var available: [AvailableRepositoryContent] {
-        workspace.available.map { repository in
-            AvailableRepositoryContent(
-                repository: repository,
-                visibility: repository.isPrivate ? privateText : publicText
-            )
-        }
+    public func chooseFolder() {
+        isFolderPickerPresented = true
     }
 
-    public func add(_ repository: Repository) async -> Bool {
-        guard !workspace.repositories.contains(where: {
-            $0.id == repository.id
-        }) else { return false }
+    public func folderPickerFailed(_ error: any Error) {
+        logger.error("Folder picker failed: \(error.localizedDescription)")
+        errorMessage = error.localizedDescription
+    }
+
+    public func addFolder(_ url: URL) async -> Repository? {
+        isAddingFolder = true
+        defer { isAddingFolder = false }
+        let local: LocalRepository
+        do {
+            local = try await localRepositories.inspect(url)
+        } catch {
+            logger.error("Inspect failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+            return nil
+        }
+        let path = local.root.path
+        let tracked = workspace.repositories.first {
+            $0.id.lowercased() == local.gitHubID.lowercased()
+        }
+        let repository: Repository
+        if let tracked {
+            repository = tracked
+        } else {
+            do {
+                repository = try await github.repository(local.gitHubID)
+            } catch {
+                logger.error("GitHub failed: \(error.localizedDescription)")
+                errorMessage = error.localizedDescription
+                return nil
+            }
+        }
         var settings = workspace.settings
-        if !settings.repositories.contains(where: {
+        if let index = settings.repositories.firstIndex(where: {
             $0.repositoryID == repository.id
         }) {
-            settings.repositories.append(.defaults(for: repository.id))
+            settings.repositories[index].localPath = path
+        } else {
+            var added = RepositorySettings.defaults(for: repository.id)
+            added.localPath = path
+            settings.repositories.append(added)
         }
         do {
             try await settingsStore.save(settings)
         } catch {
             logger.error("Add failed: \(error.localizedDescription)")
             errorMessage = error.localizedDescription
-            return false
+            return nil
         }
         workspace.settings = settings
-        workspace.repositories.append(repository)
-        workspace.available.removeAll { $0.id == repository.id }
-        return true
-    }
-
-    private var privateText: String {
-        String(
-            localized: "Repositories.Add.Private",
-            defaultValue: "Private"
-        )
-    }
-
-    private var publicText: String {
-        String(
-            localized: "Repositories.Add.Public",
-            defaultValue: "Public"
-        )
+        if tracked == nil { workspace.repositories.append(repository) }
+        return repository
     }
 
     private func runnerText(_ state: RunnerState?) -> String {
@@ -147,17 +172,20 @@ public final class MockRepositoriesViewModel: RepositoriesViewModel {
     public var errorMessage: String?
     public var subtitle: String
     public var rows: [RepositoryRowContent]
-    public var available: [AvailableRepositoryContent]
+    public var isFolderPickerPresented = false
+    public var isAddingFolder: Bool
 
     public init(
         subtitle: String = "",
         rows: [RepositoryRowContent] = [],
-        available: [AvailableRepositoryContent] = []
+        isAddingFolder: Bool = false
     ) {
         self.subtitle = subtitle
         self.rows = rows
-        self.available = available
+        self.isAddingFolder = isAddingFolder
     }
 
-    public func add(_ repository: Repository) async -> Bool { true }
+    public func chooseFolder() { isFolderPickerPresented = true }
+    public func addFolder(_ url: URL) async -> Repository? { nil }
+    public func folderPickerFailed(_ error: any Error) {}
 }

@@ -83,6 +83,18 @@ public struct RepositorySettingsText {
         localized: "Settings.Repository.Pause",
         defaultValue: "Pause agents for this repository"
     )
+    public var localFolder = String(
+        localized: "Settings.Repository.LocalFolder",
+        defaultValue: "Local folder"
+    )
+    public var notSet = String(
+        localized: "Settings.Repository.NotSet",
+        defaultValue: "Not set"
+    )
+    public var chooseFolder = String(
+        localized: "Settings.Repository.ChooseFolder",
+        defaultValue: "Choose…"
+    )
 
     public static let standard = RepositorySettingsText()
 
@@ -103,8 +115,14 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var memoryURL: URL { get }
     var isConfirmingMemoryDelete: Bool { get set }
     var errorMessage: String? { get set }
+    var isFolderPickerPresented: Bool { get set }
+    /// The local folder's path, or "Not set".
+    var localFolderText: String { get }
     func save() async
     func deleteMemory()
+    func chooseFolder()
+    func setLocalFolder(_ url: URL) async
+    func folderPickerFailed(_ error: any Error)
 }
 
 @Observable
@@ -115,6 +133,7 @@ public final class DefaultRepositorySettingsViewModel:
     private let repository: Repository
     private let store: any SettingsStore
     private let paths: AppPaths
+    private let localRepositories: any LocalRepositoryService
     @ObservationIgnored private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "RepositorySettings"
@@ -123,6 +142,7 @@ public final class DefaultRepositorySettingsViewModel:
     public var allowedUsersText: String
     public var isConfirmingMemoryDelete = false
     public var errorMessage: String?
+    public var isFolderPickerPresented = false
 
     public let text = RepositorySettingsText.standard
     public let attemptRange = 1...5
@@ -177,12 +197,14 @@ public final class DefaultRepositorySettingsViewModel:
         workspace: Workspace,
         repository: Repository,
         settingsStore: any SettingsStore,
-        paths: AppPaths
+        paths: AppPaths,
+        localRepositories: any LocalRepositoryService
     ) {
         self.workspace = workspace
         self.repository = repository
         self.store = settingsStore
         self.paths = paths
+        self.localRepositories = localRepositories
         if case .list(let users) = workspace.settings(for: repository.id)
             .allowedUsers
         {
@@ -202,6 +224,8 @@ public final class DefaultRepositorySettingsViewModel:
     public var subtitle: String { repository.id }
 
     public var memoryURL: URL { paths.memory(for: repository.id) }
+
+    public var localFolderText: String { settings.localPath ?? text.notSet }
 
     public var settings: RepositorySettings {
         get { workspace.settings(for: repository.id) }
@@ -245,6 +269,39 @@ public final class DefaultRepositorySettingsViewModel:
         }
     }
 
+    public func chooseFolder() {
+        isFolderPickerPresented = true
+    }
+
+    public func folderPickerFailed(_ error: any Error) {
+        logger.error("Folder picker failed: \(error.localizedDescription)")
+        errorMessage = error.localizedDescription
+    }
+
+    public func setLocalFolder(_ url: URL) async {
+        let local: LocalRepository
+        do {
+            local = try await localRepositories.inspect(url)
+        } catch {
+            logger.error("Inspect failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+            return
+        }
+        guard local.gitHubID.lowercased() == repository.id.lowercased()
+        else {
+            let found = local.gitHubID
+            let expected = repository.id
+            errorMessage = String(
+                localized: "Settings.Repository.FolderMismatch",
+                defaultValue:
+                    "This folder belongs to \(found), not \(expected)."
+            )
+            return
+        }
+        settings.localPath = local.root.path
+        await save()
+    }
+
     public func deleteMemory() {
         let url = memoryURL
         guard FileManager.default.fileExists(atPath: url.path) else { return }
@@ -268,6 +325,7 @@ public final class MockRepositorySettingsViewModel:
     public var allowedUsersText = ""
     public var isConfirmingMemoryDelete = false
     public var errorMessage: String?
+    public var isFolderPickerPresented = false
     public let title = "Settings"
     public let subtitle: String
     public let text = RepositorySettingsText.standard
@@ -294,6 +352,13 @@ public final class MockRepositorySettingsViewModel:
         ]
     }
 
+    public var localFolderText: String {
+        settings.localPath ?? text.notSet
+    }
+
     public func save() async {}
     public func deleteMemory() {}
+    public func chooseFolder() { isFolderPickerPresented = true }
+    public func setLocalFolder(_ url: URL) async {}
+    public func folderPickerFailed(_ error: any Error) {}
 }

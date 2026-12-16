@@ -129,10 +129,61 @@ public struct BoardText {
         localized: "Board.Inspector.AgentsNeverAssign",
         defaultValue: "Agents never assign anyone."
     )
+    public var descriptionTitle = String(
+        localized: "Board.Inspector.DescriptionTitle",
+        defaultValue: "Description"
+    )
+    public var noDescription = String(
+        localized: "Board.Inspector.NoDescription",
+        defaultValue: "No description."
+    )
+    public var commentsTitle = String(
+        localized: "Board.Inspector.CommentsTitle",
+        defaultValue: "Comments"
+    )
+    public var noComments = String(
+        localized: "Board.Inspector.NoComments",
+        defaultValue: "No comments yet."
+    )
+    public var commentPlaceholder = String(
+        localized: "Board.Inspector.CommentPlaceholder",
+        defaultValue: "Write a comment"
+    )
+    public var commentButton = String(
+        localized: "Board.Inspector.CommentButton",
+        defaultValue: "Comment"
+    )
+    public var commentFootnote = String(
+        localized: "Board.Inspector.CommentFootnote",
+        defaultValue: """
+            Posted to GitHub as you. Triage reads it and decides what \
+            happens next.
+            """
+    )
+    public var commentFailed = String(
+        localized: "Board.Inspector.CommentFailed",
+        defaultValue: "Couldn't post the comment. Try again."
+    )
+    public var agentAuthor = String(
+        localized: "Board.Inspector.AgentAuthor",
+        defaultValue: "Agent"
+    )
     public var noSelection = String(
         localized: "Board.Inspector.NoSelection",
         defaultValue: "Select an issue"
     )
+
+    public var loading = String(
+        localized: "Board.Loading.Title",
+        defaultValue: "Loading issues from GitHub…"
+    )
+
+    public func loadFailed(_ message: String) -> String {
+        String(
+            localized: "Board.Loading.Failed",
+            defaultValue: "Couldn't load issues: \(message). Retrying."
+        )
+    }
 
     public init() {}
 }

@@ -18,6 +18,7 @@ public final class AppEnvironment {
     public let coordinator: any CoordinatorService
     public let notifications: any NotificationService
     public let loginItem: any LoginItemService
+    public let localRepositories: any LocalRepositoryService
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
@@ -48,6 +49,7 @@ public final class AppEnvironment {
         coordinator: any CoordinatorService,
         notifications: any NotificationService,
         loginItem: any LoginItemService,
+        localRepositories: any LocalRepositoryService,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
@@ -69,6 +71,7 @@ public final class AppEnvironment {
         self.coordinator = coordinator
         self.notifications = notifications
         self.loginItem = loginItem
+        self.localRepositories = localRepositories
         self.paths = paths
         self.sync = sync
         self.driver = driver
@@ -83,7 +86,7 @@ public final class AppEnvironment {
         return make(
             workspace: workspace,
             github: MockGitHubService(
-                repositories: workspace.repositories + workspace.available,
+                repositories: workspace.repositories,
                 issues: workspace.issues,
                 comments: workspace.comments,
                 pullRequests: workspace.pullRequests
@@ -108,6 +111,7 @@ public final class AppEnvironment {
             ),
             notifications: MockNotificationService(),
             loginItem: MockLoginItemService(),
+            localRepositories: MockLocalRepositoryService(),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -160,6 +164,10 @@ public final class AppEnvironment {
             ),
             notifications: DefaultNotificationService(),
             loginItem: DefaultLoginItemService(),
+            localRepositories: DefaultLocalRepositoryService(
+                runner: processRunner,
+                locator: locator
+            ),
             paths: paths,
             locator: locator,
             isLive: true
@@ -197,27 +205,34 @@ public final class AppEnvironment {
         if !path.isEmpty { await locator?.setOverride(path, for: "claude") }
     }
 
-    /// Swaps the placeholders for GitHub's repositories; the rest of them
-    /// are the ones you can add.
+    /// Swaps the placeholders for GitHub's repositories. One that the list
+    /// misses (it holds only the first 100) is fetched on its own.
     private func loadRepositories() async {
-        let all: [Repository]
+        var byID: [String: Repository] = [:]
         do {
-            all = try await github.repositories()
+            for repository in try await github.repositories() {
+                byID[repository.id] = byID[repository.id] ?? repository
+            }
         } catch {
             logger.error(
                 "Repositories failed: \(error.localizedDescription)"
             )
-            return
         }
-        let byID = Dictionary(
-            all.map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        for repository in workspace.repositories
+        where repository.isPlaceholder && byID[repository.id] == nil {
+            do {
+                byID[repository.id] = try await github.repository(
+                    repository.id
+                )
+            } catch {
+                logger.error(
+                    "Repository failed: \(error.localizedDescription)"
+                )
+            }
+        }
         workspace.repositories = workspace.repositories.map {
             byID[$0.id] ?? $0
         }
-        let tracked = Set(workspace.repositories.map(\.id))
-        workspace.available = all.filter { !tracked.contains($0.id) }
     }
 
     private static func placeholder(for id: String) -> Repository {
@@ -247,6 +262,7 @@ public final class AppEnvironment {
         coordinator: any CoordinatorService,
         notifications: any NotificationService,
         loginItem: any LoginItemService,
+        localRepositories: any LocalRepositoryService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -283,6 +299,7 @@ public final class AppEnvironment {
             coordinator: coordinator,
             notifications: notifications,
             loginItem: loginItem,
+            localRepositories: localRepositories,
             paths: paths,
             sync: sync,
             driver: driver,

@@ -77,7 +77,7 @@ public actor DefaultAgentRunner: AgentRunner {
                 to: request.settingsFile,
                 worktree: request.worktree,
                 guardScript: guardScript,
-                extraFolders: [paths.clone(for: request.run.repositoryID)]
+                extraFolders: request.localGitDirectory.map { [$0] } ?? []
             )
         } catch {
             return Self.failed(.launchFailed(error.localizedDescription))

@@ -20,18 +20,23 @@ struct RepositoriesViewModelTests {
     )
 
     private func make(
-        store: MockSettingsStore = MockSettingsStore()
+        store: MockSettingsStore = MockSettingsStore(),
+        local: MockLocalRepositoryService = MockLocalRepositoryService(),
+        github: MockGitHubService? = nil
     ) -> (DefaultRepositoriesViewModel, Workspace) {
         let workspace = Workspace(
             account: "me",
             repositories: [tracked],
-            available: [other],
             runnerStates: [tracked.id: .idle]
         )
         return (
             DefaultRepositoriesViewModel(
                 workspace: workspace,
-                settingsStore: store
+                settingsStore: store,
+                github: github ?? MockGitHubService(
+                    repositories: [tracked, other]
+                ),
+                localRepositories: local
             ),
             workspace
         )
@@ -62,36 +67,93 @@ struct RepositoriesViewModelTests {
         #expect(row?.runner == "Idle")
     }
 
-    @Test func availableShowsVisibility() {
-        let (viewModel, _) = make()
-        #expect(viewModel.available.map(\.visibility) == ["Private"])
+    private func folder(
+        _ id: String,
+        root: String = "/work/repo"
+    ) -> MockLocalRepositoryService {
+        MockLocalRepositoryService(
+            result: LocalRepository(root: URL(filePath: root), gitHubID: id)
+        )
     }
 
-    @Test func addTracksRepositoryWithDefaultSettings() async {
+    @Test func rowIsLoadingUntilSyncedOrIssuesArrive() {
+        let (viewModel, workspace) = make()
+        #expect(viewModel.rows.first?.isLoading == true)
+        workspace.issues[tracked.id] = [issue(1, .todo)]
+        #expect(viewModel.rows.first?.isLoading == false)
+        workspace.issues[tracked.id] = []
+        workspace.syncedRepositories.insert(tracked.id)
+        #expect(viewModel.rows.first?.isLoading == false)
+    }
+
+    @Test func addingANewFolderTracksTheRepositoryWithItsPath() async {
         let store = MockSettingsStore()
-        let (viewModel, workspace) = make(store: store)
-        let added = await viewModel.add(other)
-        #expect(added)
+        let (viewModel, workspace) = make(
+            store: store,
+            local: folder("o/other")
+        )
+        let added = await viewModel.addFolder(URL(filePath: "/work/repo"))
+        #expect(added?.id == other.id)
         #expect(workspace.repositories.map(\.id) == [tracked.id, other.id])
-        #expect(workspace.available.isEmpty)
         #expect(
-            workspace.settings.repositories.map(\.repositoryID) == [other.id]
+            workspace.settings.settings(for: other.id).localPath
+                == "/work/repo"
+        )
+        let saved = await store.settings.settings(for: other.id)
+        #expect(saved.localPath == "/work/repo")
+    }
+
+    @Test func alreadyTrackedRepositoryOnlyGetsItsPath() async {
+        let store = MockSettingsStore()
+        let (viewModel, workspace) = make(
+            store: store,
+            local: folder("O/Tracked")
+        )
+        let added = await viewModel.addFolder(URL(filePath: "/work/repo"))
+        #expect(added?.id == tracked.id)
+        #expect(workspace.repositories.map(\.id) == [tracked.id])
+        #expect(
+            workspace.settings.settings(for: tracked.id).localPath
+                == "/work/repo"
         )
         #expect(await store.calls.contains("save"))
-        #expect(
-            await store.settings.repositories.map(\.repositoryID)
-                == [other.id]
-        )
     }
 
-    @Test func failedSaveKeepsRepositoryAvailable() async {
+    @Test func inspectErrorSetsErrorMessage() async {
+        let local = MockLocalRepositoryService(error: .notARepository)
+        let (viewModel, workspace) = make(local: local)
+        let added = await viewModel.addFolder(URL(filePath: "/work/repo"))
+        #expect(added == nil)
+        #expect(
+            viewModel.errorMessage
+                == LocalRepositoryError.notARepository.errorDescription
+        )
+        #expect(workspace.repositories.map(\.id) == [tracked.id])
+    }
+
+    @Test func gitHubErrorSetsErrorMessage() async {
+        let github = MockGitHubService()
+        await github.setError(.offline)
+        let (viewModel, workspace) = make(
+            local: folder("o/other"),
+            github: github
+        )
+        let added = await viewModel.addFolder(URL(filePath: "/work/repo"))
+        #expect(added == nil)
+        #expect(viewModel.errorMessage == GitHubError.offline.errorDescription)
+        #expect(workspace.repositories.map(\.id) == [tracked.id])
+    }
+
+    @Test func failedSaveKeepsRepositoryUntracked() async {
         let store = MockSettingsStore()
         await store.setError(.writeFailed("disk"))
-        let (viewModel, workspace) = make(store: store)
-        let added = await viewModel.add(other)
-        #expect(!added)
+        let (viewModel, workspace) = make(
+            store: store,
+            local: folder("o/other")
+        )
+        let added = await viewModel.addFolder(URL(filePath: "/work/repo"))
+        #expect(added == nil)
         #expect(workspace.repositories.map(\.id) == [tracked.id])
-        #expect(workspace.available.map(\.id) == [other.id])
         #expect(viewModel.errorMessage != nil)
     }
 

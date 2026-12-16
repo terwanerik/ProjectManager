@@ -34,6 +34,13 @@ public struct CoordinatorText {
         localized: "Coordinator.Unavailable.Description",
         defaultValue: "Start Rex, then open this tab again. Try rex ls."
     )
+    public var noFolder = String(
+        localized: "Coordinator.NoFolder",
+        defaultValue: """
+            Choose this repository's local folder in its settings \
+            to use the Coordinator.
+            """
+    )
 
     public static let standard = CoordinatorText()
 
@@ -63,7 +70,6 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     private let repository: Repository
     private let coordinator: any CoordinatorService
     private let store: any SettingsStore
-    private let paths: AppPaths
 
     public var draft = ""
     public var isAvailable = true
@@ -74,14 +80,12 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
         workspace: Workspace,
         repository: Repository,
         coordinator: any CoordinatorService,
-        settingsStore: any SettingsStore,
-        paths: AppPaths
+        settingsStore: any SettingsStore
     ) {
         self.workspace = workspace
         self.repository = repository
         self.coordinator = coordinator
         self.store = settingsStore
-        self.paths = paths
     }
 
     public var title: String { text.title }
@@ -113,10 +117,16 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     public func start() async {
         isAvailable = await coordinator.isAvailable()
         guard isAvailable else { return }
+        guard
+            let path = workspace.settings(for: repository.id).localPath
+        else {
+            errorMessage = text.noFolder
+            return
+        }
         do {
             try await coordinator.open(
                 for: repository,
-                clone: paths.clone(for: repository.id)
+                clone: URL(filePath: path)
             )
         } catch {
             errorMessage = error.localizedDescription

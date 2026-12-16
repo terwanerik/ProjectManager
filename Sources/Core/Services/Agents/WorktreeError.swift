@@ -4,6 +4,7 @@ nonisolated public enum WorktreeError: Error, LocalizedError, Equatable {
     case gitFailed(String)
     case unpushedWork
     case notFound
+    case notARepository
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +22,11 @@ nonisolated public enum WorktreeError: Error, LocalizedError, Equatable {
             String(
                 localized: "Error.WorktreeError.notFound",
                 defaultValue: "The worktree does not exist."
+            )
+        case .notARepository:
+            String(
+                localized: "Error.WorktreeError.notARepository",
+                defaultValue: "The local folder is not a git repository."
             )
         }
     }

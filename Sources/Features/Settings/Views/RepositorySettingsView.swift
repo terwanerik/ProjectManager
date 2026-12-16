@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct RepositorySettingsView<
     Model: RepositorySettingsViewModel
@@ -13,6 +14,22 @@ public struct RepositorySettingsView<
     public var body: some View {
         @Bindable var viewModel = viewModel
         Form {
+            Section {
+                LabeledContent(viewModel.text.localFolder) {
+                    HStack(spacing: Padding.xs) {
+                        Text(viewModel.localFolderText)
+                            .foregroundStyle(
+                                viewModel.settings.localPath == nil
+                                    ? Palette.ink2 : Palette.ink
+                            )
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Button(viewModel.text.chooseFolder) {
+                            viewModel.chooseFolder()
+                        }
+                    }
+                }
+            }
             ModelsSection(viewModel: viewModel)
             Section(viewModel.text.pipeline) {
                 Picker(
@@ -66,6 +83,17 @@ public struct RepositorySettingsView<
         .navigationSubtitle(viewModel.subtitle)
         .onChange(of: viewModel.settings) {
             Task { await viewModel.save() }
+        }
+        .fileImporter(
+            isPresented: $viewModel.isFolderPickerPresented,
+            allowedContentTypes: [.folder]
+        ) { result in
+            switch result {
+            case .success(let url):
+                Task { await viewModel.setLocalFolder(url) }
+            case .failure(let error):
+                viewModel.folderPickerFailed(error)
+            }
         }
         .confirmationDialog(
             viewModel.text.deleteConfirmation,

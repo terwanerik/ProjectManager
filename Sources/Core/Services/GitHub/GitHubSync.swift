@@ -11,6 +11,8 @@ public final class GitHubSync {
     private var etags: [String: String] = [:]
     private var collaboratorsFetchedAt: [String: Date] = [:]
     private var collaboratorLists: [String: [String]] = [:]
+    /// `updatedAt` of each issue when its comments last loaded fully.
+    private var commentsFetchedFor: [String: [Int: Date]] = [:]
     private var tasks: [String: Task<Void, Never>] = [:]
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
@@ -39,8 +41,9 @@ public final class GitHubSync {
                 .pullRequests(in: repository)
             try await refreshCollaborators(repository)
             workspace.connection = .online
+            workspace.syncErrors[repository.id] = nil
         } catch {
-            apply(error)
+            apply(error, for: repository.id)
         }
     }
 
@@ -87,26 +90,27 @@ public final class GitHubSync {
         let id = repository.id
         let page = try await github.issues(in: repository, etag: etags[id])
         guard let issues = page.issues else { return }
-        let previous = Dictionary(
-            (workspace.issues[id] ?? []).map { ($0.number, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        // Commit issues and the etag only after every comment fetch worked,
-        // so a failed poll is retried in full.
+        // Show the issues now; comments follow. The etag and the sync flag
+        // wait for every comment fetch, so a failed poll is retried.
+        workspace.issues[id] = issues
+        let known = commentsFetchedFor[id] ?? [:]
         var fetched: [Int: [Comment]] = [:]
-        for issue in issues
-        where previous[issue.number]?.updatedAt != issue.updatedAt {
+        for issue in issues where known[issue.number] != issue.updatedAt {
             fetched[issue.number] = try await github.comments(
                 on: issue.number,
                 in: repository
             )
         }
-        workspace.issues[id] = issues
         for (number, comments) in fetched {
             workspace.comments[id, default: [:]][number] = comments
         }
+        commentsFetchedFor[id] = Dictionary(
+            issues.map { ($0.number, $0.updatedAt) },
+            uniquingKeysWith: { first, _ in first }
+        )
         etags[id] = page.etag
         workspace.syncedRepositories.insert(id)
+        workspace.syncErrors[id] = nil
     }
 
     private func refreshCollaborators(
@@ -122,8 +126,9 @@ public final class GitHubSync {
         collaboratorsFetchedAt[id] = Date()
     }
 
-    private func apply(_ error: any Error) {
+    private func apply(_ error: any Error, for repositoryID: String) {
         logger.error("Refresh failed: \(error.localizedDescription)")
+        workspace.syncErrors[repositoryID] = error.localizedDescription
         switch error as? GitHubError {
         case .offline:
             workspace.connection = .offline

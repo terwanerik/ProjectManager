@@ -56,6 +56,32 @@ struct GitHubSyncTests {
         #expect(workspace.syncedRepositories.contains(repo.id))
     }
 
+    @Test func issuesAreVisibleWhenCommentsFail() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await github.setCommentsError(.offline)
+        await sync.refresh(repo)
+        #expect(workspace.issues[repo.id]?.count == 1)
+        #expect(!workspace.syncedRepositories.contains(repo.id))
+        await github.setCommentsError(nil)
+        await sync.refresh(repo)
+        let calls = await github.calls.filter { $0.hasPrefix("comments") }
+        #expect(calls.count == 2)
+    }
+
+    @Test func syncErrorIsSetOnFailureAndClearedOnSuccess() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await github.setCommentsError(.offline)
+        await sync.refresh(repo)
+        #expect(workspace.syncErrors[repo.id] != nil)
+        await github.setCommentsError(nil)
+        await sync.refresh(repo)
+        #expect(workspace.syncErrors[repo.id] == nil)
+    }
+
     @Test func notModifiedKeepsIssuesAndSkipsComments() async {
         let github = MockGitHubService(issues: [repo.id: [issue(1)]])
         let workspace = Workspace()

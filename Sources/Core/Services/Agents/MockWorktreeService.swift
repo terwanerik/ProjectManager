@@ -23,6 +23,7 @@ public actor MockWorktreeService: WorktreeService {
 
     public func prepare(
         _ repository: Repository,
+        clone: URL,
         issue: Int,
         branch: String
     ) async throws(WorktreeError) -> URL {

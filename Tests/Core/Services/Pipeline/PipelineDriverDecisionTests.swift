@@ -26,7 +26,9 @@ struct PipelineDriverDecisionTests {
             repositories: [F.repository],
             issues: [id: issues],
             pullRequests: [id: pullRequests],
-            settings: AppSettings(repositories: settings),
+            settings: AppSettings(
+                repositories: F.settingsWithFolder(settings)
+            ),
             questions: questions,
             syncedRepositories: [id]
         )

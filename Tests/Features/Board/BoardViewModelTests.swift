@@ -16,6 +16,7 @@ struct BoardViewModelTests {
         _ number: Int,
         _ status: IssueStatus,
         title: String = "Title",
+        body: String = "",
         labels: [String] = [],
         author: String = "me",
         pullRequest: Int? = nil,
@@ -26,7 +27,7 @@ struct BoardViewModelTests {
             nodeID: "n\(number)",
             repositoryID: repo.id,
             title: title,
-            body: "",
+            body: body,
             author: author,
             status: status,
             labels: labels,
@@ -311,5 +312,125 @@ struct BoardViewModelTests {
         let calls = await github.calls
         #expect(calls.contains("createIssue o/r"))
         #expect(calls.contains("setStatus o/r#1 todo"))
+    }
+
+    // MARK: Description and comments
+
+    private func comment(
+        _ id: Int,
+        _ body: String,
+        at seconds: TimeInterval
+    ) -> ProjectManager.Comment {
+        ProjectManager.Comment(
+            id: id,
+            issueNumber: 1,
+            author: "me",
+            body: body,
+            createdAt: Date(timeIntervalSince1970: seconds)
+        )
+    }
+
+    @Test func inspectorShowsDescriptionAndCommentsInOrder() {
+        let marker = AgentMarker(role: .code, runID: UUID())
+        let (viewModel, workspace, _) = make(
+            issues: [issue(1, .todo, body: "Some **bold** text")]
+        )
+        workspace.comments[repo.id] = [
+            1: [
+                comment(2, marker.stamp("Working on it"), at: 200),
+                comment(1, "First", at: 100)
+            ]
+        ]
+        viewModel.select(1)
+        let content = viewModel.inspector
+        #expect(content?.body != nil)
+        #expect(content?.comments.map(\.id) == [1, 2])
+        let agent = content?.comments.last
+        #expect(agent?.agentRole == .code)
+        let text = agent?.body.map(Self.plainText).joined() ?? ""
+        #expect(text.contains("Working on it"))
+        #expect(!text.contains("pm:agent"))
+        #expect(content?.comments.first?.agentRole == nil)
+    }
+
+    private static func plainText(_ block: MarkdownBlock) -> String {
+        switch block {
+        case .heading(_, let text), .paragraph(let text), .quote(let text),
+            .listItem(_, _, let text):
+            String(text.characters)
+        case .code(let code): code
+        case .rule: ""
+        }
+    }
+
+    @Test func isLoadingUntilSyncedOrIssuesArrive() {
+        let (viewModel, workspace, _) = make(issues: [])
+        #expect(viewModel.isLoading)
+        workspace.syncedRepositories.insert(repo.id)
+        #expect(!viewModel.isLoading)
+        workspace.syncedRepositories = []
+        workspace.issues[repo.id] = [issue(1, .todo)]
+        #expect(!viewModel.isLoading)
+    }
+
+    @Test func loadErrorShowsTheSyncMessage() {
+        let (viewModel, workspace, _) = make(issues: [])
+        #expect(viewModel.loadError == nil)
+        workspace.syncErrors[repo.id] = "Offline"
+        #expect(viewModel.loadError?.contains("Offline") == true)
+    }
+
+    @Test func emptyBodyHasNoDescription() {
+        let (viewModel, _, _) = make(
+            issues: [issue(1, .todo, body: "  \n ")]
+        )
+        viewModel.select(1)
+        #expect(viewModel.inspector?.body == nil)
+    }
+
+    @Test func postCommentAppendsAndClearsDraft() async {
+        let (viewModel, workspace, github) = make(issues: [issue(1, .todo)])
+        viewModel.select(1)
+        viewModel.commentDraft = "  Hello  "
+        #expect(viewModel.canPostComment)
+        await viewModel.postComment()
+        #expect(await github.calls.contains("postComment o/r#1"))
+        #expect(workspace.comments[repo.id]?[1]?.first?.body == "Hello")
+        #expect(viewModel.commentDraft.isEmpty)
+        #expect(!viewModel.isPostingComment)
+        #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func blankDraftCannotBePosted() async {
+        let (viewModel, _, github) = make(issues: [issue(1, .todo)])
+        viewModel.select(1)
+        viewModel.commentDraft = " \n "
+        #expect(!viewModel.canPostComment)
+        await viewModel.postComment()
+        #expect(await github.calls.isEmpty)
+    }
+
+    @Test func failedCommentKeepsDraftAndShowsError() async {
+        let (viewModel, workspace, github) = make(issues: [issue(1, .todo)])
+        await github.setError(.offline)
+        viewModel.select(1)
+        viewModel.commentDraft = "Hello"
+        await viewModel.postComment()
+        #expect(viewModel.commentDraft == "Hello")
+        #expect(viewModel.errorMessage == viewModel.text.commentFailed)
+        #expect(workspace.comments[repo.id]?[1] == nil)
+        #expect(!viewModel.isPostingComment)
+    }
+
+    @Test func selectingAnotherIssueClearsDraft() {
+        let (viewModel, _, _) = make(
+            issues: [issue(1, .todo), issue(2, .todo)]
+        )
+        viewModel.select(1)
+        viewModel.commentDraft = "Draft"
+        viewModel.select(1)
+        #expect(viewModel.commentDraft == "Draft")
+        viewModel.select(2)
+        #expect(viewModel.commentDraft.isEmpty)
     }
 }

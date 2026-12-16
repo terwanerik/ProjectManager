@@ -220,7 +220,7 @@ public actor DefaultCoordinatorService: CoordinatorService {
     }
 
     private func sessionFile(for repository: Repository) -> URL? {
-        let clone = clones[repository.id] ?? paths.clone(for: repository.id)
+        guard let clone = clones[repository.id] else { return nil }
         let folder = claudeProjects.appending(
             path: Self.projectFolder(for: clone),
             directoryHint: .isDirectory

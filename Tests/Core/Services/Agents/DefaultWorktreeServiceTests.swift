@@ -30,6 +30,13 @@ struct DefaultWorktreeServiceTests {
         ProcessOutput(status: status, stdout: stdout, stderr: "")
     }
 
+    private let commonDirKey =
+        "git rev-parse --path-format=absolute --git-common-dir"
+
+    private func commonDir() -> ProcessOutput {
+        output("/tmp/some-clone/.git\n")
+    }
+
     @Test func removeRefusesUnpushedWork() async throws {
         let fixture = try fixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
@@ -72,7 +79,10 @@ struct DefaultWorktreeServiceTests {
         let fixture = try fixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
         let runner = MockProcessRunner(
-            outputs: ["git status --porcelain": output(" M a.swift\n")]
+            outputs: [
+                "git status --porcelain": output(" M a.swift\n"),
+                commonDirKey: commonDir()
+            ]
         )
         let service = DefaultWorktreeService(
             runner: runner,
@@ -88,7 +98,7 @@ struct DefaultWorktreeServiceTests {
     @Test func cleanWorktreeIsRemoved() async throws {
         let fixture = try fixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }
-        let runner = MockProcessRunner()
+        let runner = MockProcessRunner(outputs: [commonDirKey: commonDir()])
         let service = DefaultWorktreeService(
             runner: runner,
             locator: MockExecutableLocator(),
@@ -115,7 +125,32 @@ struct DefaultWorktreeServiceTests {
         #expect(list.map(\.lastPathComponent) == ["7"])
     }
 
-    @Test func prepareClonesFetchesAndAddsWorktree() async throws {
+    private func repository() -> Repository {
+        Repository(
+            id: repositoryID,
+            owner: "o",
+            name: "n",
+            isPrivate: false,
+            defaultBranch: "main"
+        )
+    }
+
+    @Test func removeDerivesCloneFromGitCommonDir() async throws {
+        let fixture = try fixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let runner = MockProcessRunner(outputs: [commonDirKey: commonDir()])
+        let service = DefaultWorktreeService(
+            runner: runner,
+            locator: MockExecutableLocator(),
+            paths: fixture.paths
+        )
+        try await service.remove(at: fixture.worktree, discardingWork: true)
+        let calls = await runner.calls
+        #expect(calls.contains(commonDirKey))
+        #expect(calls.contains { $0.hasPrefix("git worktree remove") })
+    }
+
+    @Test func prepareFetchesAndAddsWorktreeWithoutCloning() async throws {
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -126,24 +161,39 @@ struct DefaultWorktreeServiceTests {
             locator: MockExecutableLocator(),
             paths: paths
         )
-        let repository = Repository(
-            id: repositoryID,
-            owner: "o",
-            name: "n",
-            isPrivate: false,
-            defaultBranch: "main"
-        )
         let url = try await service.prepare(
-            repository,
+            repository(),
+            clone: URL(filePath: "/tmp/some-clone"),
             issue: 7,
             branch: "issue/7-x"
         )
         #expect(url == paths.worktree(for: repositoryID, issue: 7))
         let calls = await runner.calls
-        #expect(calls[0].hasPrefix("git clone git@github.com:o/n.git"))
+        #expect(calls[0] == "git rev-parse --git-dir")
         #expect(calls[1] == "git fetch origin")
         #expect(
             calls[2] == "git worktree add -B issue/7-x \(url.path) origin/main"
         )
+        #expect(!calls.contains { $0.hasPrefix("git clone") })
+    }
+
+    @Test func prepareThrowsWhenFolderIsNotARepository() async throws {
+        let runner = MockProcessRunner(outputs: [
+            "git rev-parse --git-dir": output("", status: 128)
+        ])
+        let service = DefaultWorktreeService(
+            runner: runner,
+            locator: MockExecutableLocator(),
+            paths: AppPaths(root: URL(filePath: "/tmp/pm-nope"))
+        )
+        let target = repository()
+        await #expect(throws: WorktreeError.notARepository) {
+            try await service.prepare(
+                target,
+                clone: URL(filePath: "/tmp/some-clone"),
+                issue: 7,
+                branch: "b"
+            )
+        }
     }
 }

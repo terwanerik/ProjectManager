@@ -35,7 +35,6 @@ public enum DemoData {
             account: "terwanerik",
             connection: .online,
             repositories: [tabBook, commons],
-            available: [projectManager],
             issues: issues(),
             pullRequests: pullRequests(),
             comments: comments(),
@@ -46,15 +45,25 @@ public enum DemoData {
             runnerStates: [tabBook.id: .idle, commons.id: .offline],
             settings: AppSettings(
                 repositories: [
-                    .defaults(for: tabBook.id),
-                    .defaults(for: commons.id)
+                    demoSettings(for: tabBook),
+                    demoSettings(for: commons)
                 ]
             ),
             coordinator: coordinator(),
             history: history(),
             questions: [codeQuestion],
-            isPaused: false
+            isPaused: false,
+            syncedRepositories: [tabBook.id, commons.id]
         )
+    }
+
+    private static func demoSettings(
+        for repository: Repository
+    ) -> RepositorySettings {
+        var settings = RepositorySettings.defaults(for: repository.id)
+        settings.localPath =
+            NSHomeDirectory() + "/Developer/" + repository.name
+        return settings
     }
 
     /// Stable ids, so previews and snapshots do not change between runs.

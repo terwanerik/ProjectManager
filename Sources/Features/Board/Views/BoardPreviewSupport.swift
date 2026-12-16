@@ -15,11 +15,70 @@ public enum BoardPreviewSupport {
         )
     }
 
-    /// The demo board with issue #142 selected.
+    /// The demo board with issue #142 selected, with a description and a
+    /// conversation of three comments.
     public static func selectedViewModel() -> DefaultBoardViewModel {
-        let viewModel = viewModel()
+        let workspace = DemoData.workspace()
+        let repositoryID = DemoData.tabBook.id
+        if let index = workspace.issues[repositoryID]?
+            .firstIndex(where: { $0.number == 142 })
+        {
+            workspace.issues[repositoryID, default: []][index].body = """
+                ## Problem
+                Autoscroll drifts after `pause()` is called.
+
+                **Steps:**
+                - start playback
+                - pause
+                - resume
+
+                ```
+                player.pause()
+                player.resume()
+                ```
+                """
+        }
+        let marker = AgentMarker(role: .code, runID: DemoData.uuid(7))
+        workspace.comments[repositoryID] = [
+            142: [
+                comment(1, "terwanerik", "Seen this on **iOS 26** too.", 120),
+                comment(
+                    2,
+                    "terwanerik",
+                    marker.stamp("I can reproduce it, fixing `pause()`."),
+                    60
+                ),
+                comment(3, "terwanerik", "Thanks, looking forward to it.", 5)
+            ]
+        ]
+        let viewModel = viewModel(workspace: workspace)
         viewModel.select(142)
         return viewModel
+    }
+
+    private static func comment(
+        _ id: Int,
+        _ author: String,
+        _ body: String,
+        _ minutesAgo: Double
+    ) -> Comment {
+        Comment(
+            id: id,
+            issueNumber: 142,
+            author: author,
+            body: body,
+            createdAt: DemoData.ago(minutes: minutesAgo)
+        )
+    }
+
+    /// A repository that has not synced yet and has no issues.
+    public static func loadingViewModel() -> DefaultBoardViewModel {
+        viewModel(
+            workspace: Workspace(
+                repositories: [DemoData.tabBook],
+                syncErrors: [DemoData.tabBook.id: "Offline"]
+            )
+        )
     }
 
     /// A workspace of one repository with very long strings.
@@ -33,17 +92,25 @@ public enum BoardPreviewSupport {
             nodeID: "long",
             repositoryID: DemoData.tabBook.id,
             title: long,
-            body: long,
+            body: long + long + long,
             author: "someone-with-a-long-name",
             status: .todo,
             labels: ["documentation", IssueLabel.ready],
             assignees: ["someone-with-a-long-name", "another-long-name"],
             updatedAt: DemoData.now
         )
+        let longComment = Comment(
+            id: 1,
+            issueNumber: issue.number,
+            author: "someone-with-a-long-name",
+            body: long + long,
+            createdAt: DemoData.ago(minutes: 30)
+        )
         let workspace = Workspace(
             account: "terwanerik",
             repositories: [DemoData.tabBook],
-            issues: [DemoData.tabBook.id: [issue]]
+            issues: [DemoData.tabBook.id: [issue]],
+            comments: [DemoData.tabBook.id: [issue.number: [longComment]]]
         )
         let viewModel = viewModel(workspace: workspace)
         viewModel.select(issue.number)

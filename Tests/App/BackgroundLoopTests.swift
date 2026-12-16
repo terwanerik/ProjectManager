@@ -33,6 +33,7 @@ struct BackgroundLoopTests {
             isPaused: isPaused,
             syncedRepositories: [repository.id]
         )
+        workspace.settings.repositories = F.settingsWithFolder([])
         let github = MockGitHubService(
             collaborators: [F.repository.id: ["me"]]
         )
@@ -118,7 +119,8 @@ struct BackgroundLoopTests {
         rig.workspace.settings.repositories = [
             RepositorySettings(
                 repositoryID: F.repository.id,
-                isPaused: true
+                isPaused: true,
+                localPath: F.localPath
             )
         ]
         await rig.loop.iterate(repositoryID: F.repository.id)

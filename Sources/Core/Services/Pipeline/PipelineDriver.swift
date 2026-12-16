@@ -68,6 +68,10 @@ public final class PipelineDriver {
             logger.debug("Skipping \(repository.id): not synced yet")
             return
         }
+        guard workspace.settings(for: repository.id).localPath != nil else {
+            logger.info("Skipping \(repository.id): no local folder")
+            return
+        }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
         pruneQuestions(in: repository)
@@ -367,12 +371,19 @@ extension PipelineDriver {
                 worktree: worktree,
                 settingsFile: settingsFile,
                 resume: true,
-                timeLimit: timeLimit(for: repository)
+                timeLimit: timeLimit(for: repository),
+                localGitDirectory: gitDirectory(for: repository)
             )
             launch(request, task: nil, repository: repository)
         } catch {
             logger.error("Resume failed: \(error.localizedDescription)")
             await markFailed(run.id, error.localizedDescription)
+        }
+    }
+
+    private func gitDirectory(for repository: Repository) -> URL? {
+        workspace.settings(for: repository.id).localPath.map {
+            URL(filePath: $0).appending(path: ".git")
         }
     }
 
@@ -430,9 +441,14 @@ extension PipelineDriver {
             branch: branch,
             summary: ""
         )
+        guard let localPath = settings.localPath else {
+            logger.info("No local folder for \(repository.id)")
+            return
+        }
         do {
             let worktree = try await worktrees.prepare(
                 repository,
+                clone: URL(filePath: localPath),
                 issue: number,
                 branch: branch
             )
@@ -452,7 +468,8 @@ extension PipelineDriver {
                 worktree: worktree,
                 settingsFile: settingsFile,
                 resume: false,
-                timeLimit: timeLimit(for: repository)
+                timeLimit: timeLimit(for: repository),
+                localGitDirectory: gitDirectory(for: repository)
             )
             workspace.runs.append(run)
             await saveRuns()

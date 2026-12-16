@@ -39,6 +39,7 @@ enum PreviewSnapshotFiles {
 		"IssueInspectorView",
 		"LabelChip",
 		"LogView",
+		"MarkdownView",
 		"MenuBarPanel",
 		"NeedsYouView",
 		"RelayTrack",
@@ -70,6 +71,10 @@ struct ComponentSnapshotTests {
 
 	@Test func labelChip() async throws {
 		try await verify("LabelChip")
+	}
+
+	@Test func markdownView() async throws {
+		try await verify("MarkdownView")
 	}
 
 	@Test func needsYouView() async throws {
