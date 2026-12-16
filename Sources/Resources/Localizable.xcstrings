@@ -1783,6 +1783,17 @@
       },
       "extractionState": "manual"
     },
+    "Error.GitHubError.workflowScopeMissing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub refused to write the workflow files. Run gh auth refresh --scopes workflow, then try again."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Error.LoginItemError.failed": {
       "localizations": {
         "en": {

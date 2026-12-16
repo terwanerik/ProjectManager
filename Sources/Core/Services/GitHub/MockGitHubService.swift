@@ -12,6 +12,8 @@ public actor MockGitHubService: GitHubService {
     public var error: GitHubError?
     /// Fails only `comments(on:in:)`.
     public var commentsError: GitHubError?
+    /// Fails only `putFile(...)`.
+    public var putFileError: GitHubError?
     public var branchHead = BranchHead(name: "main", sha: "base-sha")
     public var pullRequestURL = URL(string: "https://github.com/o/r/pull/1")!
     public private(set) var calls: [String] = []
@@ -58,6 +60,9 @@ public actor MockGitHubService: GitHubService {
     public func setError(_ error: GitHubError?) { self.error = error }
     public func setCommentsError(_ error: GitHubError?) {
         commentsError = error
+    }
+    public func setPutFileError(_ error: GitHubError?) {
+        putFileError = error
     }
 
     public func currentUser() async throws(GitHubError) -> String {
@@ -247,6 +252,7 @@ public actor MockGitHubService: GitHubService {
         in repository: Repository
     ) async throws(GitHubError) {
         try record("putFile \(repository.id) \(branch) \(path)")
+        if let putFileError { throw putFileError }
     }
 
     public func openPullRequest(

@@ -33,6 +33,17 @@ struct DefaultWorkflowInstallerTests {
         )
     }
 
+    @Test func notFoundOnWriteMeansWorkflowScope() async {
+        let github = MockGitHubService()
+        await github.setPutFileError(.notFound)
+        let installer = DefaultWorkflowInstaller(github: github)
+        await #expect(throws: GitHubError.workflowScopeMissing) {
+            try await installer.install(["a.yml": "A"], in: repo)
+        }
+        let calls = await github.calls
+        #expect(!calls.contains { $0.hasPrefix("openPullRequest") })
+    }
+
     @Test func failureStopsTheFlow() async {
         let github = MockGitHubService()
         await github.setError(.offline)

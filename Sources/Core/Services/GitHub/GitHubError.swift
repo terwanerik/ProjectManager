@@ -5,6 +5,7 @@ nonisolated public enum GitHubError: Error, LocalizedError, Equatable {
     case rateLimited(until: Date)
     case offline
     case notFound
+    case workflowScopeMissing
     case statusUnavailable
     case http(Int)
     case decoding(String)
@@ -30,6 +31,11 @@ nonisolated public enum GitHubError: Error, LocalizedError, Equatable {
             String(
                 localized: "Error.GitHubError.notFound",
                 defaultValue: "GitHub could not find that."
+            )
+        case .workflowScopeMissing:
+            String(
+                localized: "Error.GitHubError.workflowScopeMissing",
+                defaultValue: "GitHub refused to write the workflow files. Run gh auth refresh --scopes workflow, then try again."
             )
         case .statusUnavailable:
             String(

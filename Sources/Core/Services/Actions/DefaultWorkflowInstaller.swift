@@ -26,14 +26,19 @@ public actor DefaultWorkflowInstaller: WorkflowInstaller {
                 branch: Self.branch,
                 in: repository
             )
-            try await github.putFile(
-                path,
-                contents: contents,
-                message: "Update Project Manager workflows",
-                branch: Self.branch,
-                sha: sha,
-                in: repository
-            )
+            do throws(GitHubError) {
+                try await github.putFile(
+                    path,
+                    contents: contents,
+                    message: "Update Project Manager workflows",
+                    branch: Self.branch,
+                    sha: sha,
+                    in: repository
+                )
+            } catch .notFound {
+                // The repository and branch exist, so 404 means no scope.
+                throw .workflowScopeMissing
+            }
         }
         let list = files.keys.sorted().map { "- `\($0)`" }
             .joined(separator: "\n")
