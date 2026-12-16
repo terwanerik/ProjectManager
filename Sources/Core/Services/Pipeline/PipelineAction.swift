@@ -11,4 +11,5 @@ nonisolated public enum PipelineAction: Sendable, Hashable, Codable {
     case askUser(Question)
     case stopRun(UUID)
     case markProcessed(commentID: Int)
+    case fileIssue(title: String, body: String, sourceRunID: Int)
 }

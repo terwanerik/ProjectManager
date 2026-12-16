@@ -87,3 +87,91 @@ struct DefaultLocalRepositoryServiceTests {
         }
     }
 }
+
+struct VerifyCommandDetectionTests {
+    private let listing = """
+    {"project":{"name":"App","schemes":["Other","App"]}}
+    """
+
+    @Test func workspaceBeatsProject() {
+        let flag = DefaultLocalRepositoryService.buildFlag(
+            in: ["App.xcodeproj", "App.xcworkspace", "Package.swift"]
+        )
+        #expect(flag?.option == "-workspace")
+        #expect(flag?.name == "App.xcworkspace")
+    }
+
+    @Test func projectWithoutWorkspace() {
+        let flag = DefaultLocalRepositoryService.buildFlag(
+            in: ["App.xcodeproj"]
+        )
+        #expect(flag?.option == "-project")
+    }
+
+    @Test func schemeNamedLikeTheBaseWins() {
+        let commands = DefaultLocalRepositoryService.commands(
+            flag: ("-project", "App.xcodeproj"),
+            schemes: DefaultLocalRepositoryService.schemes(fromList: listing)
+        )
+        #expect(
+            commands.build == "xcodebuild -project 'App.xcodeproj' "
+                + "-scheme 'App' -destination 'platform=macOS' -quiet build"
+        )
+        #expect(commands.test.hasSuffix("-quiet test"))
+    }
+
+    @Test func firstSchemeWhenNoneMatches() {
+        let commands = DefaultLocalRepositoryService.commands(
+            flag: ("-workspace", "Big.xcworkspace"),
+            schemes: DefaultLocalRepositoryService.schemes(
+                fromList: #"{"workspace":{"schemes":["A","B"]}}"#
+            )
+        )
+        #expect(commands.build.contains("-workspace 'Big.xcworkspace'"))
+        #expect(commands.build.contains("-scheme 'A'"))
+    }
+
+    @Test func packageUsesSwift() throws {
+        let commands = try DefaultLocalRepositoryService.packageCommands(
+            in: ["Package.swift"]
+        )
+        #expect(
+            commands
+                == VerifyCommands(build: "swift build", test: "swift test")
+        )
+    }
+
+    @Test func nothingMeansNoBuildSystem() {
+        #expect(throws: LocalRepositoryError.noBuildSystem) {
+            try DefaultLocalRepositoryService.packageCommands(in: ["a.txt"])
+        }
+    }
+
+    @Test func detectsThroughTheRunner() async throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(
+            at: folder.appending(path: "App.xcodeproj"),
+            withIntermediateDirectories: true
+        )
+        defer {
+            do {
+                try FileManager.default.removeItem(at: folder)
+            } catch {
+                Issue.record("Cleanup failed: \(error)")
+            }
+        }
+        let runner = MockProcessRunner(
+            outputs: [
+                "xcodebuild -list -json -project App.xcodeproj":
+                    ProcessOutput(status: 0, stdout: listing, stderr: "")
+            ]
+        )
+        let service = DefaultLocalRepositoryService(
+            runner: runner,
+            locator: MockExecutableLocator()
+        )
+        let commands = try await service.detectCommands(in: folder)
+        #expect(commands.build.contains("-scheme 'App'"))
+    }
+}

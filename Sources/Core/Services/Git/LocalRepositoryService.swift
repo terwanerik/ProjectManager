@@ -15,6 +15,10 @@ nonisolated public protocol LocalRepositoryService: Sendable {
     func inspect(
         _ folder: URL
     ) async throws(LocalRepositoryError) -> LocalRepository
+    /// The build and test commands for the folder's top-level build system.
+    func detectCommands(
+        in folder: URL
+    ) async throws(LocalRepositoryError) -> VerifyCommands
 }
 
 nonisolated public enum LocalRepositoryError: Error, LocalizedError,
@@ -22,6 +26,7 @@ nonisolated public enum LocalRepositoryError: Error, LocalizedError,
 {
     case notARepository
     case noGitHubRemote
+    case noBuildSystem
     case gitFailed(String)
 
     public var errorDescription: String? {
@@ -35,6 +40,13 @@ nonisolated public enum LocalRepositoryError: Error, LocalizedError,
             String(
                 localized: "Repositories.Folder.NoGitHubRemote",
                 defaultValue: "This repository has no GitHub remote."
+            )
+        case .noBuildSystem:
+            String(
+                localized: "Repositories.Folder.NoBuildSystem",
+                defaultValue: """
+                    No Xcode project or Swift package found in this folder.
+                    """
             )
         case .gitFailed(let message):
             String(

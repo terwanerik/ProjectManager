@@ -16,6 +16,10 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     public var approvedChanges: [String] = []
     /// The local git folder everything for this repository happens in.
     public var localPath: String?
+    /// Shell commands the Build, Test and Publish workflows verify.
+    public var buildCommand: String?
+    public var testCommand: String?
+    public var publishCommand: String?
 
     public var id: String { repositoryID }
 
@@ -35,7 +39,10 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         runnerEnabled: Bool = true,
         isPaused: Bool = false,
         approvedChanges: [String] = [],
-        localPath: String? = nil
+        localPath: String? = nil,
+        buildCommand: String? = nil,
+        testCommand: String? = nil,
+        publishCommand: String? = nil
     ) {
         self.repositoryID = repositoryID
         self.pollInterval = pollInterval
@@ -49,6 +56,9 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         self.isPaused = isPaused
         self.approvedChanges = approvedChanges
         self.localPath = localPath
+        self.buildCommand = buildCommand
+        self.testCommand = testCommand
+        self.publishCommand = publishCommand
     }
 
     public static func defaults(

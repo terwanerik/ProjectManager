@@ -12,6 +12,8 @@ public actor MockGitHubService: GitHubService {
     public var error: GitHubError?
     /// Fails only `comments(on:in:)`.
     public var commentsError: GitHubError?
+    public var branchHead = BranchHead(name: "main", sha: "base-sha")
+    public var pullRequestURL = URL(string: "https://github.com/o/r/pull/1")!
     public private(set) var calls: [String] = []
 
     public init(
@@ -210,6 +212,52 @@ public actor MockGitHubService: GitHubService {
     ) async throws(GitHubError) {
         try record("convertToDraft #\(pullRequest.number)")
         mutatePullRequest(pullRequest) { $0.isDraft = true }
+    }
+
+    public func defaultBranch(
+        of repository: Repository
+    ) async throws(GitHubError) -> BranchHead {
+        try record("defaultBranch \(repository.id)")
+        return branchHead
+    }
+
+    public func createBranch(
+        _ name: String,
+        at sha: String,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        try record("createBranch \(repository.id) \(name) \(sha)")
+    }
+
+    public func fileSHA(
+        _ path: String,
+        branch: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> String? {
+        try record("fileSHA \(repository.id) \(branch) \(path)")
+        return nil
+    }
+
+    public func putFile(
+        _ path: String,
+        contents: String,
+        message: String,
+        branch: String,
+        sha: String?,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        try record("putFile \(repository.id) \(branch) \(path)")
+    }
+
+    public func openPullRequest(
+        title: String,
+        body: String,
+        head: String,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> URL {
+        try record("openPullRequest \(repository.id) \(head) -> \(base)")
+        return pullRequestURL
     }
 
     private func record(_ call: String) throws(GitHubError) {

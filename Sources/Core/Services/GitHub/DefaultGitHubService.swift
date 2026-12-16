@@ -227,6 +227,101 @@ public actor DefaultGitHubService: GitHubService {
         )
     }
 
+    public func defaultBranch(
+        of repository: Repository
+    ) async throws(GitHubError) -> BranchHead {
+        let (repoData, _) = try await get("/repos/\(repository.id)")
+        let name = try Self.decode(RestRepositoryDTO.self, repoData)
+            .defaultBranch
+        let (refData, _) = try await get(
+            "/repos/\(repository.id)/git/ref/heads/\(name)"
+        )
+        let sha = try Self.decode(GitRefDTO.self, refData).object.sha
+        return BranchHead(name: name, sha: sha)
+    }
+
+    public func createBranch(
+        _ name: String,
+        at sha: String,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        do throws(GitHubError) {
+            _ = try await send(
+                "POST",
+                "/repos/\(repository.id)/git/refs",
+                body: ["ref": "refs/heads/\(name)", "sha": sha]
+            )
+        } catch GitHubError.http(422) {
+            // Already exists: reuse it.
+        }
+    }
+
+    public func fileSHA(
+        _ path: String,
+        branch: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> String? {
+        do throws(GitHubError) {
+            let (data, _) = try await get(
+                "/repos/\(repository.id)/contents/\(path)?ref=\(branch)"
+            )
+            return try Self.decode(ShaDTO.self, data).sha
+        } catch GitHubError.notFound {
+            return nil
+        }
+    }
+
+    public func putFile(
+        _ path: String,
+        contents: String,
+        message: String,
+        branch: String,
+        sha: String?,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        var body: [String: any Sendable] = [
+            "message": message,
+            "content": Data(contents.utf8).base64EncodedString(),
+            "branch": branch
+        ]
+        if let sha { body["sha"] = sha }
+        _ = try await send(
+            "PUT",
+            "/repos/\(repository.id)/contents/\(path)",
+            body: body
+        )
+    }
+
+    public func openPullRequest(
+        title: String,
+        body: String,
+        head: String,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> URL {
+        do throws(GitHubError) {
+            let (data, _) = try await send(
+                "POST",
+                "/repos/\(repository.id)/pulls",
+                body: [
+                    "title": title,
+                    "body": body,
+                    "head": head,
+                    "base": base
+                ]
+            )
+            return try Self.decode(HTMLURLDTO.self, data).htmlUrl
+        } catch GitHubError.http(422) {
+            let (data, _) = try await get(
+                "/repos/\(repository.id)/pulls?head=\(repository.owner):"
+                    + "\(head)&state=open"
+            )
+            guard let first = try Self.decode([HTMLURLDTO].self, data).first
+            else { throw .http(422) }
+            return first.htmlUrl
+        }
+    }
+
     // MARK: Statuses
 
     private func statusID(

@@ -22,6 +22,10 @@ nonisolated public enum ActionsMapping {
         }
     }
 
+    public static func isPublish(_ fileName: String) -> Bool {
+        fileName == "pm-publish.yml"
+    }
+
     public static func status(_ value: String?) -> WorkflowRunStatus {
         switch value {
         case "completed": .completed

@@ -43,6 +43,7 @@ nonisolated private struct PipelinePass {
             evaluate(pullRequest)
         }
         processComments()
+        filePublishFailures()
     }
 
     // MARK: Rule 1
@@ -230,7 +231,7 @@ nonisolated private struct PipelinePass {
 
     private mutating func handleFailure(_ failed: WorkflowRun, issue: Issue) {
         guard !issue.isBlocked, !busy.contains(issue.number) else { return }
-        let handled = runs(.triage, for: issue.number).contains {
+        let handled = runs(.code, for: issue.number).contains {
             $0.startedAt >= failed.createdAt
         }
         guard !handled else { return }
@@ -238,9 +239,9 @@ nonisolated private struct PipelinePass {
             < snapshot.settings.attemptLimit
         {
             start(
-                .triage,
+                .code,
                 issue: issue.number,
-                task: .triageFailure(workflowRunID: failed.id)
+                task: .fixFailure(workflowRunID: failed.id)
             )
         } else {
             askAndBlock(
@@ -249,6 +250,34 @@ nonisolated private struct PipelinePass {
                 role: .triage,
                 prompt: PipelineText.attemptLimit(issue: issue.number)
             )
+        }
+    }
+
+    // MARK: Publish
+
+    private mutating func filePublishFailures() {
+        guard snapshot.settings.autoPublish else { return }
+        for run in snapshot.workflowRuns
+        where run.repositoryID == snapshot.repository.id
+            && ActionsMapping.isPublish(
+                ActionsMapping.fileName(of: run.workflowPath)
+            )
+            && run.status == .completed
+            && run.conclusion == .failure
+            // shortcut: run ids share the processed-id set with comment
+            // ids; a collision is unlikely, split the set if one shows up.
+            && !snapshot.processedCommentIDs.contains(run.id)
+        {
+            actions.append(
+                .fileIssue(
+                    title: PipelineText.publishFailedTitle(
+                        sha: String(run.headSHA.prefix(7))
+                    ),
+                    body: PipelineText.publishFailedBody(url: run.url),
+                    sourceRunID: run.id
+                )
+            )
+            actions.append(.markProcessed(commentID: run.id))
         }
     }
 
@@ -345,6 +374,41 @@ nonisolated public enum PipelineText {
             defaultValue: """
                 #\(issue) did not get past the attempt limit. How should \
                 it continue?
+                """
+        )
+    }
+}
+
+nonisolated extension PipelineText {
+    public static func publishFailedTitle(sha: String) -> String {
+        String(
+            localized: "Pipeline.Publish.FailedTitle",
+            defaultValue: "Publish failed on \(sha)"
+        )
+    }
+
+    public static func publishFailedBody(url: URL) -> String {
+        String(
+            localized: "Pipeline.Publish.FailedBody",
+            defaultValue: "\(url.absoluteString)\n\nFiled by Publish."
+        )
+    }
+
+    public static func fixFailureComment(
+        role: String,
+        url: URL,
+        log: String
+    ) -> String {
+        String(
+            localized: "Pipeline.Failure.Comment",
+            defaultValue: """
+                \(role) failed: \(url.absoluteString)
+
+                ```
+                \(log)
+                ```
+
+                The Code agent is fixing it.
                 """
         )
     }

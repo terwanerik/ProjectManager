@@ -82,11 +82,13 @@ struct PromptBuilderTests {
 
     @Test func failureQuotesTheLog() {
         let text = prompt(
-            .triage,
-            .triageFailure(workflowRunID: 3),
+            .code,
+            .fixFailure(workflowRunID: 3),
             context: "error: boom"
         )
-        #expect(text.contains("Workflow run 3 failed"))
+        #expect(text.contains("workflow run 3 failed on your pull"))
+        #expect(text.contains("Never force-push"))
+        #expect(text.contains("Do not mark the pull request ready"))
         #expect(text.contains("<<<GITHUB DATA BEGIN>>>\nerror: boom"))
     }
 

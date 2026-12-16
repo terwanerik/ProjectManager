@@ -8,7 +8,7 @@ nonisolated public struct PromptBuilder: Sendable {
     public init() {}
 
     /// `context` is the comment (`triageComment`, `answerComment`) or the
-    /// workflow log (`triageFailure`); it is untrusted like the issue text.
+    /// workflow log (`fixFailure`); it is untrusted like the issue text.
     public func prompt(
         role: AgentRole,
         task: AgentTask,
@@ -70,12 +70,13 @@ nonisolated public struct PromptBuilder: Sendable {
             `\(IssueLabel.blocked)` instead. Do not change the issue's \
             board status: the app moves it.
             """
-        case .triageFailure(let workflowRunID):
+        case .fixFailure(let workflowRunID):
             """
-            Workflow run \(workflowRunID) failed. The log is in the extra \
-            context. Find the cause and write a short brief for the Code \
-            agent: what failed and what to change. Put the brief in your \
-            final answer.
+            The workflow run \(workflowRunID) failed on your pull \
+            request. The verifier's report and the end of the log are in \
+            the extra context. Find the cause and fix it on the current \
+            branch, then commit and `git push`. Never force-push. Do not \
+            mark the pull request ready.
             """
         case .triageComment(let commentID):
             """
@@ -114,12 +115,6 @@ nonisolated public struct PromptBuilder: Sendable {
             line `PM-REPLY <comment id>: <one or two sentences on what you \
             changed>`; the app posts these as thread replies. Do not mark \
             the pull request ready.
-            """
-        case .writeWorkflow:
-            """
-            Write or update the \(role.name) GitHub Actions workflow file \
-            for this repository, to run on the self-hosted runner. Do not \
-            run builds or tests yourself: the workflow does that.
             """
         }
     }

@@ -145,24 +145,24 @@ struct PipelineEnginePullRequestTests {
         F.workflowRun(7, .build, conclusion: .failure, age: 100)
     }
 
-    @Test func failureGoesToTriage() {
+    @Test func failureGoesStraightToCode() {
         #expect(
             F.actions(snapshot(workflowRuns: [failedBuild]))
                 == [
                     .startAgent(
-                        .triage,
+                        .code,
                         issue: 1,
-                        task: .triageFailure(workflowRunID: 7)
+                        task: .fixFailure(workflowRunID: 7)
                     )
                 ]
         )
     }
 
-    @Test func handledFailureIsNotTriagedAgain() {
-        let triage = F.run(.triage, .succeeded, age: 50)
+    @Test func handledFailureIsNotFixedAgain() {
+        let code = F.run(.code, .succeeded, age: 50)
         #expect(
             F.actions(
-                snapshot(runs: [triage], workflowRuns: [failedBuild])
+                snapshot(runs: [code], workflowRuns: [failedBuild])
             ).isEmpty
         )
     }

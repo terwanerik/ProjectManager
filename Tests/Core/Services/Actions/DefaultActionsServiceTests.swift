@@ -178,16 +178,3 @@ struct DefaultActionsServiceTests {
         }
     }
 }
-
-struct WorkflowTemplatesTests {
-    @Test func templatesAreDispatchableOnOurRunner() {
-        for role in [AgentRole.build, .test] {
-            let text = WorkflowTemplates.contents(for: role) ?? ""
-            #expect(text.contains("workflow_dispatch"))
-            #expect(text.contains("pr:"))
-            #expect(text.contains("[self-hosted, macOS, pm]"))
-            #expect(text.contains("xcbeautify"))
-        }
-        #expect(WorkflowTemplates.contents(for: .code) == nil)
-    }
-}

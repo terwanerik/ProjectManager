@@ -1,3 +1,5 @@
+import Foundation
+
 nonisolated public protocol GitHubService: Sendable {
     func currentUser() async throws(GitHubError) -> String
     func repositories() async throws(GitHubError) -> [Repository]
@@ -52,5 +54,36 @@ nonisolated public protocol GitHubService: Sendable {
     func convertToDraft(
         _ pullRequest: PullRequest
     ) async throws(GitHubError)
+    func defaultBranch(
+        of repository: Repository
+    ) async throws(GitHubError) -> BranchHead
+    /// An already existing branch counts as created.
+    func createBranch(
+        _ name: String,
+        at sha: String,
+        in repository: Repository
+    ) async throws(GitHubError)
+    /// The blob sha of a file on a branch, nil when it does not exist.
+    func fileSHA(
+        _ path: String,
+        branch: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> String?
+    func putFile(
+        _ path: String,
+        contents: String,
+        message: String,
+        branch: String,
+        sha: String?,
+        in repository: Repository
+    ) async throws(GitHubError)
+    /// Returns the open pull request's URL when one already exists.
+    func openPullRequest(
+        title: String,
+        body: String,
+        head: String,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError) -> URL
     // Deliberately absent: merge, close, assign.
 }

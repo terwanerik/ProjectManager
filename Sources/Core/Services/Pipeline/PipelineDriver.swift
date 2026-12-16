@@ -126,6 +126,16 @@ public final class PipelineDriver {
                 (workspace.pullRequests[repository.id] ?? [])
                     .flatMap(\.feedback).map(\.id)
             )
+            // Old failed publish runs must not file issues now.
+            ids.formUnion(
+                (workspace.workflowRuns[repository.id] ?? [])
+                    .filter {
+                        ActionsMapping.isPublish(
+                            ActionsMapping.fileName(of: $0.workflowPath)
+                        ) && $0.conclusion == .failure
+                    }
+                    .map(\.id)
+            )
             processed = ids
             seeded.insert(repository.id)
             await persist()
@@ -232,10 +242,57 @@ public final class PipelineDriver {
             case .markProcessed(let id):
                 processed?.insert(id)
                 await persist()
+            case .fileIssue(let title, let body, let runID):
+                try await fileIssue(
+                    title: title,
+                    body: body,
+                    sourceRunID: runID,
+                    in: repository
+                )
             }
         } catch {
             logger.error("Action failed: \(error.localizedDescription)")
         }
+    }
+
+    /// Files a Backlog issue for a failed workflow run, with the log tail.
+    private func fileIssue(
+        title: String,
+        body: String,
+        sourceRunID: Int,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        var text = body
+        if let run = workflowRun(sourceRunID, in: repository) {
+            do {
+                let log = try await actions.log(of: run)
+                text += "\n\n```\n" + Self.tail(log, lines: 60) + "\n```"
+            } catch {
+                logger.error("Log failed: \(error.localizedDescription)")
+            }
+        }
+        let created = try await github.createIssue(
+            title: title,
+            body: text,
+            in: repository
+        )
+        workspace.issues[repository.id, default: []].append(created)
+        await execute(
+            .setStatus(issue: created.number, .backlog),
+            in: repository
+        )
+    }
+
+    private static func tail(_ text: String, lines count: Int) -> String {
+        text.split(separator: "\n", omittingEmptySubsequences: false)
+            .suffix(count).joined(separator: "\n")
+    }
+
+    private func workflowRun(
+        _ id: Int,
+        in repository: Repository
+    ) -> WorkflowRun? {
+        workspace.workflowRuns[repository.id]?.first { $0.id == id }
     }
 
     private func issue(_ number: Int, in repository: Repository) -> Issue? {
@@ -487,6 +544,15 @@ extension PipelineDriver {
                 )
             )
             launch(request, task: task, repository: repository)
+            if case .fixFailure(let id) = task {
+                await postFailureComment(
+                    workflowRunID: id,
+                    log: text ?? "",
+                    agentRunID: runID,
+                    issue: number,
+                    in: repository
+                )
+            }
         } catch {
             logger.error("Start failed: \(error.localizedDescription)")
             run.state = .failed
@@ -495,6 +561,37 @@ extension PipelineDriver {
             workspace.runs.append(run)
             await saveRuns()
             if role == .code { await resetStatus(of: number, in: repository) }
+        }
+    }
+
+    /// Tells the pull request why Code is working again. Never blocks.
+    private func postFailureComment(
+        workflowRunID: Int,
+        log: String,
+        agentRunID: UUID,
+        issue number: Int,
+        in repository: Repository
+    ) async {
+        guard let failed = workflowRun(workflowRunID, in: repository) else {
+            return
+        }
+        let target = failed.pullRequestNumber
+            ?? workspace.pullRequests[repository.id]?.first {
+                $0.issueNumber == number && $0.state == .open
+            }?.number
+        guard let target else { return }
+        let role = failed.role ?? .build
+        let body = AgentMarker(role: role, runID: agentRunID).stamp(
+            PipelineText.fixFailureComment(
+                role: role.name,
+                url: failed.url,
+                log: Self.tail(log, lines: 40)
+            )
+        )
+        do {
+            _ = try await github.postComment(body, on: target, in: repository)
+        } catch {
+            logger.error("Comment failed: \(error.localizedDescription)")
         }
     }
 
@@ -520,7 +617,7 @@ extension PipelineDriver {
         case .triageComment(let id), .answerComment(let id):
             return workspace.comments[repository.id]?[issue.number]?
                 .first { $0.id == id }?.body
-        case .triageFailure(let id):
+        case .fixFailure(let id):
             guard
                 let run = workspace.workflowRuns[repository.id]?
                     .first(where: { $0.id == id })
@@ -544,7 +641,7 @@ extension PipelineDriver {
                 }
                 return head + ":\n" + item.body
             }.joined(separator: "\n\n")
-        case .triageNew, .code, .writeWorkflow:
+        case .triageNew, .code:
             return nil
         }
     }
@@ -628,13 +725,6 @@ extension PipelineDriver {
         guard let number = run.issueNumber, let text = outcome?.resultText
         else { return }
         switch task {
-        case .triageFailure where !text.isEmpty:
-            await startRun(
-                repository,
-                .code,
-                issue: number,
-                task: .code(brief: text)
-            )
         case .triageComment(let commentID):
             await applyDecision(
                 text,

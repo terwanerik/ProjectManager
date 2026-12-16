@@ -38,6 +38,93 @@ public actor DefaultLocalRepositoryService: LocalRepositoryService {
         throw .noGitHubRemote
     }
 
+    public func detectCommands(
+        in folder: URL
+    ) async throws(LocalRepositoryError) -> VerifyCommands {
+        let names: [String]
+        do {
+            names = try FileManager.default.contentsOfDirectory(
+                atPath: folder.path
+            )
+        } catch {
+            throw .gitFailed(error.localizedDescription)
+        }
+        guard let flag = Self.buildFlag(in: names) else {
+            return try Self.packageCommands(in: names)
+        }
+        let output: ProcessOutput
+        do {
+            let executable = try await locator.locate("xcodebuild")
+            output = try await runner.run(
+                executable,
+                arguments: ["-list", "-json", flag.option, flag.name],
+                directory: folder,
+                environment: nil,
+                stdin: nil
+            )
+        } catch {
+            throw .gitFailed(error.localizedDescription)
+        }
+        guard output.status == 0 else {
+            throw .gitFailed(output.stderr)
+        }
+        return Self.commands(
+            flag: flag,
+            schemes: Self.schemes(fromList: output.stdout)
+        )
+    }
+
+    /// A workspace wins over a project; only top-level entries count.
+    nonisolated public static func buildFlag(
+        in names: [String]
+    ) -> (option: String, name: String)? {
+        let sorted = names.sorted()
+        if let name = sorted.first(where: { $0.hasSuffix(".xcworkspace") }) {
+            return ("-workspace", name)
+        }
+        if let name = sorted.first(where: { $0.hasSuffix(".xcodeproj") }) {
+            return ("-project", name)
+        }
+        return nil
+    }
+
+    nonisolated public static func packageCommands(
+        in names: [String]
+    ) throws(LocalRepositoryError) -> VerifyCommands {
+        guard names.contains("Package.swift") else { throw .noBuildSystem }
+        return VerifyCommands(build: "swift build", test: "swift test")
+    }
+
+    /// Schemes from `xcodebuild -list -json`.
+    nonisolated public static func schemes(fromList json: String) -> [String] {
+        struct Container: Decodable { let schemes: [String]? }
+        struct Listing: Decodable {
+            let workspace: Container?
+            let project: Container?
+        }
+        do {
+            let listing = try JSONDecoder().decode(
+                Listing.self,
+                from: Data(json.utf8)
+            )
+            return listing.workspace?.schemes ?? listing.project?.schemes ?? []
+        } catch {
+            return []
+        }
+    }
+
+    /// The scheme named like the container, else the first one.
+    nonisolated public static func commands(
+        flag: (option: String, name: String),
+        schemes: [String]
+    ) -> VerifyCommands {
+        let base = (flag.name as NSString).deletingPathExtension
+        let scheme = schemes.first { $0 == base } ?? schemes.first ?? base
+        let prefix = "xcodebuild \(flag.option) '\(flag.name)' "
+            + "-scheme '\(scheme)' -destination 'platform=macOS' -quiet "
+        return VerifyCommands(build: prefix + "build", test: prefix + "test")
+    }
+
     /// "owner/name" for a github.com remote URL, else nil.
     nonisolated public static func gitHubID(
         fromRemote url: String

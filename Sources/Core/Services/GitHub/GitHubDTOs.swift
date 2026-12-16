@@ -264,3 +264,19 @@ nonisolated public struct RestIssueDTO: Decodable, Sendable {
     public let assignees: [LoginDTO]
     public let updatedAt: Date
 }
+
+nonisolated public struct GitRefDTO: Decodable, Sendable {
+    nonisolated public struct Object: Decodable, Sendable {
+        public let sha: String
+    }
+
+    public let object: Object
+}
+
+nonisolated public struct ShaDTO: Decodable, Sendable {
+    public let sha: String
+}
+
+nonisolated public struct HTMLURLDTO: Decodable, Sendable {
+    public let htmlUrl: URL
+}
