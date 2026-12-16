@@ -25,6 +25,11 @@ nonisolated public struct AppPaths: Sendable {
         root.appending(path: "bin", directoryHint: .isDirectory)
     }
 
+    /// Downloaded archives shared by all repositories.
+    public var cache: URL {
+        root.appending(path: "cache", directoryHint: .isDirectory)
+    }
+
     public var runs: URL { root.appending(path: "runs.json") }
 
     public func worktree(for repositoryID: String, issue: Int) -> URL {

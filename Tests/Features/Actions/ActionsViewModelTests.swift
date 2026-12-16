@@ -6,7 +6,16 @@ import Testing
 struct ActionsViewModelTests {
     private let repository = DemoData.tabBook
 
+    private let privateRepository = Repository(
+        id: "o/private",
+        owner: "o",
+        name: "private",
+        isPrivate: true,
+        defaultBranch: "main"
+    )
+
     private func makeModel(
+        repository: Repository? = nil,
         workspace: Workspace = Workspace(),
         actions: MockActionsService = MockActionsService(),
         runner: MockRunnerService = MockRunnerService(),
@@ -18,7 +27,7 @@ struct ActionsViewModelTests {
     ) -> DefaultActionsViewModel {
         DefaultActionsViewModel(
             workspace: workspace,
-            repository: repository,
+            repository: repository ?? self.repository,
             actions: actions,
             runner: runner,
             settingsStore: store,
@@ -97,26 +106,104 @@ struct ActionsViewModelTests {
     @Test func runnerButtonsFollowTheState() async {
         let workspace = Workspace()
         let model = makeModel(workspace: workspace)
-        #expect(model.showsInstall && !model.showsStart && !model.showsRestart)
+        #expect(!model.showsStart && !model.showsRestart)
         workspace.runnerStates[repository.id] = .offline
-        #expect(model.showsStart && !model.showsInstall)
+        #expect(model.showsStart)
         workspace.runnerStates[repository.id] = .busy(job: "Build")
         #expect(model.showsRestart && !model.showsStart)
     }
 
-    @Test func installFailureShowsMessageAndInstallSucceeds() async {
+    @Test func enablingTheRunnerSavesAndEnsuresItRuns() async {
+        let runner = MockRunnerService()
+        let store = MockSettingsStore()
+        let workspace = Workspace()
+        workspace.settings.repositories = [
+            RepositorySettings(
+                repositoryID: privateRepository.id,
+                runnerEnabled: false
+            )
+        ]
+        let model = makeModel(
+            repository: privateRepository,
+            workspace: workspace,
+            runner: runner,
+            store: store
+        )
+        model.runnerEnabled = true
+        await model.pendingSave?.value
+        await model.pendingRunner?.value
+        let saved = await store.settings.settings(for: privateRepository.id)
+        #expect(saved.runnerEnabled)
+        #expect(
+            await runner.calls.contains("ensureRunning \(privateRepository.id)")
+        )
+        #expect(model.runnerState == .idle)
+    }
+
+    @Test func disablingTheRunnerSavesAndStopsIt() async {
+        let runner = MockRunnerService()
+        let store = MockSettingsStore()
+        let model = makeModel(
+            repository: privateRepository,
+            runner: runner,
+            store: store
+        )
+        model.runnerEnabled = false
+        await model.pendingSave?.value
+        await model.pendingRunner?.value
+        let saved = await store.settings.settings(for: privateRepository.id)
+        #expect(!saved.runnerEnabled)
+        #expect(await runner.calls.contains("stop \(privateRepository.id)"))
+        #expect(model.runnerState == .offline)
+    }
+
+    @Test func ensureFailureShowsTheMessage() async {
+        let runner = MockRunnerService()
+        await runner.setError(.registrationFailed("nope"))
+        let workspace = Workspace()
+        workspace.settings.repositories = [
+            RepositorySettings(
+                repositoryID: privateRepository.id,
+                runnerEnabled: false
+            )
+        ]
+        let model = makeModel(
+            repository: privateRepository,
+            workspace: workspace,
+            runner: runner
+        )
+        model.runnerEnabled = true
+        await model.pendingRunner?.value
+        #expect(
+            model.errorMessage
+                == RunnerError.registrationFailed("nope").errorDescription
+        )
+    }
+
+    @Test func publicRepositoryHasNoRunnerControls() async {
         let runner = MockRunnerService()
         let model = makeModel(runner: runner)
-        await runner.setError(.publicRepository)
-        await model.installRunner()
+        #expect(!model.isPrivateRepository)
         #expect(
-            model.errorMessage == RunnerError.publicRepository.errorDescription
+            model.publicRepositoryNote == ActionsStrings.publicRepositoryNote
         )
-        await runner.setError(nil)
-        await model.installRunner()
-        #expect(model.errorMessage == nil)
-        #expect(model.runnerState == .idle)
-        #expect(await runner.calls.contains("install \(repository.id)"))
+        model.runnerEnabled = false
+        await model.pendingSave?.value
+        #expect(model.pendingRunner == nil)
+        #expect(await runner.calls.filter { $0 != "state \(repository.id)" }
+            .isEmpty)
+    }
+
+    @Test func notInstalledReadsAsAutomaticWhenEnabledAndPrivate() {
+        let model = makeModel(repository: privateRepository)
+        #expect(
+            model.runnerStatusText == ActionsStrings.installingAutomatically
+        )
+        let publicModel = makeModel()
+        #expect(
+            publicModel.runnerStatusText
+                == ActionsStrings.text(for: .notInstalled)
+        )
     }
 
     private func workspaceWithFolder() -> Workspace {
@@ -303,7 +390,7 @@ struct ActionsViewModelTests {
             for: repository.id
         )
         let model = makeModel(runner: runner, statePollLimit: 3)
-        await model.installRunner()
+        await model.startRunner()
         #expect(model.runnerState == .offline)
         let reads = await runner.calls.filter { $0.hasPrefix("state") }
         #expect(reads.count == 4)

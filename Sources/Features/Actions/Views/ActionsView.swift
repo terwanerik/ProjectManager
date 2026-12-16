@@ -92,10 +92,27 @@ private struct RunStatusLabel: View {
 }
 
 private struct RunnerSection<ViewModel: ActionsViewModel>: View {
-    let viewModel: ViewModel
+    @Bindable var viewModel: ViewModel
 
     var body: some View {
         Section(viewModel.runnerHeader) {
+            if viewModel.isPrivateRepository {
+                controls
+            } else {
+                Text(viewModel.publicRepositoryNote)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var controls: some View {
+        Toggle(
+            viewModel.runnerEnabledTitle,
+            isOn: $viewModel.runnerEnabled
+        )
+        if viewModel.runnerEnabled {
             LabeledContent(viewModel.runnerLabel) {
                 HStack(spacing: Padding.xs) {
                     if let progress = viewModel.runnerProgressText {
@@ -108,11 +125,6 @@ private struct RunnerSection<ViewModel: ActionsViewModel>: View {
                 }
             }
             HStack(spacing: Padding.xs) {
-                if viewModel.showsInstall {
-                    Button(viewModel.installTitle) {
-                        Task { await viewModel.installRunner() }
-                    }
-                }
                 if viewModel.showsStart {
                     Button(viewModel.startTitle) {
                         Task { await viewModel.startRunner() }
@@ -269,6 +281,7 @@ private func sample(
         now: DemoData.now
     )
     model.runnerState = runnerState
+    model.isPrivateRepository = true
     model.buildCommand = "xcodebuild -project 'TabBook.xcodeproj' "
         + "-scheme 'TabBook' -destination 'platform=macOS' -quiet build"
     model.testCommand = "xcodebuild -project 'TabBook.xcodeproj' "
@@ -339,6 +352,14 @@ private func longStrings() -> MockActionsViewModel {
     model.workflowsPullRequestURL = URL(
         string: "https://github.com/example/app/pull/12"
     )
+    return ActionsView(viewModel: model)
+        .preferredColorScheme(.light)
+        .shottyLayout(.screen)
+}
+
+#Preview("Public repository, light") {
+    let model = sample()
+    model.isPrivateRepository = false
     return ActionsView(viewModel: model)
         .preferredColorScheme(.light)
         .shottyLayout(.screen)

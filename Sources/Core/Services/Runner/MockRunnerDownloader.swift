@@ -16,5 +16,15 @@ public actor MockRunnerDownloader: RunnerDownloader {
     ) async throws(RunnerError) {
         downloads.append(url)
         if let error { throw error }
+        // The service reuses the file it finds at the destination.
+        do {
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data().write(to: destination)
+        } catch {
+            throw .downloadFailed(error.localizedDescription)
+        }
     }
 }

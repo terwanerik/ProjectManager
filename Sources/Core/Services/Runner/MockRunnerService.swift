@@ -39,6 +39,14 @@ public actor MockRunnerService: RunnerService {
         states[repository.id] = .idle
     }
 
+    public func ensureRunning(
+        for repository: Repository
+    ) async throws(RunnerError) {
+        calls.append("ensureRunning \(repository.id)")
+        if let error { throw error }
+        states[repository.id] = .idle
+    }
+
     public func stop(for repository: Repository) async {
         calls.append("stop \(repository.id)")
         states[repository.id] = .offline

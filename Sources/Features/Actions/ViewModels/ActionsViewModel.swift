@@ -9,7 +9,9 @@ public protocol ActionsViewModel: AnyObject, Observable {
     var workflows: [WorkflowFile] { get }
     var runnerState: RunnerState { get }
     var runnerStatusText: String { get }
-    var showsInstall: Bool { get }
+    /// False for public repositories: they never get a runner.
+    var isPrivateRepository: Bool { get }
+    var runnerEnabled: Bool { get set }
     var showsStart: Bool { get }
     var showsRestart: Bool { get }
     var isWorking: Bool { get }
@@ -44,7 +46,8 @@ public protocol ActionsViewModel: AnyObject, Observable {
     var startedColumn: String { get }
     var runnerHeader: String { get }
     var runnerLabel: String { get }
-    var installTitle: String { get }
+    var runnerEnabledTitle: String { get }
+    var publicRepositoryNote: String { get }
     var startTitle: String { get }
     var restartTitle: String { get }
     var optionsHeader: String { get }
@@ -54,7 +57,6 @@ public protocol ActionsViewModel: AnyObject, Observable {
     var managedLabel: String { get }
 
     func refresh() async
-    func installRunner() async
     func startRunner() async
     func restartRunner() async
     func detectCommands() async
@@ -78,6 +80,9 @@ public final class DefaultActionsViewModel: ActionsViewModel {
     /// The last save started by a toggle; tests await it.
     @ObservationIgnored
     public private(set) var pendingSave: Task<Void, Never>?
+    /// The runner start or stop started by the toggle; tests await it.
+    @ObservationIgnored
+    public private(set) var pendingRunner: Task<Void, Never>?
 
     public var isWorking = false
     public private(set) var runnerProgressText: String?
@@ -132,10 +137,29 @@ public final class DefaultActionsViewModel: ActionsViewModel {
     }
 
     public var runnerStatusText: String {
-        ActionsStrings.text(for: runnerState)
+        if runnerState == .notInstalled, runnerEnabled, isPrivateRepository {
+            return ActionsStrings.installingAutomatically
+        }
+        return ActionsStrings.text(for: runnerState)
     }
 
-    public var showsInstall: Bool { runnerState == .notInstalled }
+    public var isPrivateRepository: Bool { repository.isPrivate }
+
+    public var runnerEnabled: Bool {
+        get { workspace.settings(for: repository.id).runnerEnabled }
+        set {
+            guard newValue != runnerEnabled else { return }
+            update { $0.runnerEnabled = newValue }
+            guard isPrivateRepository else { return }
+            pendingRunner = Task { [weak self] in
+                if newValue {
+                    await self?.perform(.ensure)
+                } else {
+                    await self?.stopRunner()
+                }
+            }
+        }
+    }
 
     public var showsStart: Bool {
         switch runnerState {
@@ -197,7 +221,12 @@ public final class DefaultActionsViewModel: ActionsViewModel {
     public var startedColumn: String { ActionsStrings.startedColumn }
     public var runnerHeader: String { ActionsStrings.runnerHeader }
     public var runnerLabel: String { ActionsStrings.runnerLabel }
-    public var installTitle: String { ActionsStrings.installTitle }
+    public var runnerEnabledTitle: String {
+        ActionsStrings.runnerEnabledTitle
+    }
+    public var publicRepositoryNote: String {
+        ActionsStrings.publicRepositoryNote
+    }
     public var startTitle: String { ActionsStrings.startTitle }
     public var restartTitle: String { ActionsStrings.restartTitle }
     public var optionsHeader: String { ActionsStrings.optionsHeader }
@@ -302,19 +331,17 @@ public final class DefaultActionsViewModel: ActionsViewModel {
         }
     }
 
-    public func installRunner() async { await perform(.install) }
     public func startRunner() async { await perform(.start) }
     public func restartRunner() async { await perform(.restart) }
 
     private enum RunnerAction {
-        case install, start, restart
+        case ensure, start, restart
     }
 
     private func perform(_ action: RunnerAction) async {
         isWorking = true
         runnerProgressText = switch action {
-        case .install: ActionsStrings.installingRunner
-        case .start: ActionsStrings.startingRunner
+        case .ensure, .start: ActionsStrings.startingRunner
         case .restart: ActionsStrings.restartingRunner
         }
         defer {
@@ -323,7 +350,7 @@ public final class DefaultActionsViewModel: ActionsViewModel {
         }
         do {
             switch action {
-            case .install: try await runner.install(for: repository)
+            case .ensure: try await runner.ensureRunning(for: repository)
             case .start: try await runner.start(for: repository)
             case .restart: try await runner.restart(for: repository)
             }
@@ -340,6 +367,12 @@ public final class DefaultActionsViewModel: ActionsViewModel {
             interval: statePollInterval,
             limit: statePollLimit
         )
+    }
+
+    private func stopRunner() async {
+        await runner.stop(for: repository)
+        workspace.runnerStates[repository.id] =
+            await runner.state(for: repository)
     }
 
     private func update(_ change: (inout RepositorySettings) -> Void) {
@@ -372,6 +405,8 @@ public final class MockActionsViewModel: ActionsViewModel {
     public var runs: [ActionsRunRow]
     public var workflows: [WorkflowFile]
     public var runnerState: RunnerState
+    public var isPrivateRepository: Bool
+    public var runnerEnabled: Bool
     public var isWorking = false
     public var runnerProgressText: String?
     public var autoPublish: Bool
@@ -389,6 +424,8 @@ public final class MockActionsViewModel: ActionsViewModel {
         runs: [ActionsRunRow] = [],
         workflows: [WorkflowFile] = [],
         runnerState: RunnerState = .notInstalled,
+        isPrivateRepository: Bool = true,
+        runnerEnabled: Bool = true,
         autoPublish: Bool = false,
         requireWorkflowApproval: Bool = true,
         errorMessage: String? = nil,
@@ -406,6 +443,8 @@ public final class MockActionsViewModel: ActionsViewModel {
         self.runs = runs
         self.workflows = workflows
         self.runnerState = runnerState
+        self.isPrivateRepository = isPrivateRepository
+        self.runnerEnabled = runnerEnabled
         self.autoPublish = autoPublish
         self.requireWorkflowApproval = requireWorkflowApproval
         self.errorMessage = errorMessage
@@ -425,6 +464,9 @@ public final class MockActionsViewModel: ActionsViewModel {
             workflows: workspace.workflows[repository.id] ?? [],
             runnerState: workspace.runnerStates[repository.id]
                 ?? .notInstalled,
+            isPrivateRepository: repository.isPrivate,
+            runnerEnabled: workspace.settings(for: repository.id)
+                .runnerEnabled,
             autoPublish: workspace.settings(for: repository.id).autoPublish,
             requireWorkflowApproval: workspace.settings(for: repository.id)
                 .requireWorkflowApproval,
@@ -438,9 +480,11 @@ public final class MockActionsViewModel: ActionsViewModel {
     }
 
     public var runnerStatusText: String {
-        ActionsStrings.text(for: runnerState)
+        if runnerState == .notInstalled, runnerEnabled, isPrivateRepository {
+            return ActionsStrings.installingAutomatically
+        }
+        return ActionsStrings.text(for: runnerState)
     }
-    public var showsInstall: Bool { runnerState == .notInstalled }
     public var showsStart: Bool { runnerState == .offline }
     public var showsRestart: Bool {
         switch runnerState {
@@ -486,7 +530,12 @@ public final class MockActionsViewModel: ActionsViewModel {
     public var startedColumn: String { ActionsStrings.startedColumn }
     public var runnerHeader: String { ActionsStrings.runnerHeader }
     public var runnerLabel: String { ActionsStrings.runnerLabel }
-    public var installTitle: String { ActionsStrings.installTitle }
+    public var runnerEnabledTitle: String {
+        ActionsStrings.runnerEnabledTitle
+    }
+    public var publicRepositoryNote: String {
+        ActionsStrings.publicRepositoryNote
+    }
     public var startTitle: String { ActionsStrings.startTitle }
     public var restartTitle: String { ActionsStrings.restartTitle }
     public var optionsHeader: String { ActionsStrings.optionsHeader }
@@ -498,7 +547,6 @@ public final class MockActionsViewModel: ActionsViewModel {
     }
 
     public func refresh() async {}
-    public func installRunner() async { runnerState = .offline }
     public func startRunner() async { runnerState = .idle }
     public func restartRunner() async { runnerState = .idle }
     public func detectCommands() async { detectCalls += 1 }

@@ -43,9 +43,17 @@ public enum ActionsStrings {
         localized: "Actions.Runner.Label",
         defaultValue: "This Mac"
     )
-    public static let installTitle = String(
-        localized: "Actions.Runner.Install",
-        defaultValue: "Install"
+    public static let runnerEnabledTitle = String(
+        localized: "Actions.Runner.Enabled",
+        defaultValue: "Run a runner for this repository"
+    )
+    public static let publicRepositoryNote = String(
+        localized: "Actions.Runner.PublicNote",
+        defaultValue: "Self-hosted runners are only used for private repositories."
+    )
+    public static let installingAutomatically = String(
+        localized: "Actions.Runner.InstallingAutomatically",
+        defaultValue: "Installing automatically…"
     )
     public static let startTitle = String(
         localized: "Actions.Runner.Start",
@@ -125,10 +133,6 @@ public enum ActionsStrings {
         defaultValue: "Choose the repository's local folder in its settings first."
     )
 
-    public static let installingRunner = String(
-        localized: "Actions.Runner.Installing",
-        defaultValue: "Installing runner…"
-    )
     public static let startingRunner = String(
         localized: "Actions.Runner.Starting",
         defaultValue: "Starting runner…"

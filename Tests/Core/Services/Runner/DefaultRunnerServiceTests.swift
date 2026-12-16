@@ -89,6 +89,88 @@ struct DefaultRunnerServiceTests {
         #expect(await service.state(for: repository()) == .offline)
     }
 
+    private func otherRepository() -> Repository {
+        Repository(
+            id: "o/other",
+            owner: "o",
+            name: "other",
+            isPrivate: true,
+            defaultBranch: "main"
+        )
+    }
+
+    private func tokenClient() async -> MockActionsHTTPClient {
+        let client = MockActionsHTTPClient()
+        for id in ["o/r", "o/other"] {
+            await client.setResponse(
+                "{\"token\": \"abc\"}",
+                for: "POST /repos/\(id)/actions/runners/registration-token"
+            )
+        }
+        return client
+    }
+
+    @Test func archiveIsDownloadedOnceAndReused() async throws {
+        let downloader = MockRunnerDownloader()
+        let service = makeService(
+            downloader: downloader,
+            client: await tokenClient()
+        )
+        try await service.install(for: repository())
+        try await service.install(for: otherRepository())
+
+        #expect(await downloader.downloads.count == 1)
+        let archive = AppPaths(root: root).cache.appending(
+            path: "actions-runner-osx-arm64-2.339.0.tar.gz"
+        )
+        #expect(FileManager.default.fileExists(atPath: archive.path))
+    }
+
+    @Test func ensureRunningInstallsThenTriesToStart() async {
+        let downloader = MockRunnerDownloader()
+        let process = MockProcessRunner()
+        let service = makeService(
+            process: process,
+            downloader: downloader,
+            client: await tokenClient()
+        )
+        // The mock `tar` extracts nothing, so the start that follows the
+        // install reports the missing runner.
+        await #expect(
+            throws: RunnerError.launchFailed("The runner is not installed.")
+        ) {
+            try await service.ensureRunning(for: repository())
+        }
+        #expect(await downloader.downloads.count == 1)
+        let calls = await process.calls
+        #expect(calls.contains { $0.hasPrefix("tar -xzf") })
+        #expect(calls.contains { $0.hasPrefix("config.sh") })
+    }
+
+    @Test func ensureRunningStartsAnInstalledRunnerOnce() async throws {
+        try installFakeRunner()
+        let downloader = MockRunnerDownloader()
+        let service = makeService(
+            process: MockProcessRunner(streamLines: ["Listening for Jobs"]),
+            downloader: downloader,
+            client: await tokenClient()
+        )
+        try await service.ensureRunning(for: repository())
+        try await service.ensureRunning(for: repository())
+        #expect(await downloader.downloads.isEmpty)
+        #expect(await service.state(for: repository()) != .notInstalled)
+        await service.stop(for: repository())
+    }
+
+    @Test func ensureRunningRefusesPublicRepositories() async {
+        let downloader = MockRunnerDownloader()
+        let service = makeService(downloader: downloader)
+        await #expect(throws: RunnerError.publicRepository) {
+            try await service.ensureRunning(for: repository(isPrivate: false))
+        }
+        #expect(await downloader.downloads.isEmpty)
+    }
+
     @Test func downloadFailureIsReported() async {
         let service = makeService(
             downloader: MockRunnerDownloader(error: .downloadFailed("x"))

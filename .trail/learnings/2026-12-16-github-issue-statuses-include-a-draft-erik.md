@@ -3,7 +3,7 @@ title: "GitHub issue statuses include a Draft status, and model types need expli
 author: Erik
 date: 2026-12-16
 branch: build/v1
-cost: { minutes: 42, tokens: 387099 }
+cost: { minutes: 72, tokens: 524858 }
 id: l-9a09816e
 scope: repo
 status: active
@@ -29,6 +29,7 @@ touches:
 - Claude Code names its session folder after the working directory with every non-alphanumeric character turned into "-" (spaces too). Verified with a headless run.
 - JSON that people or the coordinator read (settings, request bodies) is encoded with `.withoutEscapingSlashes`.
 Snapshot references were recorded on a Mac in Dark system appearance and committed as they are. A Shotty fix needs a push to the private Commons repo, which this build was not allowed to make.
+GitHub registers a self-hosted runner to one repository unless the repositories belong to an organization; the user's repositories are personal, so the app runs one runner per tracked private repository and installs/starts it automatically. The user chose this over dropping runners (local verifier + commit status) because builds must be visible in GitHub Actions.
 
 ## Watch out
 - xcbeautify output alone hid a failed test build (0 tests, result unknown). Check the raw xcodebuild exit code and `** TEST FAILED **` too.
@@ -45,6 +46,10 @@ Shotty's macOS capture (`cacheDisplay` on an offscreen NSWindow) resolves asset-
 Also: Shotty's default macOS screen is 800×600. The generated tests set `Shotty.screenSize = 1280×800`, so `.shottyLayout(.screen)` previews need no `.frame`. A natural-size component whose text could wrap (AgentBadge) crashed AppKit with "more Update Constraints in Window passes than there are views". Text that must not wrap needs `.lineLimit(1)` and `.fixedSize()`.
 
 In the code: scripts/gen-snapshot-tests.py (verify), Tests/Snapshots/__Snapshots__/PreviewSnapshotTests/macOS/.
+Public repositories never get a runner (untrusted PR code would run on this Mac). The first install downloads ~100 MB; it runs in a background task so the sync is not blocked.
+
+In the code: BackgroundLoop runner tasks and backoff, DefaultRunnerService.ensureRunning and the cached archive under AppPaths.cache.
 
 ## Tried and ruled out
 `.preferredColorScheme(.dark)` in a preview does not change asset-catalog colours in the capture, so "dark" and "light" previews render the same surfaces.
+Manual Install/Start per repository: the user found it confusing and Start looked dead because the UI read the state once before the runner reached "Listening for Jobs".

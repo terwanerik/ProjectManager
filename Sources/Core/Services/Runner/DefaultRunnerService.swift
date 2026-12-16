@@ -20,6 +20,7 @@ public actor DefaultRunnerService: RunnerService {
     private var states: [String: RunnerState] = [:]
     private var supervisors: [String: Task<Void, Never>] = [:]
     private var streams: [String: ProcessStream] = [:]
+    private var archiveDownload: Task<RunnerError?, Never>?
 
     public init(
         paths: AppPaths,
@@ -81,6 +82,15 @@ public actor DefaultRunnerService: RunnerService {
         }
     }
 
+    public func ensureRunning(
+        for repository: Repository
+    ) async throws(RunnerError) {
+        guard repository.isPrivate else { throw .publicRepository }
+        guard supervisors[repository.id] == nil else { return }
+        try await install(for: repository)
+        try await start(for: repository)
+    }
+
     public func stop(for repository: Repository) async {
         supervisors[repository.id]?.cancel()
         supervisors[repository.id] = nil
@@ -116,8 +126,7 @@ public actor DefaultRunnerService: RunnerService {
         ) else {
             throw .downloadFailed("Bad URL")
         }
-        let archive = directory.appending(path: file)
-        try await downloader.download(url, to: archive)
+        let archive = try await cachedArchive(file: file, url: url)
         do {
             let output = try await processRunner.run(
                 URL(filePath: "/usr/bin/tar"),
@@ -134,11 +143,38 @@ public actor DefaultRunnerService: RunnerService {
         } catch {
             throw .downloadFailed(error.localizedDescription)
         }
-        do {
-            try FileManager.default.removeItem(at: archive)
-        } catch {
-            logger.error("Remove archive failed: \(error.localizedDescription)")
+    }
+
+    /// Downloads the archive once; concurrent installs share the download.
+    private func cachedArchive(
+        file: String,
+        url: URL
+    ) async throws(RunnerError) -> URL {
+        let archive = paths.cache.appending(path: file)
+        if FileManager.default.fileExists(atPath: archive.path) {
+            return archive
         }
+        if archiveDownload == nil {
+            let downloader = downloader
+            archiveDownload = Task { () async -> RunnerError? in
+                do {
+                    try FileManager.default.createDirectory(
+                        at: archive.deletingLastPathComponent(),
+                        withIntermediateDirectories: true
+                    )
+                    try await downloader.download(url, to: archive)
+                    return nil
+                } catch let error as RunnerError {
+                    return error
+                } catch {
+                    return .downloadFailed(error.localizedDescription)
+                }
+            }
+        }
+        guard let download = archiveDownload else { return archive }
+        defer { archiveDownload = nil }
+        if let error = await download.value { throw error }
+        return archive
     }
 
     private func register(

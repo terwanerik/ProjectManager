@@ -1,8 +1,28 @@
+import AppKit
 import SwiftUI
+
+/// SwiftUI has no quit hook; this delays termination until the runners
+/// have stopped.
+@MainActor
+public final class QuitHandler: NSObject, NSApplicationDelegate {
+    public var onQuit: (() async -> Void)?
+
+    public func applicationShouldTerminate(
+        _ sender: NSApplication
+    ) -> NSApplication.TerminateReply {
+        guard let onQuit else { return .terminateNow }
+        Task {
+            await onQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+}
 
 @main
 public struct ProjectManagerApp: App {
     @State private var environment: AppEnvironment
+    @NSApplicationDelegateAdaptor private var quitHandler: QuitHandler
     @Environment(\.openWindow) private var openWindow
 
     public init() {
@@ -16,7 +36,12 @@ public struct ProjectManagerApp: App {
         WindowGroup(for: WindowTarget.self) { $target in
             WindowRootView(environment: environment, target: target)
                 .frame(minWidth: 960, minHeight: 600)
-                .task { await environment.start() }
+                .task {
+                    quitHandler.onQuit = { [environment] in
+                        await environment.shutDown()
+                    }
+                    await environment.start()
+                }
         } defaultValue: {
             .repositories
         }

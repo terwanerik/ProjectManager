@@ -203,6 +203,15 @@ public final class AppEnvironment {
         loop.reconcile()
     }
 
+    /// Quit: stops polling, then every tracked repository's runner.
+    public func shutDown() async {
+        guard isLive else { return }
+        loop.stop()
+        for repository in workspace.repositories {
+            await runner.stop(for: repository)
+        }
+    }
+
     private func loadSettings() async {
         do {
             workspace.settings = try await settingsStore.load()

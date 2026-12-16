@@ -177,6 +177,17 @@
       },
       "extractionState": "manual"
     },
+    "Actions.Runner.Enabled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run a runner for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Actions.Runner.Failed": {
       "localizations": {
         "en": {
@@ -210,23 +221,12 @@
       },
       "extractionState": "manual"
     },
-    "Actions.Runner.Install": {
+    "Actions.Runner.InstallingAutomatically": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Actions.Runner.Installing": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installing runner…"
+            "value": "Installing automatically…"
           }
         }
       },
@@ -260,6 +260,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offline"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Actions.Runner.PublicNote": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-hosted runners are only used for private repositories."
           }
         }
       },
