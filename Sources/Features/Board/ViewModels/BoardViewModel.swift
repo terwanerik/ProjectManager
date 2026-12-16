@@ -1,0 +1,477 @@
+import AppKit
+import Foundation
+import Observation
+import OSLog
+
+@MainActor
+public protocol BoardViewModel: AnyObject, Observable {
+    var text: BoardText { get }
+    var searchText: String { get set }
+    var showsClosed: Bool { get set }
+    var selectedIssueNumber: Int? { get set }
+    var isInspectorPresented: Bool { get set }
+    var isNewIssuePresented: Bool { get set }
+    var draftTitle: String { get set }
+    var draftBody: String { get set }
+    var answerSelection: String? { get set }
+    var errorMessage: String? { get set }
+    /// The column a card is being dragged over.
+    var dropTarget: IssueStatus? { get set }
+
+    var columns: [BoardColumnContent] { get }
+    var inspector: IssueInspectorContent? { get }
+    var canCreateIssue: Bool { get }
+
+    func select(_ number: Int)
+    func beginNewIssue(in status: IssueStatus)
+    func submitNewIssue() async
+    func dragItem(for number: Int) -> IssueDragItem
+    /// True when the drop is accepted; refused drops set `errorMessage`.
+    func drop(_ items: [IssueDragItem], on status: IssueStatus) -> Bool
+    func moveToTodo(_ number: Int)
+    func sendAnswer() async
+    func approve() async
+    func reject() async
+    func url(for number: Int) -> URL?
+    func copyLink(of number: Int)
+}
+
+@Observable
+public final class DefaultBoardViewModel: BoardViewModel {
+    public let text = BoardText()
+    public var searchText = ""
+    public var showsClosed = false
+    public var selectedIssueNumber: Int?
+    public var isInspectorPresented = false
+    public var isNewIssuePresented = false
+    public var draftTitle = ""
+    public var draftBody = ""
+    public var answerSelection: String?
+    public var errorMessage: String?
+    public var dropTarget: IssueStatus?
+
+    /// Only you move issues here; agents and GitHub own the other columns.
+    private static let userStatuses: Set<IssueStatus> = [.backlog, .todo]
+
+    private let workspace: Workspace
+    private let repository: Repository
+    private let github: any GitHubService
+    private let settingsStore: any SettingsStore
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "BoardViewModel"
+    )
+    private var draftStatus = IssueStatus.backlog
+
+    public init(
+        workspace: Workspace,
+        repository: Repository,
+        github: any GitHubService,
+        settingsStore: any SettingsStore
+    ) {
+        self.workspace = workspace
+        self.repository = repository
+        self.github = github
+        self.settingsStore = settingsStore
+    }
+
+    // MARK: Board
+
+    public var columns: [BoardColumnContent] {
+        let closed: [IssueStatus] = showsClosed ? [.notPlanned, .duplicate] : []
+        return (IssueStatus.boardColumns + closed).map { status in
+            let all = workspace.issues(in: repository.id, status: status)
+            let cards = all.enumerated()
+                .filter { matchesSearch($0.element) }
+                .map { card(for: $0.element, queueIndex: $0.offset) }
+            return BoardColumnContent(
+                status: status,
+                title: status.title,
+                subtitle: subtitle(for: status),
+                count: cards.count,
+                cards: cards,
+                showsAdd: Self.userStatuses.contains(status)
+            )
+        }
+    }
+
+    public var canCreateIssue: Bool {
+        !draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public func select(_ number: Int) {
+        if selectedIssueNumber != number { answerSelection = nil }
+        selectedIssueNumber = number
+        isInspectorPresented = true
+    }
+
+    public func dragItem(for number: Int) -> IssueDragItem {
+        IssueDragItem(repositoryID: repository.id, number: number)
+    }
+
+    public func drop(
+        _ items: [IssueDragItem],
+        on status: IssueStatus
+    ) -> Bool {
+        let numbers = items.filter { $0.repositoryID == repository.id }
+            .map(\.number)
+        guard !numbers.isEmpty else { return false }
+        guard Self.userStatuses.contains(status) else {
+            errorMessage = text.refusedDrop
+            return false
+        }
+        Task {
+            for number in numbers { await move(number, to: status) }
+        }
+        return true
+    }
+
+    public func moveToTodo(_ number: Int) {
+        Task { await move(number, to: .todo) }
+    }
+
+    /// Optimistic: the board changes now and rolls back if GitHub refuses.
+    public func move(_ number: Int, to status: IssueStatus) async {
+        guard Self.userStatuses.contains(status) else {
+            errorMessage = text.refusedDrop
+            return
+        }
+        guard let original = issue(number), original.status != status else {
+            return
+        }
+        update(number) { $0.status = status }
+        do {
+            try await github.setStatus(status, of: original)
+        } catch {
+            update(number) {
+                if $0.status == status { $0.status = original.status }
+            }
+            logger.error("Move failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: New issue
+
+    public func beginNewIssue(in status: IssueStatus) {
+        draftStatus = status
+        draftTitle = ""
+        draftBody = ""
+        isNewIssuePresented = true
+    }
+
+    public func submitNewIssue() async {
+        let title = draftTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        do {
+            let created = try await github.createIssue(
+                title: title,
+                body: draftBody,
+                in: repository
+            )
+            workspace.issues[repository.id, default: []].append(created)
+            isNewIssuePresented = false
+            if draftStatus != created.status {
+                try await github.setStatus(draftStatus, of: created)
+                update(created.number) { $0.status = draftStatus }
+            }
+        } catch {
+            logger.error("New issue failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: Inspector
+
+    public var inspector: IssueInspectorContent? {
+        guard
+            let number = selectedIssueNumber,
+            let issue = issue(number)
+        else { return nil }
+        let ref = branch(for: issue).map { "#\(number) · \($0)" }
+            ?? "#\(number)"
+        return IssueInspectorContent(
+            number: number,
+            ref: ref,
+            title: issue.title,
+            progress: workspace.progress(for: issue),
+            needs: workspace.question(for: issue).map(needsContent),
+            history: workspace.history[repository.id]?[number] ?? [],
+            assignees: issue.assignees.isEmpty
+                ? text.unassigned
+                : issue.assignees.formatted()
+        )
+    }
+
+    public func sendAnswer() async {
+        guard
+            let number = selectedIssueNumber,
+            let issue = issue(number),
+            let question = workspace.question(for: issue),
+            let answer = effectiveAnswer(for: question)
+        else { return }
+        do {
+            let comment = try await github.postComment(
+                answer,
+                on: number,
+                in: repository
+            )
+            workspace.comments[repository.id, default: [:]][
+                number,
+                default: []
+            ].append(comment)
+            if issue.isBlocked {
+                try await github.removeLabel(
+                    IssueLabel.blocked,
+                    from: number,
+                    in: repository
+                )
+                update(number) { issue in
+                    issue.labels.removeAll { $0 == IssueLabel.blocked }
+                }
+            }
+            workspace.questions.removeAll { $0.id == question.id }
+            answerSelection = nil
+        } catch {
+            logger.error("Answer failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func approve() async {
+        await setApproval(true)
+    }
+
+    public func reject() async {
+        await setApproval(false)
+    }
+
+    // MARK: GitHub links
+
+    public func url(for number: Int) -> URL? {
+        URL(string: "https://github.com/\(repository.id)/issues/\(number)")
+    }
+
+    public func copyLink(of number: Int) {
+        guard let url = url(for: number) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    // MARK: Helpers
+
+    private func issue(_ number: Int) -> Issue? {
+        workspace.issues[repository.id]?.first { $0.number == number }
+    }
+
+    private func update(_ number: Int, _ change: (inout Issue) -> Void) {
+        guard
+            let index = workspace.issues[repository.id]?
+                .firstIndex(where: { $0.number == number })
+        else { return }
+        change(&workspace.issues[repository.id, default: []][index])
+    }
+
+    private func matchesSearch(_ issue: Issue) -> Bool {
+        var query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.hasPrefix("#") { query.removeFirst() }
+        guard !query.isEmpty else { return true }
+        return issue.title.localizedCaseInsensitiveContains(query)
+            || String(issue.number).contains(query)
+    }
+
+    private func subtitle(for status: IssueStatus) -> String? {
+        switch status {
+        case .backlog: text.backlogSubtitle
+        case .todo: text.todoSubtitle
+        case .inReview: text.inReviewSubtitle
+        default: nil
+        }
+    }
+
+    private func pullRequest(for issue: Issue) -> PullRequest? {
+        guard let number = issue.pullRequestNumber else { return nil }
+        return workspace.pullRequests[repository.id]?
+            .first { $0.number == number }
+    }
+
+    private func branch(for issue: Issue) -> String? {
+        if let branch = pullRequest(for: issue)?.headBranch { return branch }
+        return workspace.runs
+            .filter {
+                $0.repositoryID == repository.id
+                    && $0.issueNumber == issue.number
+                    && $0.branch != nil
+            }
+            .max { $0.startedAt < $1.startedAt }?
+            .branch
+    }
+
+    private func card(for issue: Issue, queueIndex: Int) -> IssueCardContent {
+        let pullRequest = pullRequest(for: issue)
+        return IssueCardContent(
+            number: issue.number,
+            ref: "#\(issue.number)",
+            typeName: issue.type?.rawValue,
+            isReady: issue.isReady,
+            title: issue.title,
+            progress: workspace.progress(for: issue),
+            footer: footer(
+                for: issue,
+                queueIndex: queueIndex,
+                pullRequest: pullRequest
+            ),
+            pullRequest: issue.pullRequestNumber.map {
+                IssueCardPullRequest(
+                    number: $0,
+                    checks: pullRequest?.checks ?? CheckState.none
+                )
+            }
+        )
+    }
+
+    /// Needs beats role beats note.
+    private func footer(
+        for issue: Issue,
+        queueIndex: Int,
+        pullRequest: PullRequest?
+    ) -> IssueCardFooter {
+        if workspace.question(for: issue) != nil {
+            return .needs(text.needsYou)
+        }
+        let active = workspace.activeRuns(in: repository.id)
+            .filter { $0.issueNumber == issue.number }
+            .max { $0.startedAt < $1.startedAt }
+        if let active {
+            return .role(active.role, running: active.state == .running)
+        }
+        switch issue.status {
+        case .backlog:
+            return issue.author == workspace.account
+                ? .note(text.filedByYou) : .none
+        case .todo:
+            return .note(queueIndex == 0 ? text.nextUp : text.queued)
+        case .inReview:
+            return pullRequest?.checks == .passing
+                ? .note(text.checksPassed) : .none
+        case .done:
+            return issue.pullRequestNumber != nil
+                ? .note(text.mergedByYou) : .none
+        case .inProgress, .notPlanned, .duplicate:
+            return .none
+        }
+    }
+
+    private func needsContent(for question: Question) -> NeedsYouContent {
+        let role = question.role.name
+        switch question.kind {
+        case .answer:
+            return NeedsYouContent(
+                title: String(
+                    localized: "Board.NeedsYou.QuestionTitle",
+                    defaultValue: "\(role) has a question"
+                ),
+                prompt: question.prompt,
+                options: question.options,
+                primaryTitle: text.sendAnswer,
+                secondaryTitle: text.replyOnGitHub,
+                isApproval: false
+            )
+        case .approval:
+            return NeedsYouContent(
+                title: String(
+                    localized: "Board.NeedsYou.ApprovalTitle",
+                    defaultValue: "\(role) needs your approval"
+                ),
+                prompt: question.prompt,
+                options: [],
+                primaryTitle: text.approve,
+                secondaryTitle: text.reject,
+                isApproval: true
+            )
+        }
+    }
+
+    /// The first option counts as chosen until the user picks another.
+    private func effectiveAnswer(for question: Question) -> String? {
+        if let answerSelection, question.options.contains(answerSelection) {
+            return answerSelection
+        }
+        return question.options.first
+    }
+
+    /// Approve stores `"<pr>@<sha>"` in the repository's `approvedChanges`;
+    /// reject removes it. Either way the question is answered.
+    private func setApproval(_ approved: Bool) async {
+        guard
+            let number = selectedIssueNumber,
+            let issue = issue(number),
+            let question = workspace.question(for: issue),
+            case .approval(let prNumber, let sha) = question.kind
+        else { return }
+        let entry = "\(prNumber)@\(sha)"
+        var settings = workspace.settings
+        var repositorySettings = settings.settings(for: repository.id)
+        repositorySettings.approvedChanges.removeAll { $0 == entry }
+        if approved { repositorySettings.approvedChanges.append(entry) }
+        if let index = settings.repositories
+            .firstIndex(where: { $0.repositoryID == repository.id })
+        {
+            settings.repositories[index] = repositorySettings
+        } else {
+            settings.repositories.append(repositorySettings)
+        }
+        do {
+            try await settingsStore.save(settings)
+            workspace.settings = settings
+            workspace.questions.removeAll { $0.id == question.id }
+        } catch {
+            logger.error("Approval failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+}
+
+/// Fixed content for previews of states the workspace can't easily show.
+@Observable
+public final class MockBoardViewModel: BoardViewModel {
+    public var text = BoardText()
+    public var searchText = ""
+    public var showsClosed = false
+    public var selectedIssueNumber: Int?
+    public var isInspectorPresented = false
+    public var isNewIssuePresented = false
+    public var draftTitle = ""
+    public var draftBody = ""
+    public var answerSelection: String?
+    public var errorMessage: String?
+    public var dropTarget: IssueStatus?
+    public var columns: [BoardColumnContent]
+    public var inspector: IssueInspectorContent?
+    public var canCreateIssue = false
+
+    public init(
+        columns: [BoardColumnContent] = [],
+        inspector: IssueInspectorContent? = nil
+    ) {
+        self.columns = columns
+        self.inspector = inspector
+    }
+
+    public func select(_ number: Int) { selectedIssueNumber = number }
+    public func beginNewIssue(in status: IssueStatus) {}
+    public func submitNewIssue() async {}
+    public func dragItem(for number: Int) -> IssueDragItem {
+        IssueDragItem(repositoryID: "", number: number)
+    }
+    public func drop(
+        _ items: [IssueDragItem],
+        on status: IssueStatus
+    ) -> Bool { false }
+    public func moveToTodo(_ number: Int) {}
+    public func sendAnswer() async {}
+    public func approve() async {}
+    public func reject() async {}
+    public func url(for number: Int) -> URL? { nil }
+    public func copyLink(of number: Int) {}
+}
