@@ -20,6 +20,11 @@ nonisolated public struct AppPaths: Sendable {
         root.appending(path: "settings.proposed.json")
     }
 
+    /// Scripts the agent may run but can't edit; outside every worktree.
+    public var bin: URL {
+        root.appending(path: "bin", directoryHint: .isDirectory)
+    }
+
     public var runs: URL { root.appending(path: "runs.json") }
 
     public func worktree(for repositoryID: String, issue: Int) -> URL {

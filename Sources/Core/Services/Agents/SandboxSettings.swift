@@ -44,6 +44,7 @@ nonisolated public struct SandboxSettings: Sendable {
     public func data(
         worktree: URL,
         guardScript: URL,
+        buildScript: String? = nil,
         extraFolders: [URL] = [],
         unixSockets: [String] = [],
         userFolders: [String] = SandboxSettings.darwinUserFolders()
@@ -67,38 +68,46 @@ nonisolated public struct SandboxSettings: Sendable {
             Self.shellQuoted(guardScript.path),
             Self.shellQuoted(worktree.path)
         ].joined(separator: " ")
-        let settings: [String: Any] = [
-            "sandbox": [
-                "enabled": true,
-                "failIfUnavailable": true,
-                "allowUnsandboxedCommands": false,
-                "autoAllowBashIfSandboxed": true,
-                "filesystem": [
-                    "denyRead": ["~/"],
-                    "allowRead": allowRead,
-                    "allowWrite": caches + [worktree.path] + extra + userFolders
-                ],
-                "network": [
-                    "allowedDomains": [
-                        "github.com",
-                        "*.github.com",
-                        "*.githubusercontent.com"
-                    ],
-                    "strictAllowlist": true,
-                    "allowMachLookup": [
-                        "com.apple.CoreSimulator.*",
-                        "com.apple.trustd.agent",
-                        "com.apple.trustd"
-                    ],
-                    "allowUnixSockets": unixSockets
-                ],
-                "credentials": [
-                    "files": [
-                        ["path": "~/.gnupg/private-keys-v1.d", "mode": "deny"],
-                        ["path": "~/.gnupg/openpgp-revocs.d", "mode": "deny"]
-                    ]
-                ]
+        var sandbox: [String: Any] = [
+            "enabled": true,
+            "failIfUnavailable": true,
+            "allowUnsandboxedCommands": false,
+            "autoAllowBashIfSandboxed": true,
+            "filesystem": [
+                "denyRead": ["~/"],
+                "allowRead": allowRead,
+                "allowWrite": caches + [worktree.path] + extra + userFolders
             ],
+            "network": [
+                "allowedDomains": [
+                    "github.com",
+                    "*.github.com",
+                    "*.githubusercontent.com"
+                ],
+                "strictAllowlist": true,
+                "allowMachLookup": [
+                    "com.apple.CoreSimulator.*",
+                    "com.apple.trustd.agent",
+                    "com.apple.trustd"
+                ],
+                "allowUnixSockets": unixSockets
+            ],
+            "credentials": [
+                "files": [
+                    ["path": "~/.gnupg/private-keys-v1.d", "mode": "deny"],
+                    ["path": "~/.gnupg/openpgp-revocs.d", "mode": "deny"]
+                ]
+            ]
+        ]
+        // The wrapper runs unsandboxed so tests get what they need.
+        if let buildScript {
+            let quoted = Self.shellQuoted(buildScript)
+            sandbox["excludedCommands"] = [
+                buildScript, buildScript + " *", quoted, quoted + " *"
+            ]
+        }
+        let settings: [String: Any] = [
+            "sandbox": sandbox,
             "permissions": ["deny": Self.denyRules],
             "hooks": [
                 "PreToolUse": [
@@ -119,6 +128,7 @@ nonisolated public struct SandboxSettings: Sendable {
         to file: URL,
         worktree: URL,
         guardScript: URL,
+        buildScript: String? = nil,
         extraFolders: [URL] = [],
         unixSockets: [String] = [],
         userFolders: [String] = SandboxSettings.darwinUserFolders()
@@ -126,6 +136,7 @@ nonisolated public struct SandboxSettings: Sendable {
         let data = try data(
             worktree: worktree,
             guardScript: guardScript,
+            buildScript: buildScript,
             extraFolders: extraFolders,
             unixSockets: unixSockets,
             userFolders: userFolders

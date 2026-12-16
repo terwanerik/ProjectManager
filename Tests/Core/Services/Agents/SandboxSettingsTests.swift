@@ -7,6 +7,7 @@ struct SandboxSettingsTests {
     private let script = URL(filePath: "/tmp/pm/agent-path-guard.sh")
 
     private func settings(
+        buildScript: String? = nil,
         extra: [URL] = [],
         sockets: [String] = [],
         userFolders: [String] = ["/var/folders/t"]
@@ -14,12 +15,36 @@ struct SandboxSettingsTests {
         let data = try SandboxSettings().data(
             worktree: worktree,
             guardScript: script,
+            buildScript: buildScript,
             extraFolders: extra,
             unixSockets: sockets,
             userFolders: userFolders
         )
         let object = try JSONSerialization.jsonObject(with: data)
         return try #require(object as? [String: Any])
+    }
+
+    @Test func excludesTheBuildScriptFromTheSandboxWhenGiven() throws {
+        let wrapper = "/tmp/pm/bin/agent-xcodebuild.sh"
+        let sandbox = try #require(
+            try settings(buildScript: wrapper)["sandbox"] as? [String: Any]
+        )
+        let excluded = try #require(sandbox["excludedCommands"] as? [String])
+        #expect(excluded.contains(wrapper))
+        #expect(excluded.contains(wrapper + " *"))
+        let permissions = try #require(
+            try settings(buildScript: wrapper)["permissions"]
+                as? [String: Any]
+        )
+        let deny = try #require(permissions["deny"] as? [String])
+        #expect(deny.contains("Bash(xcodebuild*)"))
+    }
+
+    @Test func hasNoExcludedCommandsWithoutABuildScript() throws {
+        let sandbox = try #require(
+            try settings()["sandbox"] as? [String: Any]
+        )
+        #expect(sandbox["excludedCommands"] == nil)
     }
 
     @Test func containsEveryDenyRule() throws {

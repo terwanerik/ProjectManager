@@ -40,6 +40,7 @@ struct DefaultAgentRunnerTests {
         _ process: any ProcessRunner,
         folder: URL,
         locator: any ExecutableLocator = MockExecutableLocator(),
+        buildScript: URL? = nil,
         tokens: (any TokenProvider)? = nil,
         logs: any LogStore = MockLogStore(),
         startGrace: Duration = .seconds(60)
@@ -48,6 +49,7 @@ struct DefaultAgentRunnerTests {
             runner: process,
             locator: locator,
             guardScript: folder.appending(path: "agent-path-guard.sh"),
+            buildScript: buildScript,
             paths: AppPaths(root: folder),
             tokens: tokens,
             logs: logs,
@@ -113,7 +115,8 @@ struct DefaultAgentRunnerTests {
     @Test func environmentWithATokenSetsPathAndGHToken() {
         let environment = DefaultAgentRunner.environment(
             token: "abc",
-            home: "/Users/x"
+            home: "/Users/x",
+            buildScript: nil
         )
         let path = environment["PATH"] ?? ""
         #expect(path.hasPrefix("/Users/x/.local/bin"))
@@ -121,10 +124,50 @@ struct DefaultAgentRunnerTests {
         #expect(environment["GH_TOKEN"] == "abc")
     }
 
+    @Test func environmentNamesTheBuildScript() {
+        let environment = DefaultAgentRunner.environment(
+            token: nil,
+            home: "/Users/x",
+            buildScript: "/b/agent-xcodebuild.sh"
+        )
+        #expect(environment["PM_XCODEBUILD"] == "/b/agent-xcodebuild.sh")
+    }
+
+    @Test func startCopiesTheBuildScriptIntoTheBinFolder() async throws {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(
+            at: folder,
+            withIntermediateDirectories: true
+        )
+        let source = folder.appending(path: "source.sh")
+        try "#!/bin/zsh\n".write(to: source, atomically: true, encoding: .utf8)
+        let first = request(in: folder)
+        let process = MockProcessRunner()
+        await process.setSequence(
+            [output(agentsJSON(first, state: "done"))],
+            for: Self.agentsKey
+        )
+        let runner = runner(process, folder: folder, buildScript: source)
+        _ = await finish(runner, first)
+        let copy = folder.appending(path: "bin/agent-xcodebuild.sh")
+        let attributes = try FileManager.default.attributesOfItem(
+            atPath: copy.path
+        )
+        #expect(attributes[.posixPermissions] as? Int == 0o755)
+        let settings = try String(
+            contentsOf: first.settingsFile,
+            encoding: .utf8
+        )
+        #expect(settings.contains("excludedCommands"))
+        #expect(settings.contains(copy.path))
+    }
+
     @Test func environmentWithoutATokenHasNoGHToken() {
         let environment = DefaultAgentRunner.environment(
             token: nil,
-            home: "/Users/x"
+            home: "/Users/x",
+            buildScript: nil
         )
         #expect(environment["PATH"] != nil)
         #expect(environment["GH_TOKEN"] == nil)

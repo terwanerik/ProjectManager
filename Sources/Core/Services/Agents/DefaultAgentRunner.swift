@@ -22,6 +22,7 @@ public actor DefaultAgentRunner: AgentRunner {
     private let runner: any ProcessRunner
     private let locator: any ExecutableLocator
     private let guardScript: URL?
+    private let buildScript: URL?
     private let paths: AppPaths
     private let tokens: (any TokenProvider)?
     private let logs: any LogStore
@@ -35,12 +36,17 @@ public actor DefaultAgentRunner: AgentRunner {
         category: "AgentRunner"
     )
 
-    /// `guardScript` defaults to the bundled `agent-path-guard.sh`.
+    /// `guardScript` and `buildScript` default to the bundled
+    /// `agent-path-guard.sh` and `agent-xcodebuild.sh`.
     public init(
         runner: any ProcessRunner = DefaultProcessRunner(),
         locator: any ExecutableLocator = DefaultExecutableLocator(),
         guardScript: URL? = Bundle.main.url(
             forResource: "agent-path-guard",
+            withExtension: "sh"
+        ),
+        buildScript: URL? = Bundle.main.url(
+            forResource: "agent-xcodebuild",
             withExtension: "sh"
         ),
         paths: AppPaths = .standard,
@@ -52,6 +58,7 @@ public actor DefaultAgentRunner: AgentRunner {
         self.runner = runner
         self.locator = locator
         self.guardScript = guardScript
+        self.buildScript = buildScript
         self.paths = paths
         self.tokens = tokens
         self.logs = logs
@@ -61,9 +68,11 @@ public actor DefaultAgentRunner: AgentRunner {
 
     /// The sandbox can't reach the keychain, so gh needs `GH_TOKEN`; a GUI
     /// app's PATH lacks Homebrew, so the path guard couldn't find jq.
+    /// `PM_XCODEBUILD` names the only wrapper allowed to build.
     public nonisolated static func environment(
         token: String?,
-        home: String
+        home: String,
+        buildScript: String?
     ) -> [String: String] {
         var environment = [
             "PATH": [
@@ -78,6 +87,7 @@ public actor DefaultAgentRunner: AgentRunner {
             ].joined(separator: ":")
         ]
         if let token, !token.isEmpty { environment["GH_TOKEN"] = token }
+        if let buildScript { environment["PM_XCODEBUILD"] = buildScript }
         return environment
     }
 
@@ -122,11 +132,13 @@ public actor DefaultAgentRunner: AgentRunner {
         }
         let token = await currentToken()
         let socket = await gpgAgentSocket()
+        let wrapper = installBuildScript()
         do {
             try SandboxSettings().write(
                 to: request.settingsFile,
                 worktree: request.worktree,
                 guardScript: guardScript,
+                buildScript: wrapper,
                 extraFolders: request.localGitDirectory.map { [$0] } ?? [],
                 unixSockets: socket.map { [$0] } ?? []
             )
@@ -135,7 +147,8 @@ public actor DefaultAgentRunner: AgentRunner {
         }
         let environment = Self.environment(
             token: token,
-            home: FileManager.default.homeDirectoryForCurrentUser.path
+            home: FileManager.default.homeDirectoryForCurrentUser.path,
+            buildScript: wrapper
         )
         active[key] = Active(
             runID: request.run.id,
@@ -246,6 +259,34 @@ public actor DefaultAgentRunner: AgentRunner {
         guard active.isEmpty, let activity else { return }
         ProcessInfo.processInfo.endActivity(activity)
         self.activity = nil
+    }
+
+    /// Copies the wrapper next to the app's data, outside every worktree, so
+    /// agents can't edit it. Returns its path, or nil to run without builds.
+    private func installBuildScript() -> String? {
+        guard let buildScript else { return nil }
+        let target = paths.bin.appending(path: "agent-xcodebuild.sh")
+        let manager = FileManager.default
+        do {
+            try manager.createDirectory(
+                at: paths.bin,
+                withIntermediateDirectories: true
+            )
+            if manager.fileExists(atPath: target.path) {
+                try manager.removeItem(at: target)
+            }
+            try manager.copyItem(at: buildScript, to: target)
+            try manager.setAttributes(
+                [.posixPermissions: 0o755],
+                ofItemAtPath: target.path
+            )
+            return target.path
+        } catch {
+            logger.error(
+                "Build script install failed: \(error.localizedDescription)"
+            )
+            return nil
+        }
     }
 
     private func currentToken() async -> String? {

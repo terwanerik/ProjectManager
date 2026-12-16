@@ -130,9 +130,12 @@ nonisolated public struct PromptBuilder: Sendable {
             (`gh issue view \(issue) --comments`) and the `## Analysis` in \
             the body; follow it.
             3. Follow the repository's CLAUDE.md and other agent \
-            instructions fully, except: do not run builds or tests \
-            yourself; the Build and Test workflows run them on the pull \
-            request after you push.
+            instructions fully, except: build and run tests only through \
+            `"$PM_XCODEBUILD"` (run it without arguments to see its \
+            usage), for example to record snapshot reference images that \
+            must be committed. Direct xcodebuild is blocked. The Build and \
+            Test workflows still verify the pull request after you push, \
+            so open the draft pull request as usual.
             4. Work on the current branch. If a pull request for this \
             branch already exists, continue it instead of starting over.
             5. Commit in small steps, then `git push -u origin HEAD`. \
@@ -169,7 +172,8 @@ nonisolated public struct PromptBuilder: Sendable {
             Backlog issue for it. Search the open issues first to avoid \
             duplicates. End its body with "Filed by \(role.name) from \
             #\(issue.number)".
-            - Do not run builds or tests locally; the workflows do that.
+            - Build and test only through $PM_XCODEBUILD, never with \
+            xcodebuild directly.
             - Never resolve review threads; the reviewer does that.
             """
     }
