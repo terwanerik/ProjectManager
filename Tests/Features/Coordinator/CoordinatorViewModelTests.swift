@@ -1,0 +1,96 @@
+import Foundation
+import Testing
+@testable import ProjectManager
+
+@MainActor
+struct CoordinatorViewModelTests {
+    private let repository = DemoData.tabBook
+
+    private func makeModel(
+        workspace: Workspace = Workspace(),
+        coordinator: MockCoordinatorService = MockCoordinatorService(),
+        store: MockSettingsStore = MockSettingsStore()
+    ) -> DefaultCoordinatorViewModel {
+        DefaultCoordinatorViewModel(
+            workspace: workspace,
+            repository: repository,
+            coordinator: coordinator,
+            settingsStore: store,
+            paths: AppPaths(root: URL(filePath: "/tmp/pm-test"))
+        )
+    }
+
+    @Test func startOpensAndLoadsTranscriptAndProposal() async {
+        let workspace = Workspace()
+        let message = CoordinatorMessage(
+            id: "1",
+            author: .coordinator,
+            text: "Hi",
+            date: nil
+        )
+        let coordinator = MockCoordinatorService(
+            messages: [repository.id: [message]]
+        )
+        var proposal = AppSettings.defaults
+        proposal.claudePath = "/bin/claude"
+        let model = makeModel(
+            workspace: workspace,
+            coordinator: coordinator,
+            store: MockSettingsStore(proposal: proposal)
+        )
+        await model.start()
+        #expect(await coordinator.calls.contains("open \(repository.id)"))
+        #expect(model.messages == [message])
+        #expect(model.proposalLines.contains { $0.kind == .added })
+        #expect(model.proposalLines.allSatisfy { $0.kind != .unchanged })
+    }
+
+    @Test func unavailableRexSkipsOpen() async {
+        let coordinator = MockCoordinatorService(available: false)
+        let model = makeModel(coordinator: coordinator)
+        await model.start()
+        #expect(!model.isAvailable)
+        #expect(await coordinator.calls == ["isAvailable"])
+    }
+
+    @Test func sendClearsDraftAndSends() async {
+        let coordinator = MockCoordinatorService()
+        let model = makeModel(coordinator: coordinator)
+        model.draft = "  hello "
+        await model.send()
+        #expect(model.draft.isEmpty)
+        #expect(await coordinator.calls == ["send \(repository.id) hello"])
+    }
+
+    @Test func sendFailureKeepsDraftAndShowsError() async {
+        let coordinator = MockCoordinatorService()
+        await coordinator.setError(.sessionMissing)
+        let model = makeModel(coordinator: coordinator)
+        model.draft = "hello"
+        await model.send()
+        #expect(model.draft == "hello")
+        #expect(model.errorMessage != nil)
+    }
+
+    @Test func applyMovesProposalIntoSettings() async {
+        var proposal = AppSettings.defaults
+        proposal.claudePath = "/bin/claude"
+        let workspace = Workspace(settingsProposal: proposal)
+        let model = makeModel(
+            workspace: workspace,
+            store: MockSettingsStore(proposal: proposal)
+        )
+        await model.applyProposal()
+        #expect(workspace.settings.claudePath == "/bin/claude")
+        #expect(workspace.settingsProposal == nil)
+    }
+
+    @Test func discardClearsProposal() async {
+        let workspace = Workspace(settingsProposal: .defaults)
+        let store = MockSettingsStore(proposal: .defaults)
+        let model = makeModel(workspace: workspace, store: store)
+        await model.discardProposal()
+        #expect(workspace.settingsProposal == nil)
+        #expect(await store.calls.contains("discardProposal"))
+    }
+}
