@@ -3,6 +3,10 @@ import Foundation
 /// The per-run Claude Code settings: sandbox, deny rules and the path guard
 /// hook. Key names follow TabBook's verified `issue-agent-settings.json`.
 nonisolated public struct SandboxSettings: Sendable {
+    /// dontAsk mode denies everything not allowed; the path guard keeps
+    /// these in the worktree.
+    public static let allowRules = ["Edit", "Write", "NotebookEdit"]
+
     public static let denyRules = [
         "Bash(gh pr merge*)",
         "Bash(gh issue close*)",
@@ -108,7 +112,10 @@ nonisolated public struct SandboxSettings: Sendable {
         }
         let settings: [String: Any] = [
             "sandbox": sandbox,
-            "permissions": ["deny": Self.denyRules],
+            "permissions": [
+                "allow": Self.allowRules,
+                "deny": Self.denyRules
+            ],
             "hooks": [
                 "PreToolUse": [
                     [

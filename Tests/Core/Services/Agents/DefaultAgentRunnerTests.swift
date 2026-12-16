@@ -93,8 +93,7 @@ struct DefaultAgentRunnerTests {
             "--model", "claude-opus-5-5",
             "--settings", "/tmp/x/settings.json",
             "--session-id", sessionID,
-            "--permission-mode", "acceptEdits",
-            "--permission-prompts", "none",
+            "--permission-mode", "dontAsk",
             "--name", "o/n#7 \(request.run.role.name)"
         ])
     }
@@ -207,6 +206,19 @@ struct DefaultAgentRunnerTests {
         )
         #expect(
             DefaultAgentRunner.sessionState(in: "nope", sessionID: id) == nil
+        )
+    }
+
+    @Test func sessionStateSkipsInteractiveSessionsWithoutID() {
+        let id = UUID()
+        let lower = id.uuidString.lowercased()
+        let json = #"[{"kind":"interactive","name":"x","pid":1,"#
+            + #""sessionId":"5c31","startedAt":1,"status":"idle","#
+            + #""cwd":"/a","state":null},"#
+            + #"{"id":"ab12cd34","sessionId":"\#(lower)","state":"done"}]"#
+        #expect(
+            DefaultAgentRunner.sessionState(in: json, sessionID: id)
+                == BackgroundSession(id: "ab12cd34", state: .done)
         )
     }
 

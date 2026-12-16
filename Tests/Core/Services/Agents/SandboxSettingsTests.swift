@@ -53,6 +53,9 @@ struct SandboxSettingsTests {
         )
         let deny = try #require(permissions["deny"] as? [String])
         #expect(deny == SandboxSettings.denyRules)
+        #expect(
+            permissions["allow"] as? [String] == SandboxSettings.allowRules
+        )
         for rule in [
             "Bash(gh pr merge*)", "Bash(gh issue close*)",
             "Bash(gh issue edit* --add-assignee*)",
