@@ -44,6 +44,18 @@ struct GitHubSyncTests {
         #expect(sync.collaborators(for: repo.id) == ["me", "you"])
     }
 
+    @Test func repositoryIsSyncedOnlyAfterASuccessfulRefresh() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await github.setCommentsError(.offline)
+        await sync.refresh(repo)
+        #expect(!workspace.syncedRepositories.contains(repo.id))
+        await github.setCommentsError(nil)
+        await sync.refresh(repo)
+        #expect(workspace.syncedRepositories.contains(repo.id))
+    }
+
     @Test func notModifiedKeepsIssuesAndSkipsComments() async {
         let github = MockGitHubService(issues: [repo.id: [issue(1)]])
         let workspace = Workspace()
@@ -54,6 +66,28 @@ struct GitHubSyncTests {
         #expect(workspace.issues[repo.id]?.count == 1)
         let calls = await github.calls.filter { $0.hasPrefix("comments") }
         #expect(calls.count == 1)
+    }
+
+    @Test func failedCommentFetchIsRetriedOnNextPoll() async {
+        let comment = Comment(
+            id: 1,
+            issueNumber: 1,
+            author: "me",
+            body: "hi",
+            createdAt: Date()
+        )
+        let github = MockGitHubService(
+            issues: [repo.id: [issue(1)]],
+            comments: [repo.id: [1: [comment]]]
+        )
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await github.setCommentsError(.offline)
+        await sync.refresh(repo)
+        #expect(workspace.comments[repo.id]?[1] == nil)
+        await github.setCommentsError(nil)
+        await sync.refresh(repo)
+        #expect(workspace.comments[repo.id]?[1] == [comment])
     }
 
     @Test func collaboratorsFetchedOncePerInterval() async {

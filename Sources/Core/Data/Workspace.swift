@@ -23,6 +23,8 @@ public final class Workspace {
     public var history: [String: [Int: [HistoryEvent]]]
     public var questions: [Question]
     public var isPaused: Bool
+    /// Repositories whose issues and comments GitHubSync has loaded once.
+    public var syncedRepositories: Set<String>
 
     public init(
         account: String? = nil,
@@ -42,7 +44,8 @@ public final class Workspace {
         coordinator: [String: [CoordinatorMessage]] = [:],
         history: [String: [Int: [HistoryEvent]]] = [:],
         questions: [Question] = [],
-        isPaused: Bool = false
+        isPaused: Bool = false,
+        syncedRepositories: Set<String> = []
     ) {
         self.account = account
         self.connection = connection
@@ -62,6 +65,7 @@ public final class Workspace {
         self.history = history
         self.questions = questions
         self.isPaused = isPaused
+        self.syncedRepositories = syncedRepositories
     }
 
     // MARK: Derived

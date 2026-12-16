@@ -102,6 +102,20 @@ struct DefaultGitHubServiceTests {
             == "\"abc\"")
     }
 
+    @Test func probeSortsByUpdatedAndCollaboratorsNeedPush() async throws {
+        let (issuesService, http) = service(Self.issuesRouter())
+        _ = try await issuesService.issues(in: repo, etag: nil)
+        let probe = try #require(await http.requests.first?.url)
+        #expect(probe.query?.contains("sort=updated&direction=desc") == true)
+        let (collab, collabHTTP) = service { _ in
+            MockHTTPClient.response(body: "[{\"login\":\"me\"}]")
+        }
+        let logins = try await collab.collaborators(in: repo)
+        #expect(logins == ["me"])
+        let url = try #require(await collabHTTP.requests.first?.url)
+        #expect(url.query?.contains("permission=push") == true)
+    }
+
     @Test func decodesIssuesAndStatuses() async throws {
         let (service, _) = service(Self.issuesRouter())
         let page = try await service.issues(in: repo, etag: nil)
@@ -204,7 +218,7 @@ struct DefaultGitHubServiceTests {
            "headRefOid":"sha","isDraft":true,"state":"OPEN",
            "commits":{"nodes":[{"commit":
              {"statusCheckRollup":{"state":"FAILURE"}}}]},
-           "files":{"nodes":[{"path":"a.swift"}]},
+           "files":{"totalCount":150,"nodes":[{"path":"a.swift"}]},
            "closingIssuesReferences":{"nodes":[{"number":4}]}}]}}}}
         """
         let (service, _) = service { _ in
@@ -216,7 +230,9 @@ struct DefaultGitHubServiceTests {
         #expect(pr.isDraft)
         #expect(pr.checks == .failing)
         #expect(pr.issueNumber == 4)
-        #expect(pr.changedFiles == ["a.swift"])
+        #expect(pr.changedFiles
+            == ["a.swift", ".github/<more files than listed>"])
+        #expect(WorkflowChangeGuard.requiresApproval(pr.changedFiles))
         #expect(pr.state == .open)
     }
 

@@ -25,7 +25,7 @@
     pr: "M7 8v8M7 8a2 2 0 100-4 2 2 0 000 4zM7 20a2 2 0 100-4 2 2 0 000 4zM17 20a2 2 0 100-4 2 2 0 000 4zM17 16V9a3 3 0 00-3-3h-2",
     mac: "M3 5h18v11H3zM9 20h6M12 16v4", send: "M12 19V6M6 11l6-6 6 6",
     external: "M13 5h6v6M19 5l-8 8M17 14v5H5V7h5", chevrons: "M8 10l4-4 4 4M8 14l4 4 4-4",
-    app: "M4 6h9M7.5 12h9M11 18h9"
+    app: "M4 6l6 6-6 6M15 8h2M15 12h5M15 16h3"
   };
   function Glyph(p) {
     var s = p.size || 16;

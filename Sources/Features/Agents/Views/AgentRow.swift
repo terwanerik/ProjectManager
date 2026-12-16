@@ -22,6 +22,7 @@ public struct AgentRow: View {
                     .foregroundStyle(Palette.ink)
                 Text(model.detail)
                     .font(.pmRef)
+                    .lineLimit(1)
                     .foregroundStyle(Palette.ink2)
             }
             Spacer(minLength: Padding.xs)
@@ -52,6 +53,8 @@ private struct Elapsed: View {
             }
         }
         .font(.pmRef)
+        .lineLimit(1)
+        .fixedSize()
         .monospacedDigit()
         .foregroundStyle(Palette.ink2)
     }

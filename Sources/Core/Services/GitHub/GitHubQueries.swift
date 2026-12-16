@@ -34,7 +34,7 @@ nonisolated public enum GitHubQueries {
             commits(last: 1) {
               nodes { commit { statusCheckRollup { state } } }
             }
-            files(first: 100) { nodes { path } }
+            files(first: 100) { totalCount nodes { path } }
             closingIssuesReferences(first: 1) { nodes { number } }
           }
         }

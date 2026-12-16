@@ -171,7 +171,6 @@ private func previewModel(
     NavigationStack {
         RepositorySettingsView(viewModel: previewModel())
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -181,7 +180,6 @@ private func previewModel(
             viewModel: previewModel(paused: true, listed: true)
         )
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -195,7 +193,6 @@ private func previewModel(
             )
         )
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -204,6 +201,5 @@ private func previewModel(
         RepositorySettingsView(viewModel: previewModel(listed: true))
     }
     .preferredColorScheme(.dark)
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }

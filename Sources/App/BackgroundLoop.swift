@@ -81,7 +81,11 @@ public final class BackgroundLoop {
             await runner.state(for: repository)
         let isPaused = workspace.isPaused
             || workspace.settings(for: repository.id).isPaused
-        if !isPaused { await driver.tick(repository) }
+        if repository.isPlaceholder {
+            logger.info("Skipping pipeline: repository not loaded yet")
+        } else if !isPaused {
+            await driver.tick(repository)
+        }
         await notifyNewQuestions()
         await notifications.setBadge(workspace.questionCount)
     }

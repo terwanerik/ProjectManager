@@ -54,6 +54,14 @@ struct PipelineEngineCommentTests {
         )
     }
 
+    @Test func robotPrefixedCommentWithoutMarkerIsAnAgentComment() {
+        let comment = F.comment(10, body: "  🤖 Done, no marker")
+        #expect(
+            F.actions(snapshot([comment]))
+                == [.markProcessed(commentID: 10)]
+        )
+    }
+
     @Test func processedCommentIsSkipped() {
         #expect(
             F.actions(snapshot([F.comment(10)], processed: [10])).isEmpty

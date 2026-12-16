@@ -62,6 +62,8 @@ private struct InspectorBody: View {
             Text(content.ref)
                 .font(.pmRef)
                 .foregroundStyle(Palette.ink2)
+                .lineLimit(1)
+                .fixedSize()
             Text(content.title)
                 .font(.pmTitle)
             RelayTrack(progress: content.progress, labelled: true)

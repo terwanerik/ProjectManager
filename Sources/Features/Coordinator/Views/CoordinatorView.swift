@@ -216,7 +216,6 @@ private func previewDiff() -> [DiffLine] {
     NavigationStack {
         CoordinatorView(viewModel: MockCoordinatorViewModel())
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -229,7 +228,6 @@ private func previewDiff() -> [DiffLine] {
             )
         )
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -239,7 +237,6 @@ private func previewDiff() -> [DiffLine] {
             viewModel: MockCoordinatorViewModel(isAvailable: false)
         )
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -251,7 +248,6 @@ private func previewDiff() -> [DiffLine] {
             )
         )
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -265,6 +261,5 @@ private func previewDiff() -> [DiffLine] {
         )
     }
     .preferredColorScheme(.dark)
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }

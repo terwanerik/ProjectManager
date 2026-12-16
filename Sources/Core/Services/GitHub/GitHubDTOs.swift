@@ -107,11 +107,22 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
     public let isDraft: Bool
     public let state: String
     public let commits: NodesDTO<CommitNode>
-    public let files: NodesDTO<Path>?
+    nonisolated public struct Files: Decodable, Sendable {
+        public let totalCount: Int?
+        public let nodes: [Path]
+    }
+
+    public let files: Files?
     public let closingIssuesReferences: NodesDTO<NumberDTO>?
 
     public func pullRequest(in repositoryID: String) -> PullRequest {
-        PullRequest(
+        var changedFiles = files?.nodes.map(\.path) ?? []
+        // Fail closed: files past the first 100 are unseen, so make the
+        // workflow guard ask for approval.
+        if let total = files?.totalCount, total > changedFiles.count {
+            changedFiles.append(".github/<more files than listed>")
+        }
+        return PullRequest(
             number: number,
             nodeID: id,
             repositoryID: repositoryID,
@@ -123,7 +134,7 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
             checks: Self.checks(commits.nodes.first?.commit.statusCheckRollup?
                 .state),
             issueNumber: closingIssuesReferences?.nodes.first?.number,
-            changedFiles: files?.nodes.map(\.path) ?? []
+            changedFiles: changedFiles
         )
     }
 

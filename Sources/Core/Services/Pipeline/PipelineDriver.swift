@@ -23,6 +23,8 @@ public final class PipelineDriver {
     )
 
     private var processed: Set<Int>?
+    private var seeded: Set<String> = []
+    private var inFlight: Set<String> = []
     private var ticking: Set<String> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]
 
@@ -61,6 +63,11 @@ public final class PipelineDriver {
     // MARK: Tick
 
     public func tick(_ repository: Repository) async {
+        // Seeding needs the comments loaded, or old ones would look new.
+        guard workspace.syncedRepositories.contains(repository.id) else {
+            logger.debug("Skipping \(repository.id): not synced yet")
+            return
+        }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
         pruneQuestions(in: repository)
@@ -93,19 +100,36 @@ public final class PipelineDriver {
     }
 
     private func loadProcessed(for repository: Repository) async -> Set<Int> {
-        if let processed { return processed }
-        if let stored = await processedStore.load() {
-            processed = stored
-            return stored
+        if processed == nil {
+            if let stored = await processedStore.load() {
+                processed = stored.comments
+                // Older files: every repository known now was seeded.
+                seeded = stored.seededRepositories
+                    ?? Set(workspace.repositories.map(\.id))
+                if stored.seededRepositories == nil { await persist() }
+            } else {
+                processed = []
+            }
         }
-        // First launch: old comments are history, not work.
-        let seeded = Set(
-            (workspace.comments[repository.id] ?? [:]).values
-                .flatMap { $0 }.map(\.id)
+        var ids = processed ?? []
+        if !seeded.contains(repository.id) {
+            // First tick of this repository: old comments are history.
+            ids.formUnion(
+                (workspace.comments[repository.id] ?? [:]).values
+                    .flatMap { $0 }.map(\.id)
+            )
+            processed = ids
+            seeded.insert(repository.id)
+            await persist()
+        }
+        return ids
+    }
+
+    private func persist() async {
+        await processedStore.save(
+            processed ?? [],
+            seededRepositories: seeded
         )
-        processed = seeded
-        await processedStore.save(seeded)
-        return seeded
     }
 
     private func makeSnapshot(
@@ -199,7 +223,7 @@ public final class PipelineDriver {
                 await stop(id)
             case .markProcessed(let id):
                 processed?.insert(id)
-                if let processed { await processedStore.save(processed) }
+                await persist()
             }
         } catch {
             logger.error("Action failed: \(error.localizedDescription)")
@@ -364,6 +388,33 @@ extension PipelineDriver {
     ) async {
         guard let issue = issue(number, in: repository) else { return }
         let settings = workspace.settings(for: repository.id)
+        // One gate for every start; no await until the run is appended.
+        guard !workspace.isPaused, !settings.isPaused else {
+            logger.info("Paused, not starting \(role.name) for #\(number)")
+            return
+        }
+        let key = "\(repository.id)#\(number)"
+        let hasActiveRun = workspace.runs.contains {
+            $0.repositoryID == repository.id && $0.issueNumber == number
+                && $0.state.isActive
+        }
+        guard !hasActiveRun, inFlight.insert(key).inserted else { return }
+        defer { inFlight.remove(key) }
+        let attempts = workspace.runs.filter {
+            $0.repositoryID == repository.id
+                && $0.issueNumber == number && $0.role == role
+        }.count
+        if role == .code && attempts >= settings.attemptLimit {
+            guard !issue.isBlocked else { return }
+            await ask(
+                issue,
+                id: number,
+                role: .code,
+                prompt: PipelineText.attemptLimit(issue: number),
+                in: repository
+            )
+            return
+        }
         let runID = UUID()
         let branch = "pm/issue-\(number)"
         var run = AgentRun(
@@ -374,10 +425,7 @@ extension PipelineDriver {
             model: settings.model(for: role),
             state: .running,
             sessionID: UUID(),
-            attempt: workspace.runs.filter {
-                $0.repositoryID == repository.id
-                    && $0.issueNumber == number && $0.role == role
-            }.count + 1,
+            attempt: attempts + 1,
             startedAt: now(),
             branch: branch,
             summary: ""
@@ -425,7 +473,20 @@ extension PipelineDriver {
             run.summary = error.localizedDescription
             workspace.runs.append(run)
             await saveRuns()
+            if role == .code { await resetStatus(of: number, in: repository) }
         }
+    }
+
+    /// A Code run that did not finish leaves the issue In progress; put it
+    /// back so the attempt limit decides about a retry.
+    private func resetStatus(
+        of number: Int,
+        in repository: Repository
+    ) async {
+        guard issue(number, in: repository)?.status == .inProgress else {
+            return
+        }
+        await execute(.setStatus(issue: number, .todo), in: repository)
     }
 
     /// Untrusted text the prompt quotes: a comment or a workflow log.
@@ -498,6 +559,7 @@ extension PipelineDriver {
             })
         else { return }
         var run = workspace.runs[index]
+        let stoppedByUser = run.state == .stopped
         if run.state != .stopped {
             switch outcome {
             case .none:
@@ -514,6 +576,19 @@ extension PipelineDriver {
         run.summary = String(firstLine.prefix(200))
         workspace.runs[index] = run
         await saveRuns()
+        if run.role == .code, let number = run.issueNumber,
+            run.state != .succeeded
+        {
+            if stoppedByUser {
+                // Do not restart a run the user stopped.
+                await execute(
+                    .addLabel(issue: number, IssueLabel.blocked),
+                    in: repository
+                )
+            } else {
+                await resetStatus(of: number, in: repository)
+            }
+        }
         guard run.state == .succeeded else { return }
         await removeWorktree(of: run)
         guard let number = run.issueNumber, let text = outcome?.resultText
@@ -584,6 +659,15 @@ extension PipelineDriver {
             )
         case "build", "test":
             guard let pr else { return }
+            guard
+                WorkflowApproval.isDispatchAllowed(
+                    pr,
+                    settings: workspace.settings(for: repository.id)
+                )
+            else {
+                await askForApproval(pr, in: repository)
+                return
+            }
             await execute(
                 .dispatchWorkflow(
                     decision == "build" ? .build : .test,
@@ -594,6 +678,56 @@ extension PipelineDriver {
         default:
             logger.error("Triage gave no usable decision")
         }
+    }
+
+    /// Mirrors the engine's approval question for a pull request.
+    private func askForApproval(
+        _ pr: PullRequest,
+        in repository: Repository
+    ) async {
+        guard
+            let number = pr.issueNumber,
+            let issue = issue(number, in: repository),
+            !issue.isBlocked
+        else { return }
+        await ask(
+            issue,
+            id: pr.number,
+            role: .build,
+            prompt: PipelineText.approval(pullRequest: pr.number),
+            kind: .approval(prNumber: pr.number, sha: pr.headSHA),
+            options: PipelineText.approvalOptions,
+            in: repository
+        )
+    }
+
+    private func ask(
+        _ issue: Issue,
+        id: Int,
+        role: AgentRole,
+        prompt: String,
+        kind: QuestionKind = .answer,
+        options: [String] = [],
+        in repository: Repository
+    ) async {
+        await execute(
+            .askUser(
+                Question(
+                    id: id,
+                    repositoryID: repository.id,
+                    issueNumber: issue.number,
+                    role: role,
+                    prompt: prompt,
+                    options: options,
+                    kind: kind
+                )
+            ),
+            in: repository
+        )
+        await execute(
+            .addLabel(issue: issue.number, IssueLabel.blocked),
+            in: repository
+        )
     }
 
     private func removeWorktree(of run: AgentRun) async {

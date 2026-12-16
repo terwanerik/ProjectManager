@@ -24,7 +24,8 @@ struct PipelineDriverTests {
         let workspace = Workspace(
             repositories: [F.repository],
             issues: [F.repository.id: issues],
-            comments: [F.repository.id: comments]
+            comments: [F.repository.id: comments],
+            syncedRepositories: [F.repository.id]
         )
         let runner = MockAgentRunner()
         let worktrees = MockWorktreeService(unpushed: unpushed)

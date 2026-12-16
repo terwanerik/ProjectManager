@@ -155,7 +155,6 @@ private func previewViewModel(
         viewModel: previewViewModel(workspace),
         onOpen: { _ in }
     )
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -164,7 +163,6 @@ private func previewViewModel(
         viewModel: previewViewModel(DemoData.workspace()),
         onOpen: { _ in }
     )
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -183,7 +181,6 @@ private func previewViewModel(
         viewModel: previewViewModel(workspace),
         onOpen: { _ in }
     )
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
@@ -192,7 +189,6 @@ private func previewViewModel(
         viewModel: previewViewModel(DemoData.workspace()),
         onOpen: { _ in }
     )
-    .frame(width: 1280, height: 800)
     .preferredColorScheme(.dark)
     .shottyLayout(.screen)
 }

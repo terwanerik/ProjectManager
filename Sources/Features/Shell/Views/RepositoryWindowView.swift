@@ -191,7 +191,6 @@ private func previewWindow(
     RepositoryWindowView(viewModel: model) { _, section in
         Text(section.rawValue.capitalized).font(.pmTitle)
     }
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 

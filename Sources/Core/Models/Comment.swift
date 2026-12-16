@@ -9,6 +9,14 @@ nonisolated public struct Comment: Sendable, Hashable, Codable, Identifiable {
 
     public var marker: AgentMarker? { AgentMarker.parse(body) }
 
+    /// Agents start every comment with the robot emoji; the marker can be
+    /// missing when an agent forgets it.
+    public var isFromAgent: Bool {
+        marker != nil
+            || body.trimmingCharacters(in: .whitespacesAndNewlines)
+                .hasPrefix("🤖")
+    }
+
     public init(
         id: Int,
         issueNumber: Int,

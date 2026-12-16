@@ -101,7 +101,15 @@ public actor DefaultWorktreeService: WorktreeService {
         var result: [URL] = []
         for owner in try children(of: root) {
             for name in try children(of: owner) {
-                result += try children(of: name)
+                // Directories only: `N.settings.json` files sit beside them.
+                result += try children(of: name).filter {
+                    var isDirectory: ObjCBool = false
+                    _ = FileManager.default.fileExists(
+                        atPath: $0.path,
+                        isDirectory: &isDirectory
+                    )
+                    return isDirectory.boolValue
+                }
             }
         }
         return result

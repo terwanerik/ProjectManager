@@ -43,7 +43,8 @@ public actor DefaultGitHubService: GitHubService {
         if let etag { headers["If-None-Match"] = etag }
         let (_, probe) = try await send(
             "GET",
-            "/repos/\(repository.id)/issues?state=all&per_page=1",
+            "/repos/\(repository.id)/issues?state=all&per_page=1"
+                + "&sort=updated&direction=desc",
             headers: headers,
             allowNotModified: true
         )
@@ -94,6 +95,7 @@ public actor DefaultGitHubService: GitHubService {
     ) async throws(GitHubError) -> [String] {
         let (data, _) = try await get(
             "/repos/\(repository.id)/collaborators?per_page=100"
+                + "&permission=push"
         )
         return try Self.decode([LoginDTO].self, data).map(\.login)
     }

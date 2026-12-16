@@ -70,17 +70,15 @@ public struct IssueCard: View {
                 Text(content.ref)
                     .font(.pmRef)
                     .foregroundStyle(Palette.ink2)
-                Spacer(minLength: 0)
-                if let typeName = content.typeName {
-                    LabelChip(typeName)
+                    .lineLimit(1)
+                    .fixedSize()
+                Spacer(minLength: Padding.xs)
+                ViewThatFits(in: .horizontal) {
+                    chips(showReady: true)
+                    chips(showReady: false)
+                    EmptyView()
                 }
-                if content.isReady {
-                    LabelChip(
-                        IssueLabel.ready,
-                        glyph: .check,
-                        tint: Palette.ok
-                    )
-                }
+                .lineLimit(1)
             }
             Text(content.title)
                 .font(.pmHeadline)
@@ -106,6 +104,22 @@ public struct IssueCard: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private func chips(showReady: Bool) -> some View {
+        HStack(spacing: Padding.xs) {
+            if let typeName = content.typeName {
+                LabelChip(typeName)
+            }
+            if showReady && content.isReady {
+                LabelChip(
+                    IssueLabel.ready,
+                    glyph: .check,
+                    tint: Palette.ok
+                )
+            }
+        }
     }
 }
 

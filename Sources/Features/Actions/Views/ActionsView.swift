@@ -207,14 +207,12 @@ private func sample(
 #Preview("Empty, light") {
     ActionsView(viewModel: MockActionsViewModel())
         .preferredColorScheme(.light)
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Typical, light") {
     ActionsView(viewModel: sample())
         .preferredColorScheme(.light)
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
@@ -251,13 +249,11 @@ private func longStrings() -> MockActionsViewModel {
 #Preview("Long strings, light") {
     ActionsView(viewModel: longStrings())
         .preferredColorScheme(.light)
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Typical, dark") {
     ActionsView(viewModel: sample(runnerState: .busy(job: "Test · #58")))
         .preferredColorScheme(.dark)
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }

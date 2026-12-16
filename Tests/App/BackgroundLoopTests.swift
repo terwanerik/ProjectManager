@@ -24,10 +24,14 @@ struct BackgroundLoopTests {
         kind: .approval(prNumber: 3, sha: "abc")
     )
 
-    private func rig(isPaused: Bool = false) -> Rig {
+    private func rig(
+        isPaused: Bool = false,
+        repository: Repository = F.repository
+    ) -> Rig {
         let workspace = Workspace(
-            repositories: [F.repository],
-            isPaused: isPaused
+            repositories: [repository],
+            isPaused: isPaused,
+            syncedRepositories: [repository.id]
         )
         let github = MockGitHubService(
             collaborators: [F.repository.id: ["me"]]
@@ -92,6 +96,21 @@ struct BackgroundLoopTests {
         #expect(rig.workspace.questions.isEmpty)
         #expect(await rig.actions.calls.count == 2)
         #expect(await rig.notifications.calls == ["setBadge 0"])
+    }
+
+    @Test func placeholderRepositorySkipsTheTick() async {
+        let placeholder = Repository(
+            id: F.repository.id,
+            owner: F.repository.owner,
+            name: F.repository.name,
+            isPrivate: false,
+            defaultBranch: "main",
+            isPlaceholder: true
+        )
+        let rig = rig(repository: placeholder)
+        await rig.loop.iterate(repositoryID: placeholder.id)
+        #expect(rig.workspace.questions.isEmpty)
+        #expect(await rig.actions.calls.count == 2)
     }
 
     @Test func repositoryPauseSkipsTheTick() async {

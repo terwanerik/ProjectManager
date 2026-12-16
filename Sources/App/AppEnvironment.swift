@@ -227,7 +227,8 @@ public final class AppEnvironment {
             owner: parts.first ?? "",
             name: parts.last ?? id,
             isPrivate: false,
-            defaultBranch: "main"
+            defaultBranch: "main",
+            isPlaceholder: true
         )
     }
 

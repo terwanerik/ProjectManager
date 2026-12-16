@@ -27,7 +27,8 @@ struct PipelineDriverDecisionTests {
             issues: [id: issues],
             pullRequests: [id: pullRequests],
             settings: AppSettings(repositories: settings),
-            questions: questions
+            questions: questions,
+            syncedRepositories: [id]
         )
         let github = MockGitHubService(
             pullRequests: [id: pullRequests],

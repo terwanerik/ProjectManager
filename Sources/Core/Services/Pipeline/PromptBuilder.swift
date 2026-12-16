@@ -38,9 +38,13 @@ nonisolated public struct PromptBuilder: Sendable {
         """
 
     private static func quote(_ title: String, _ text: String) -> String {
-        let clean = text
-            .replacingOccurrences(of: begin, with: "")
-            .replacingOccurrences(of: end, with: "")
+        var clean = text
+        // Repeat: removing one marker can join the halves of another.
+        while clean.contains(begin) || clean.contains(end) {
+            clean = clean
+                .replacingOccurrences(of: begin, with: "")
+                .replacingOccurrences(of: end, with: "")
+        }
         return "\(title):\n\(begin)\n\(clean)\n\(end)"
     }
 

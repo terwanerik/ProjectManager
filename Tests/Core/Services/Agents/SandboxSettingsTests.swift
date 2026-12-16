@@ -29,10 +29,21 @@ struct SandboxSettingsTests {
             "Bash(gh issue edit* --add-assignee*)",
             "Bash(gh pr edit* --add-assignee*)", "Bash(gh api*merge*)",
             "Bash(git push --force*)", "Bash(xcodebuild*)",
-            "Bash(open *)", "Bash(osascript *)"
+            "Bash(open *)", "Bash(osascript *)",
+            "Bash(gh pr close*)", "Bash(gh issue reopen*)", "Bash(gh api*)",
+            "Bash(gh *--assignee*)", "Bash(gh *--add-assignee*)",
+            "Bash(curl*)", "Bash(wget*)",
+            "Bash(git push*:main*)", "Bash(git push*:master*)",
+            "Bash(git push*origin main*)", "Bash(git push*origin master*)",
+            "Bash(git push*:refs/heads/main*)",
+            "Bash(git push*:refs/heads/master*)",
+            "Bash(git push*--all*)", "Bash(git push* HEAD:*)",
+            "Bash(git push*--mirror*)", "Bash(git push*--delete*)"
         ] {
             #expect(deny.contains(rule))
         }
+        #expect(!deny.contains { $0.contains("push*main*") })
+        #expect(!deny.contains { $0.contains("push*master*") })
     }
 
     @Test func containsThePathGuardHook() throws {

@@ -107,6 +107,10 @@ struct DefaultWorktreeServiceTests {
             locator: MockExecutableLocator(),
             paths: fixture.paths
         )
+        try Data().write(
+            to: fixture.worktree.deletingLastPathComponent()
+                .appending(path: "7.settings.json")
+        )
         let list = try await service.worktrees()
         #expect(list.map(\.lastPathComponent) == ["7"])
     }

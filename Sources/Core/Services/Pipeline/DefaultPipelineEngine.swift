@@ -193,11 +193,15 @@ nonisolated private struct PipelinePass {
         for pullRequest: PullRequest,
         issue: Issue
     ) {
-        let key = "\(pullRequest.number)@\(pullRequest.headSHA)"
-        let approved = snapshot.settings.approvedChanges.contains(key)
-        let needsApproval = snapshot.settings.requireWorkflowApproval
-            && WorkflowChangeGuard.requiresApproval(pullRequest.changedFiles)
-        guard needsApproval && !approved else {
+        let settings = snapshot.settings
+        let needsApproval = WorkflowApproval.isRequired(
+            pullRequest,
+            settings: settings
+        )
+        guard !WorkflowApproval.isDispatchAllowed(
+            pullRequest,
+            settings: settings
+        ) else {
             // Approving does not clear the label, so do it here.
             if needsApproval && issue.isBlocked {
                 actions.append(
@@ -255,7 +259,7 @@ nonisolated private struct PipelinePass {
                 .sorted { $0.createdAt < $1.createdAt }
             for comment in comments
             where !snapshot.processedCommentIDs.contains(comment.id) {
-                if comment.marker != nil
+                if comment.isFromAgent
                     || !allowed.contains(comment.author.lowercased())
                     || issue.status.isClosed
                 {
@@ -273,13 +277,13 @@ nonisolated private struct PipelinePass {
     }
 }
 
-nonisolated private enum PipelineText {
-    static let approvalOptions = [
+nonisolated public enum PipelineText {
+    public static let approvalOptions = [
         String(localized: "Pipeline.Question.Approve", defaultValue: "Approve"),
         String(localized: "Pipeline.Question.Reject", defaultValue: "Reject")
     ]
 
-    static func approval(pullRequest: Int) -> String {
+    public static func approval(pullRequest: Int) -> String {
         String(
             localized: "Pipeline.Question.Approval",
             defaultValue: """
@@ -289,7 +293,7 @@ nonisolated private enum PipelineText {
         )
     }
 
-    static func attemptLimit(issue: Int) -> String {
+    public static func attemptLimit(issue: Int) -> String {
         String(
             localized: "Pipeline.Question.AttemptLimit",
             defaultValue: """

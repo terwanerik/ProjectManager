@@ -9,6 +9,7 @@ import Testing
 /// `__Snapshots__/PreviewSnapshotTests/<Platform>/`). To accept an intended
 /// change, delete that file's changed images and run its test again.
 private func verify(_ file: String) async throws {
+	Shotty.screenSize = CGSize(width: 1280, height: 800)
 	try await Shotty.verifyPreviews(
 		inModule: "ProjectManager",
 		files: [file],

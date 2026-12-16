@@ -74,25 +74,21 @@ private func demoViewModel(
 
 #Preview("Empty") {
     AgentsView(viewModel: demoViewModel(empty: true))
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Typical") {
     AgentsView(viewModel: demoViewModel(selected: 5))
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Long strings") {
     AgentsView(viewModel: demoViewModel(selected: 9, longStrings: true))
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Dark") {
     AgentsView(viewModel: demoViewModel(selected: 5))
-        .frame(width: 1280, height: 800)
         .preferredColorScheme(.dark)
         .shottyLayout(.screen)
 }

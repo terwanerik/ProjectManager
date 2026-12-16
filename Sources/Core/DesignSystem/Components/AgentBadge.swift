@@ -13,7 +13,9 @@ public struct AgentBadge: View {
         HStack(spacing: Padding.xxs) {
             Glyph(role.glyph)
             Text(role.name)
+                .lineLimit(1)
         }
+        .fixedSize()
         .font(.pmCallout.weight(.semibold))
         .foregroundStyle(role.color)
         .pmPulse(running)

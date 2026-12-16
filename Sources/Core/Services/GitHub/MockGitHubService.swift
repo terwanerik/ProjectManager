@@ -10,6 +10,8 @@ public actor MockGitHubService: GitHubService {
     /// When true, `issues(in:etag:)` answers "not modified".
     public var notModified = false
     public var error: GitHubError?
+    /// Fails only `comments(on:in:)`.
+    public var commentsError: GitHubError?
     public private(set) var calls: [String] = []
 
     public init(
@@ -52,6 +54,9 @@ public actor MockGitHubService: GitHubService {
     }
     public func setNotModified(_ value: Bool) { notModified = value }
     public func setError(_ error: GitHubError?) { self.error = error }
+    public func setCommentsError(_ error: GitHubError?) {
+        commentsError = error
+    }
 
     public func currentUser() async throws(GitHubError) -> String {
         try record("currentUser")
@@ -80,6 +85,7 @@ public actor MockGitHubService: GitHubService {
         in repository: Repository
     ) async throws(GitHubError) -> [Comment] {
         try record("comments \(repository.id)#\(issue)")
+        if let commentsError { throw commentsError }
         return commentLists[repository.id]?[issue] ?? []
     }
 

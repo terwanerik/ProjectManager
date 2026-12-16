@@ -87,20 +87,26 @@ public final class GitHubSync {
         let id = repository.id
         let page = try await github.issues(in: repository, etag: etags[id])
         guard let issues = page.issues else { return }
-        etags[id] = page.etag
         let previous = Dictionary(
             (workspace.issues[id] ?? []).map { ($0.number, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        workspace.issues[id] = issues
+        // Commit issues and the etag only after every comment fetch worked,
+        // so a failed poll is retried in full.
+        var fetched: [Int: [Comment]] = [:]
         for issue in issues
         where previous[issue.number]?.updatedAt != issue.updatedAt {
-            let comments = try await github.comments(
+            fetched[issue.number] = try await github.comments(
                 on: issue.number,
                 in: repository
             )
-            workspace.comments[id, default: [:]][issue.number] = comments
         }
+        workspace.issues[id] = issues
+        for (number, comments) in fetched {
+            workspace.comments[id, default: [:]][number] = comments
+        }
+        etags[id] = page.etag
+        workspace.syncedRepositories.insert(id)
     }
 
     private func refreshCollaborators(

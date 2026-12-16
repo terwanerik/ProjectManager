@@ -157,31 +157,26 @@ private struct NewIssueSheet<Model: BoardViewModel>: View {
             workspace: Workspace(repositories: [DemoData.tabBook])
         )
     )
-    .frame(width: 1280, height: 800)
     .shottyLayout(.screen)
 }
 
 #Preview("Typical") {
     BoardView(viewModel: BoardPreviewSupport.viewModel())
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Inspector open") {
     BoardView(viewModel: BoardPreviewSupport.selectedViewModel())
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Long strings") {
     BoardView(viewModel: BoardPreviewSupport.longStringsViewModel())
-        .frame(width: 1280, height: 800)
         .shottyLayout(.screen)
 }
 
 #Preview("Typical, dark") {
     BoardView(viewModel: BoardPreviewSupport.selectedViewModel())
-        .frame(width: 1280, height: 800)
         .preferredColorScheme(.dark)
         .shottyLayout(.screen)
 }
