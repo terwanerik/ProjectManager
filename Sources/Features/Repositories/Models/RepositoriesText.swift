@@ -30,6 +30,21 @@ public struct RepositoriesText {
         localized: "Repositories.Table.Open",
         defaultValue: "Open"
     )
+    public var removeMenuItem = String(
+        localized: "Repositories.Remove.MenuItem",
+        defaultValue: "Remove…"
+    )
+    public var removeConfirm = String(
+        localized: "Repositories.Remove.Confirm",
+        defaultValue: "Remove"
+    )
+    public var removeMessage = String(
+        localized: "Repositories.Remove.Message",
+        defaultValue: """
+            The local folder, the agents' worktrees and everything on \
+            GitHub stay as they are.
+            """
+    )
     public var addSection = String(
         localized: "Repositories.Add.Title",
         defaultValue: "Add a repository"
@@ -58,6 +73,13 @@ public struct RepositoriesText {
         localized: "Repositories.Error.Dismiss",
         defaultValue: "OK"
     )
+
+    public func removeTitle(for repository: Repository) -> String {
+        String(
+            localized: "Repositories.Remove.Title",
+            defaultValue: "Stop tracking \(repository.name)?"
+        )
+    }
 
     public init() {}
 }

@@ -50,7 +50,7 @@ struct DefaultCoordinatorServiceTests {
         #expect(new.hasPrefix(
             "rex new pm-tabbook --json --cwd /tmp/clone -- /usr/bin/claude"
         ))
-        #expect(new.contains("--model claude-sonnet-5-5"))
+        #expect(new.contains("--model claude-opus-5-5"))
         #expect(new.contains("--session-id "))
         #expect(new.contains("--append-system-prompt "))
         #expect(new.contains("/tmp/pm-test/settings.proposed.json"))

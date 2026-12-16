@@ -120,6 +120,8 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var localFolderText: String { get }
     func save() async
     func deleteMemory()
+    /// Creates the memory folder when missing, so Finder can open it.
+    func revealMemory() -> URL
     func chooseFolder()
     func setLocalFolder(_ url: URL) async
     func folderPickerFailed(_ error: any Error)
@@ -302,6 +304,22 @@ public final class DefaultRepositorySettingsViewModel:
         await save()
     }
 
+    public func revealMemory() -> URL {
+        let url = memoryURL
+        do {
+            try FileManager.default.createDirectory(
+                at: url,
+                withIntermediateDirectories: true
+            )
+        } catch {
+            logger.error(
+                "Memory folder failed: \(error.localizedDescription)"
+            )
+            errorMessage = error.localizedDescription
+        }
+        return url
+    }
+
     public func deleteMemory() {
         let url = memoryURL
         guard FileManager.default.fileExists(atPath: url.path) else { return }
@@ -358,6 +376,7 @@ public final class MockRepositorySettingsViewModel:
 
     public func save() async {}
     public func deleteMemory() {}
+    public func revealMemory() -> URL { memoryURL }
     public func chooseFolder() { isFolderPickerPresented = true }
     public func setLocalFolder(_ url: URL) async {}
     public func folderPickerFailed(_ error: any Error) {}

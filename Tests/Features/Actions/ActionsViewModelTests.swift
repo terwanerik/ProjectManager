@@ -10,7 +10,11 @@ struct ActionsViewModelTests {
         workspace: Workspace = Workspace(),
         actions: MockActionsService = MockActionsService(),
         runner: MockRunnerService = MockRunnerService(),
-        store: MockSettingsStore = MockSettingsStore()
+        store: MockSettingsStore = MockSettingsStore(),
+        local: MockLocalRepositoryService = MockLocalRepositoryService(),
+        installer: MockWorkflowInstaller = MockWorkflowInstaller(),
+        github: MockGitHubService = MockGitHubService(),
+        statePollLimit: Int = 30
     ) -> DefaultActionsViewModel {
         DefaultActionsViewModel(
             workspace: workspace,
@@ -18,7 +22,12 @@ struct ActionsViewModelTests {
             actions: actions,
             runner: runner,
             settingsStore: store,
-            now: { DemoData.now }
+            localRepositories: local,
+            installer: installer,
+            github: github,
+            now: { DemoData.now },
+            statePollInterval: .milliseconds(1),
+            statePollLimit: statePollLimit
         )
     }
 
@@ -108,5 +117,195 @@ struct ActionsViewModelTests {
         #expect(model.errorMessage == nil)
         #expect(model.runnerState == .idle)
         #expect(await runner.calls.contains("install \(repository.id)"))
+    }
+
+    private func workspaceWithFolder() -> Workspace {
+        let workspace = Workspace()
+        var settings = workspace.settings
+        settings.repositories.append(
+            RepositorySettings(
+                repositoryID: repository.id,
+                localPath: "/tmp/repo"
+            )
+        )
+        workspace.settings = settings
+        return workspace
+    }
+
+    @Test func commandsWriteSettingsAndTrimEmptyToNil() async {
+        let workspace = Workspace()
+        let store = MockSettingsStore()
+        let model = makeModel(workspace: workspace, store: store)
+
+        model.buildCommand = "  make  "
+        await model.pendingSave?.value
+        model.testCommand = "make test"
+        await model.pendingSave?.value
+        model.publishCommand = "   "
+        await model.pendingSave?.value
+
+        let saved = await store.settings.settings(for: repository.id)
+        #expect(saved.buildCommand == "make")
+        #expect(saved.testCommand == "make test")
+        #expect(saved.publishCommand == nil)
+        #expect(model.buildCommand == "make")
+        #expect(model.publishCommand.isEmpty)
+    }
+
+    @Test func detectFillsBuildAndTest() async {
+        let local = MockLocalRepositoryService()
+        await local.setDetected(VerifyCommands(build: "b", test: "t"))
+        let model = makeModel(workspace: workspaceWithFolder(), local: local)
+
+        await model.detectCommands()
+        await model.pendingSave?.value
+
+        #expect(model.buildCommand == "b")
+        #expect(model.testCommand == "t")
+        #expect(model.errorMessage == nil)
+        #expect(!model.isWorking)
+    }
+
+    @Test func detectWithoutFolderSetsError() async {
+        let model = makeModel()
+        await model.detectCommands()
+        #expect(model.errorMessage == ActionsStrings.noLocalFolder)
+        #expect(!model.canInstallWorkflows)
+    }
+
+    @Test func installSendsWorkflowsAndStoresURL() async {
+        let installer = MockWorkflowInstaller()
+        let model = makeModel(
+            workspace: workspaceWithFolder(),
+            installer: installer
+        )
+        model.buildCommand = "b"
+        model.testCommand = "t"
+        await model.pendingSave?.value
+
+        await model.installWorkflows()
+
+        let installed = await installer.installed
+        #expect(installed.count == 1)
+        let paths = Set(installed.first?.keys.map { $0 } ?? [])
+        #expect(paths.contains(WorkflowTemplates.buildPath))
+        #expect(paths.contains(WorkflowTemplates.testPath))
+        #expect(model.workflowsPullRequestURL == (await installer.url))
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func installDetectsFirstWhenCommandsAreEmpty() async {
+        let local = MockLocalRepositoryService()
+        let installer = MockWorkflowInstaller()
+        let model = makeModel(
+            workspace: workspaceWithFolder(),
+            local: local,
+            installer: installer
+        )
+
+        await model.installWorkflows()
+
+        #expect(model.buildCommand == "swift build")
+        #expect(await local.calls.count == 1)
+        #expect(await installer.installed.count == 1)
+    }
+
+    @Test func installStopsWhenDetectionFails() async {
+        let local = MockLocalRepositoryService()
+        await local.setDetectError(.noBuildSystem)
+        let installer = MockWorkflowInstaller()
+        let model = makeModel(
+            workspace: workspaceWithFolder(),
+            local: local,
+            installer: installer
+        )
+
+        await model.installWorkflows()
+
+        #expect(model.errorMessage != nil)
+        #expect(await installer.installed.isEmpty)
+        #expect(model.workflowsPullRequestURL == nil)
+    }
+
+    @Test func installerErrorSetsMessage() async {
+        let installer = MockWorkflowInstaller()
+        await installer.setError(.notSignedIn)
+        let model = makeModel(
+            workspace: workspaceWithFolder(),
+            installer: installer
+        )
+        model.buildCommand = "b"
+        await model.pendingSave?.value
+
+        await model.installWorkflows()
+
+        #expect(model.errorMessage == GitHubError.notSignedIn.errorDescription)
+        #expect(model.workflowsPullRequestURL == nil)
+        #expect(!model.isWorking)
+    }
+
+    @Test func installTitleSwitchesToUpdateForManagedWorkflows() {
+        let workspace = Workspace()
+        let model = makeModel(workspace: workspace)
+        #expect(model.installWorkflowsTitle == ActionsStrings.addWorkflowsTitle)
+        workspace.workflows[repository.id] = DemoData.workflows()[
+            repository.id
+        ]
+        #expect(
+            model.installWorkflowsTitle == ActionsStrings.updateWorkflowsTitle
+        )
+    }
+
+    @Test func publishRunsShowThePublishRoleText() {
+        let workspace = Workspace(workflowRuns: DemoData.workflowRuns())
+        let model = makeModel(workspace: workspace)
+        let publish = model.runs.first { $0.id == 1270 }
+        let test = model.runs.first { $0.id == 1285 }
+        #expect(publish?.roleText == "Publish")
+        #expect(test?.roleText == nil)
+    }
+
+    @Test func startPollsUntilTheRunnerIsIdle() async {
+        let workspace = Workspace()
+        let runner = MockRunnerService()
+        await runner.setScript(
+            [.offline, .offline, .idle],
+            for: repository.id
+        )
+        let model = makeModel(workspace: workspace, runner: runner)
+        #expect(model.runnerProgressText == nil)
+        await model.startRunner()
+        #expect(workspace.runnerStates[repository.id] == .idle)
+        #expect(model.runnerProgressText == nil)
+        #expect(!model.isWorking)
+        let reads = await runner.calls.filter { $0.hasPrefix("state") }
+        #expect(reads.count == 3)
+    }
+
+    @Test func progressTextShowsWhileWorking() async {
+        let runner = MockRunnerService()
+        await runner.setScript(
+            Array(repeating: .offline, count: 5),
+            for: repository.id
+        )
+        let model = makeModel(runner: runner, statePollLimit: 5)
+        let task = Task { await model.restartRunner() }
+        await Task.yield()
+        #expect(model.runnerProgressText == ActionsStrings.restartingRunner)
+        await task.value
+        #expect(model.runnerProgressText == nil)
+    }
+
+    @Test func pollingStopsAtTheLimit() async {
+        let runner = MockRunnerService()
+        await runner.setScript(
+            Array(repeating: .offline, count: 20),
+            for: repository.id
+        )
+        let model = makeModel(runner: runner, statePollLimit: 3)
+        await model.installRunner()
+        #expect(model.runnerState == .offline)
+        let reads = await runner.calls.filter { $0.hasPrefix("state") }
+        #expect(reads.count == 4)
     }
 }

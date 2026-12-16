@@ -97,4 +97,19 @@ struct RepositorySettingsViewModelTests {
         model.deleteMemory()
         #expect(!FileManager.default.fileExists(atPath: model.memoryURL.path))
     }
+
+    @Test func revealMemoryCreatesTheFolder() {
+        let model = makeModel()
+        let url = model.revealMemory()
+        var isDirectory: ObjCBool = false
+        #expect(
+            FileManager.default.fileExists(
+                atPath: url.path,
+                isDirectory: &isDirectory
+            )
+        )
+        #expect(isDirectory.boolValue)
+        #expect(url == model.memoryURL)
+        #expect(model.errorMessage == nil)
+    }
 }

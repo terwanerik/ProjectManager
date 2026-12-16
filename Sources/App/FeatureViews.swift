@@ -55,7 +55,10 @@ public enum FeatureViews {
                 repository: repository,
                 actions: environment.actions,
                 runner: environment.runner,
-                settingsStore: environment.settingsStore
+                settingsStore: environment.settingsStore,
+                localRepositories: environment.localRepositories,
+                installer: environment.workflowInstaller,
+                github: environment.github
             )
         )
     }
@@ -111,7 +114,8 @@ private struct RepositoriesScreen: View {
                 workspace: environment.workspace,
                 settingsStore: environment.settingsStore,
                 github: environment.github,
-                localRepositories: environment.localRepositories
+                localRepositories: environment.localRepositories,
+                runner: environment.runner
             )
         ) { repository in
             openWindow(value: WindowTarget.repository(id: repository.id))

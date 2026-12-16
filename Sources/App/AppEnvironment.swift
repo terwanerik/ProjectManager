@@ -19,6 +19,7 @@ public final class AppEnvironment {
     public let notifications: any NotificationService
     public let loginItem: any LoginItemService
     public let localRepositories: any LocalRepositoryService
+    public let workflowInstaller: any WorkflowInstaller
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
@@ -50,6 +51,7 @@ public final class AppEnvironment {
         notifications: any NotificationService,
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
+        workflowInstaller: any WorkflowInstaller,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
@@ -72,6 +74,7 @@ public final class AppEnvironment {
         self.notifications = notifications
         self.loginItem = loginItem
         self.localRepositories = localRepositories
+        self.workflowInstaller = workflowInstaller
         self.paths = paths
         self.sync = sync
         self.driver = driver
@@ -112,6 +115,7 @@ public final class AppEnvironment {
             notifications: MockNotificationService(),
             loginItem: MockLoginItemService(),
             localRepositories: MockLocalRepositoryService(),
+            workflowInstaller: MockWorkflowInstaller(),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -128,12 +132,13 @@ public final class AppEnvironment {
         )
         let settingsStore = DefaultSettingsStore(paths: paths)
         let logStore = DefaultLogStore()
+        let github = DefaultGitHubService(
+            tokens: tokens,
+            http: DefaultHTTPClient()
+        )
         return make(
             workspace: Workspace(),
-            github: DefaultGitHubService(
-                tokens: tokens,
-                http: DefaultHTTPClient()
-            ),
+            github: github,
             tokens: tokens,
             settingsStore: settingsStore,
             runner: DefaultRunnerService(
@@ -171,6 +176,7 @@ public final class AppEnvironment {
                 runner: processRunner,
                 locator: locator
             ),
+            workflowInstaller: DefaultWorkflowInstaller(github: github),
             paths: paths,
             locator: locator,
             isLive: true
@@ -266,6 +272,7 @@ public final class AppEnvironment {
         notifications: any NotificationService,
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
+        workflowInstaller: any WorkflowInstaller,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -303,6 +310,7 @@ public final class AppEnvironment {
             notifications: notifications,
             loginItem: loginItem,
             localRepositories: localRepositories,
+            workflowInstaller: workflowInstaller,
             paths: paths,
             sync: sync,
             driver: driver,

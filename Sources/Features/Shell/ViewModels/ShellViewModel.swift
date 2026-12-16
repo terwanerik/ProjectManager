@@ -19,6 +19,8 @@ public protocol ShellViewModel: AnyObject, Observable {
     var needsAttention: Bool { get }
     var isPaused: Bool { get }
     var runnerFooter: RunnerFooter { get }
+    /// "Restarting runner…" while a restart is under way, otherwise nil.
+    var runnerProgressText: String? { get }
     /// Offline or rate-limit line under the title; nil when online.
     var connectionText: String? { get }
     var commands: ShellCommands { get }
@@ -56,7 +58,10 @@ public final class DefaultShellViewModel: ShellViewModel {
     private let workspace: Workspace
     private let repository: Repository
     private let runner: any RunnerService
+    private let statePollInterval: Duration
+    private let statePollLimit: Int
 
+    public private(set) var runnerProgressText: String?
     public var selection: RepositorySection? = .board
     public var isSearchPresented = false
     public var isSignInHelpShown = false
@@ -66,8 +71,12 @@ public final class DefaultShellViewModel: ShellViewModel {
         workspace: Workspace,
         repository: Repository,
         runner: any RunnerService,
-        board: DefaultBoardViewModel
+        board: DefaultBoardViewModel,
+        statePollInterval: Duration = .seconds(1),
+        statePollLimit: Int = 30
     ) {
+        self.statePollInterval = statePollInterval
+        self.statePollLimit = statePollLimit
         self.board = board
         self.workspace = workspace
         self.repository = repository
@@ -262,6 +271,11 @@ public final class DefaultShellViewModel: ShellViewModel {
     }
 
     public func restartRunner() async {
+        runnerProgressText = String(
+            localized: "Shell.Runner.Restarting",
+            defaultValue: "Restarting runner…"
+        )
+        defer { runnerProgressText = nil }
         do {
             try await runner.restart(for: repository)
         } catch {
@@ -269,9 +283,16 @@ public final class DefaultShellViewModel: ShellViewModel {
                 "Runner restart failed: \(error.localizedDescription)"
             )
             errorMessage = error.localizedDescription
+            workspace.runnerStates[repository.id] =
+                await runner.state(for: repository)
+            return
         }
-        workspace.runnerStates[repository.id] =
-            await runner.state(for: repository)
+        await workspace.pollRunnerState(
+            for: repository,
+            using: runner,
+            interval: statePollInterval,
+            limit: statePollLimit
+        )
     }
 }
 
@@ -293,6 +314,7 @@ public final class MockShellViewModel: ShellViewModel {
         isOnline: true,
         canRestart: false
     )
+    public var runnerProgressText: String?
     public var connectionText: String?
     public var badges: [RepositorySection: Int] = [:]
     public private(set) var restartCount = 0

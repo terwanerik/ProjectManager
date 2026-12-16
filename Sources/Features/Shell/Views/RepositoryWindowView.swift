@@ -123,7 +123,12 @@ private struct RunnerFooterView<Model: ShellViewModel>: View {
                     }
                 }
                 Spacer()
-                if footer.canRestart {
+                if let progress = viewModel.runnerProgressText {
+                    ProgressView().controlSize(.small)
+                    Text(progress)
+                        .font(.pmCaption)
+                        .foregroundStyle(Palette.ink2)
+                } else if footer.canRestart {
                     Button(viewModel.restartTitle) {
                         Task { await viewModel.restartRunner() }
                     }

@@ -76,6 +76,68 @@ public enum ActionsStrings {
         defaultValue: "Managed"
     )
 
+    public static let verificationHeader = String(
+        localized: "Actions.Verification.Header",
+        defaultValue: "Verification"
+    )
+    public static let buildCommandTitle = String(
+        localized: "Actions.Verification.BuildCommand",
+        defaultValue: "Build command"
+    )
+    public static let testCommandTitle = String(
+        localized: "Actions.Verification.TestCommand",
+        defaultValue: "Test command"
+    )
+    public static let publishCommandTitle = String(
+        localized: "Actions.Verification.PublishCommand",
+        defaultValue: "Publish command"
+    )
+    public static let publishCommandHint = String(
+        localized: "Actions.Verification.PublishHint",
+        defaultValue: "Runs after each merge to the default branch when auto-publish is on."
+    )
+    public static let commandPlaceholder = String(
+        localized: "Actions.Verification.Placeholder",
+        defaultValue: "Not set"
+    )
+    public static let detectTitle = String(
+        localized: "Actions.Verification.Detect",
+        defaultValue: "Detect"
+    )
+    public static let addWorkflowsTitle = String(
+        localized: "Actions.Verification.AddWorkflows",
+        defaultValue: "Add workflows"
+    )
+    public static let updateWorkflowsTitle = String(
+        localized: "Actions.Verification.UpdateWorkflows",
+        defaultValue: "Update workflows"
+    )
+    public static let openPullRequestTitle = String(
+        localized: "Actions.Verification.OpenPullRequest",
+        defaultValue: "Open pull request"
+    )
+    public static let workflowsHint = String(
+        localized: "Actions.Verification.WorkflowsHint",
+        defaultValue: "Opens a pull request with the workflows. Merging it is your approval."
+    )
+    public static let noLocalFolder = String(
+        localized: "Actions.Verification.NoLocalFolder",
+        defaultValue: "Choose the repository's local folder in its settings first."
+    )
+
+    public static let installingRunner = String(
+        localized: "Actions.Runner.Installing",
+        defaultValue: "Installing runner…"
+    )
+    public static let startingRunner = String(
+        localized: "Actions.Runner.Starting",
+        defaultValue: "Starting runner…"
+    )
+    public static let restartingRunner = String(
+        localized: "Actions.Runner.Restarting",
+        defaultValue: "Restarting runner…"
+    )
+
     public static func subtitle(workflows: Int) -> String {
         String(
             localized: "Actions.Subtitle",

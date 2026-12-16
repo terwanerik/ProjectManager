@@ -2,6 +2,8 @@ public actor MockRunnerService: RunnerService {
     public var states: [String: RunnerState]
     public var error: RunnerError?
     public private(set) var calls: [String] = []
+    /// Answers `state(for:)` in order before falling back to `states`.
+    private var script: [String: [RunnerState]] = [:]
 
     public init(states: [String: RunnerState] = [:]) {
         self.states = states
@@ -10,10 +12,18 @@ public actor MockRunnerService: RunnerService {
     public func setState(_ state: RunnerState, for repositoryID: String) {
         states[repositoryID] = state
     }
+    public func setScript(_ states: [RunnerState], for repositoryID: String) {
+        script[repositoryID] = states
+    }
     public func setError(_ error: RunnerError?) { self.error = error }
 
     public func state(for repository: Repository) async -> RunnerState {
         calls.append("state \(repository.id)")
+        if var queue = script[repository.id], !queue.isEmpty {
+            let next = queue.removeFirst()
+            script[repository.id] = queue
+            return next
+        }
         return states[repository.id] ?? .notInstalled
     }
 

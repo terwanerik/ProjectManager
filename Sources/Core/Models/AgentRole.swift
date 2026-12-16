@@ -34,9 +34,9 @@ nonisolated public enum AgentRole: String, Sendable, Hashable, Codable,
 
     public var defaultModel: ModelChoice {
         switch self {
-        case .coordinator, .triage, .test: .sonnet
-        case .comment, .build: .haiku
-        case .code: .opus
+        case .coordinator, .triage, .comment: .opus
+        case .code: .sonnet
+        case .build, .test: .haiku
         }
     }
 }

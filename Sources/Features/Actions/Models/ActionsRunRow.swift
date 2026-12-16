@@ -9,6 +9,8 @@ nonisolated public struct ActionsRunRow: Identifiable, Hashable {
     public let status: ActionsRunStatus
     public let statusText: String
     public let started: String
+    /// Shown instead of a role badge, for runs that have no role (Publish).
+    public let roleText: String?
 
     public init(
         id: Int,
@@ -17,7 +19,8 @@ nonisolated public struct ActionsRunRow: Identifiable, Hashable {
         reference: String,
         status: ActionsRunStatus,
         statusText: String,
-        started: String
+        started: String,
+        roleText: String? = nil
     ) {
         self.id = id
         self.workflow = workflow
@@ -26,6 +29,7 @@ nonisolated public struct ActionsRunRow: Identifiable, Hashable {
         self.status = status
         self.statusText = statusText
         self.started = started
+        self.roleText = roleText
     }
 
     /// `now` is a parameter so previews and snapshots stay stable.
@@ -47,7 +51,15 @@ nonisolated public struct ActionsRunRow: Identifiable, Hashable {
             started: RelativeDateTimeFormatter().localizedString(
                 for: run.createdAt,
                 relativeTo: now
+            ),
+            roleText: run.role == nil && ActionsMapping.isPublish(
+                ActionsMapping.fileName(of: run.workflowPath)
             )
+                ? String(
+                    localized: "Actions.Run.PublishRole",
+                    defaultValue: "Publish"
+                )
+                : nil
         )
     }
 

@@ -60,7 +60,7 @@ public struct RepositorySettingsView<
                 LabeledContent(viewModel.text.memoryNotes) {
                     HStack(spacing: Padding.xs) {
                         Button(viewModel.text.reveal) {
-                            openURL(viewModel.memoryURL)
+                            openURL(viewModel.revealMemory())
                         }
                         Button(viewModel.text.delete, role: .destructive) {
                             viewModel.isConfirmingMemoryDelete = true

@@ -19,18 +19,18 @@ struct RepositorySettingsTests {
 
     @Test func defaultModelsFollowTheTable() {
         let settings = RepositorySettings.defaults(for: "a/b")
-        #expect(settings.model(for: .coordinator) == .sonnet)
-        #expect(settings.model(for: .triage) == .sonnet)
-        #expect(settings.model(for: .test) == .sonnet)
-        #expect(settings.model(for: .comment) == .haiku)
+        #expect(settings.model(for: .coordinator) == .opus)
+        #expect(settings.model(for: .triage) == .opus)
+        #expect(settings.model(for: .comment) == .opus)
+        #expect(settings.model(for: .test) == .haiku)
         #expect(settings.model(for: .build) == .haiku)
-        #expect(settings.model(for: .code) == .opus)
+        #expect(settings.model(for: .code) == .sonnet)
     }
 
     @Test func missingModelFallsBackToRoleDefault() {
         var settings = RepositorySettings.defaults(for: "a/b")
         settings.models = [:]
-        #expect(settings.model(for: .code) == .opus)
+        #expect(settings.model(for: .code) == .sonnet)
     }
 
     @Test func appSettingsFallBackToDefaults() {
@@ -50,5 +50,14 @@ struct RepositorySettingsTests {
             from: data
         )
         #expect(decoded == original)
+    }
+
+    @Test func roleDefaultModels() {
+        #expect(AgentRole.coordinator.defaultModel == .opus)
+        #expect(AgentRole.triage.defaultModel == .opus)
+        #expect(AgentRole.comment.defaultModel == .opus)
+        #expect(AgentRole.code.defaultModel == .sonnet)
+        #expect(AgentRole.build.defaultModel == .haiku)
+        #expect(AgentRole.test.defaultModel == .haiku)
     }
 }

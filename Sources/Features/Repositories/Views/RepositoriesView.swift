@@ -29,7 +29,8 @@ public struct RepositoriesView<Model: RepositoriesViewModel>: View {
                 TrackedTable(
                     rows: viewModel.rows,
                     text: viewModel.text,
-                    onOpen: onOpen
+                    onOpen: onOpen,
+                    onRemove: { viewModel.requestRemoval(of: $0) }
                 )
                 addSection
             }
@@ -50,6 +51,17 @@ public struct RepositoriesView<Model: RepositoriesViewModel>: View {
             Button(viewModel.text.dismiss) {}
         } message: {
             Text(viewModel.errorMessage ?? "")
+        }
+        .confirmationDialog(
+            viewModel.removalTitle,
+            isPresented: $viewModel.isConfirmingRemoval,
+            titleVisibility: .visible
+        ) {
+            Button(viewModel.text.removeConfirm, role: .destructive) {
+                Task { await viewModel.confirmRemoval() }
+            }
+        } message: {
+            Text(viewModel.text.removeMessage)
         }
         .fileImporter(
             isPresented: $viewModel.isFolderPickerPresented,
@@ -81,6 +93,7 @@ private struct TrackedTable: View {
     let rows: [RepositoryRowContent]
     let text: RepositoriesText
     let onOpen: (Repository) -> Void
+    let onRemove: (Repository) -> Void
 
     var body: some View {
         Table(rows) {
@@ -116,8 +129,31 @@ private struct TrackedTable: View {
             }
             TableColumn("") { row in
                 Button(text.open) { onOpen(row.repository) }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
             }
         }
+        .contextMenu(
+            forSelectionType: RepositoryRowContent.ID.self,
+            menu: { ids in
+                if let repository = repository(in: ids) {
+                    Button(text.open) { onOpen(repository) }
+                    Button(text.removeMenuItem) { onRemove(repository) }
+                }
+            },
+            primaryAction: { ids in
+                if let repository = repository(in: ids) {
+                    onOpen(repository)
+                }
+            }
+        )
+    }
+
+    private func repository(
+        in ids: Set<RepositoryRowContent.ID>
+    ) -> Repository? {
+        guard let id = ids.first else { return nil }
+        return rows.first { $0.id == id }?.repository
     }
 }
 
@@ -154,7 +190,8 @@ private func previewViewModel(
         workspace: workspace,
         settingsStore: MockSettingsStore(),
         github: MockGitHubService(),
-        localRepositories: MockLocalRepositoryService()
+        localRepositories: MockLocalRepositoryService(),
+        runner: MockRunnerService()
     )
 }
 

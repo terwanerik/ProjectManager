@@ -203,7 +203,7 @@ private func previewMessages(long: Bool = false) -> [CoordinatorMessage] {
 private func previewDiff() -> [DiffLine] {
     var changed = RepositorySettings.defaults(for: DemoData.tabBook.id)
     changed.attemptLimit = 5
-    changed.models[.test] = .haiku
+    changed.models[.test] = .sonnet
     return SettingsDiff.lines(
         from: AppSettings(
             repositories: [.defaults(for: DemoData.tabBook.id)]

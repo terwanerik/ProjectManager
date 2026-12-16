@@ -14,6 +14,7 @@ public struct ActionsView<ViewModel: ActionsViewModel>: View {
             Form {
                 RunnerSection(viewModel: viewModel)
                 OptionsSection(viewModel: viewModel)
+                VerificationSection(viewModel: viewModel)
                 WorkflowsSection(viewModel: viewModel)
             }
             .formStyle(.grouped)
@@ -49,7 +50,13 @@ private struct RunsTable<ViewModel: ActionsViewModel>: View {
                     Text(row.workflow).font(.pmHeadline)
                 }
                 TableColumn(viewModel.roleColumn) { row in
-                    if let role = row.role { AgentBadge(role: role) }
+                    if let role = row.role {
+                        AgentBadge(role: role)
+                    } else if let text = row.roleText {
+                        Text(text)
+                            .font(.pmCallout.weight(.semibold))
+                            .foregroundStyle(Palette.ink2)
+                    }
                 }
                 TableColumn(viewModel.referenceColumn) { row in
                     Text(row.reference)
@@ -90,8 +97,15 @@ private struct RunnerSection<ViewModel: ActionsViewModel>: View {
     var body: some View {
         Section(viewModel.runnerHeader) {
             LabeledContent(viewModel.runnerLabel) {
-                Text(viewModel.runnerStatusText)
-                    .foregroundStyle(viewModel.runnerState.color)
+                HStack(spacing: Padding.xs) {
+                    if let progress = viewModel.runnerProgressText {
+                        ProgressView().controlSize(.small)
+                        Text(progress).foregroundStyle(Palette.ink2)
+                    } else {
+                        Text(viewModel.runnerStatusText)
+                            .foregroundStyle(viewModel.runnerState.color)
+                    }
+                }
             }
             HStack(spacing: Padding.xs) {
                 if viewModel.showsInstall {
@@ -128,6 +142,60 @@ private struct OptionsSection<ViewModel: ActionsViewModel>: View {
                 viewModel.requireApprovalTitle,
                 isOn: $viewModel.requireWorkflowApproval
             )
+        }
+    }
+}
+
+private struct VerificationSection<ViewModel: ActionsViewModel>: View {
+    @Bindable var viewModel: ViewModel
+
+    var body: some View {
+        Section(viewModel.verificationHeader) {
+            LabeledContent(viewModel.buildCommandTitle) {
+                TextField(
+                    viewModel.buildCommandTitle,
+                    text: $viewModel.buildCommand,
+                    prompt: Text(viewModel.commandPlaceholder)
+                )
+                .font(.pmRef)
+                .labelsHidden()
+            }
+            LabeledContent(viewModel.testCommandTitle) {
+                TextField(
+                    viewModel.testCommandTitle,
+                    text: $viewModel.testCommand,
+                    prompt: Text(viewModel.commandPlaceholder)
+                )
+                .font(.pmRef)
+                .labelsHidden()
+            }
+            LabeledContent(viewModel.publishCommandTitle) {
+                TextField(
+                    viewModel.publishCommandTitle,
+                    text: $viewModel.publishCommand,
+                    prompt: Text(viewModel.commandPlaceholder)
+                )
+                .font(.pmRef)
+                .labelsHidden()
+            }
+            Text(viewModel.publishCommandHint)
+                .font(.pmCaption)
+                .foregroundStyle(Palette.ink2)
+            HStack(spacing: Padding.xs) {
+                Button(viewModel.detectTitle) {
+                    Task { await viewModel.detectCommands() }
+                }
+                Button(viewModel.installWorkflowsTitle) {
+                    Task { await viewModel.installWorkflows() }
+                }
+                if let url = viewModel.workflowsPullRequestURL {
+                    Link(viewModel.openPullRequestTitle, destination: url)
+                }
+            }
+            .disabled(!viewModel.canInstallWorkflows)
+            Text(viewModel.workflowsHint)
+                .font(.pmCaption)
+                .foregroundStyle(Palette.ink2)
         }
     }
 }
@@ -201,6 +269,10 @@ private func sample(
         now: DemoData.now
     )
     model.runnerState = runnerState
+    model.buildCommand = "xcodebuild -project 'TabBook.xcodeproj' "
+        + "-scheme 'TabBook' -destination 'platform=macOS' -quiet build"
+    model.testCommand = "xcodebuild -project 'TabBook.xcodeproj' "
+        + "-scheme 'TabBook' -destination 'platform=macOS' -quiet test"
     return model
 }
 
@@ -224,6 +296,10 @@ private func longStrings() -> MockActionsViewModel {
                 + "be started again, check the diagnostic logs"
         )
     )
+    model.buildCommand = "xcodebuild -project 'TabBook.xcodeproj' "
+        + "-scheme 'TabBook' -destination 'platform=macOS,arch=arm64' "
+        + "-derivedDataPath build/DerivedData -resultBundlePath "
+        + "build/Results.xcresult -quiet -skipPackagePluginValidation build"
     model.workflows = [
         WorkflowFile(
             path: ".github/workflows/a-very-long-workflow-file-name.yml",
@@ -255,5 +331,15 @@ private func longStrings() -> MockActionsViewModel {
 #Preview("Typical, dark") {
     ActionsView(viewModel: sample(runnerState: .busy(job: "Test · #58")))
         .preferredColorScheme(.dark)
+        .shottyLayout(.screen)
+}
+
+#Preview("Workflows PR opened, light") {
+    let model = sample()
+    model.workflowsPullRequestURL = URL(
+        string: "https://github.com/example/app/pull/12"
+    )
+    return ActionsView(viewModel: model)
+        .preferredColorScheme(.light)
         .shottyLayout(.screen)
 }
