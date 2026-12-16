@@ -1,0 +1,93 @@
+import Foundation
+import Testing
+@testable import ProjectManager
+
+@MainActor
+struct GitHubSyncTests {
+    private let repo = DemoData.projectManager
+
+    private func issue(_ number: Int) -> ProjectManager.Issue {
+        ProjectManager.Issue(
+            number: number,
+            nodeID: "I_\(number)",
+            repositoryID: repo.id,
+            title: "t",
+            body: "",
+            author: "me",
+            status: .todo,
+            labels: [],
+            assignees: [],
+            updatedAt: Date(timeIntervalSince1970: 1000)
+        )
+    }
+
+    @Test func refreshWritesWorkspaceAndGoesOnline() async {
+        let github = MockGitHubService(
+            issues: [repo.id: [issue(1), issue(2)]],
+            comments: [repo.id: [1: [
+                Comment(
+                    id: 1,
+                    issueNumber: 1,
+                    author: "me",
+                    body: "hi",
+                    createdAt: Date()
+                )
+            ]]],
+            collaborators: [repo.id: ["me", "you"]]
+        )
+        let workspace = Workspace(connection: .offline)
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refresh(repo)
+        #expect(workspace.connection == .online)
+        #expect(workspace.issues[repo.id]?.count == 2)
+        #expect(workspace.comments[repo.id]?[1]?.count == 1)
+        #expect(sync.collaborators(for: repo.id) == ["me", "you"])
+    }
+
+    @Test func notModifiedKeepsIssuesAndSkipsComments() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refresh(repo)
+        await github.setNotModified(true)
+        await sync.refresh(repo)
+        #expect(workspace.issues[repo.id]?.count == 1)
+        let calls = await github.calls.filter { $0.hasPrefix("comments") }
+        #expect(calls.count == 1)
+    }
+
+    @Test func collaboratorsFetchedOncePerInterval() async {
+        let github = MockGitHubService()
+        let sync = GitHubSync(workspace: Workspace(), github: github)
+        await sync.refresh(repo)
+        await sync.refresh(repo)
+        let calls = await github.calls.filter {
+            $0.hasPrefix("collaborators")
+        }
+        #expect(calls.count == 1)
+    }
+
+    @Test func offlineAndRateLimitUpdateConnection() async {
+        let github = MockGitHubService()
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await github.setError(.offline)
+        await sync.refresh(repo)
+        #expect(workspace.connection == .offline)
+        let until = Date(timeIntervalSince1970: 2_000_000_000)
+        await github.setError(.rateLimited(until: until))
+        await sync.refresh(repo)
+        #expect(workspace.connection == .rateLimited(until: until))
+    }
+
+    @Test func refreshLeavesRunsUntouched() async {
+        let runs = DemoData.runs()
+        let workspace = Workspace(runs: runs)
+        let sync = GitHubSync(
+            workspace: workspace,
+            github: MockGitHubService()
+        )
+        await sync.refresh(repo)
+        #expect(workspace.runs == runs)
+    }
+}
