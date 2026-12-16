@@ -1,6 +1,7 @@
 import Foundation
+import OSLog
 
-/// The composition root. Phase 3 replaces `live()` with real services.
+/// The composition root: real services in `live()`, mocks in `demo()`.
 @MainActor
 public final class AppEnvironment {
     public let workspace: Workspace
@@ -17,6 +18,20 @@ public final class AppEnvironment {
     public let coordinator: any CoordinatorService
     public let notifications: any NotificationService
     public let loginItem: any LoginItemService
+    public let paths: AppPaths
+    public let sync: GitHubSync
+    public let driver: PipelineDriver
+    public let loop: BackgroundLoop
+    /// Set when startup could not load settings; nothing shows it yet.
+    public private(set) var startupError: String?
+
+    private let locator: DefaultExecutableLocator?
+    private let isLive: Bool
+    private var hasStarted = false
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "AppEnvironment"
+    )
 
     public init(
         workspace: Workspace,
@@ -32,7 +47,13 @@ public final class AppEnvironment {
         actions: any ActionsService,
         coordinator: any CoordinatorService,
         notifications: any NotificationService,
-        loginItem: any LoginItemService
+        loginItem: any LoginItemService,
+        paths: AppPaths,
+        sync: GitHubSync,
+        driver: PipelineDriver,
+        loop: BackgroundLoop,
+        locator: DefaultExecutableLocator? = nil,
+        isLive: Bool = false
     ) {
         self.workspace = workspace
         self.github = github
@@ -48,20 +69,18 @@ public final class AppEnvironment {
         self.coordinator = coordinator
         self.notifications = notifications
         self.loginItem = loginItem
+        self.paths = paths
+        self.sync = sync
+        self.driver = driver
+        self.loop = loop
+        self.locator = locator
+        self.isLive = isLive
     }
 
-    /// `--demo`: the screenshot sample behind mocks.
+    /// `--demo`: the screenshot sample behind mocks; no loop runs.
     public static func demo() -> AppEnvironment {
-        mocked(DemoData.workspace())
-    }
-
-    public static func live() -> AppEnvironment {
-        // Phase 3: real services
-        mocked(DemoData.workspace())
-    }
-
-    private static func mocked(_ workspace: Workspace) -> AppEnvironment {
-        AppEnvironment(
+        let workspace = DemoData.workspace()
+        return make(
             workspace: workspace,
             github: MockGitHubService(
                 repositories: workspace.repositories + workspace.available,
@@ -88,7 +107,194 @@ public final class AppEnvironment {
                 messages: workspace.coordinator
             ),
             notifications: MockNotificationService(),
-            loginItem: MockLoginItemService()
+            loginItem: MockLoginItemService(),
+            paths: .standard,
+            locator: nil,
+            isLive: false
+        )
+    }
+
+    public static func live() -> AppEnvironment {
+        let paths = AppPaths.standard
+        let processRunner = DefaultProcessRunner()
+        let locator = DefaultExecutableLocator(runner: processRunner)
+        let tokens = DefaultTokenProvider(
+            runner: processRunner,
+            locator: locator
+        )
+        let settingsStore = DefaultSettingsStore(paths: paths)
+        return make(
+            workspace: Workspace(),
+            github: DefaultGitHubService(
+                tokens: tokens,
+                http: DefaultHTTPClient()
+            ),
+            tokens: tokens,
+            settingsStore: settingsStore,
+            runner: DefaultRunnerService(
+                paths: paths,
+                processRunner: processRunner,
+                http: ActionsHTTP(tokenProvider: tokens)
+            ),
+            pipeline: DefaultPipelineEngine(),
+            agentRunner: DefaultAgentRunner(
+                runner: processRunner,
+                locator: locator,
+                paths: paths
+            ),
+            runStore: DefaultRunStore(url: paths.runs),
+            logStore: DefaultLogStore(),
+            worktrees: DefaultWorktreeService(
+                runner: processRunner,
+                locator: locator,
+                paths: paths
+            ),
+            actions: DefaultActionsService(
+                http: ActionsHTTP(tokenProvider: tokens)
+            ),
+            coordinator: DefaultCoordinatorService(
+                runner: processRunner,
+                locator: locator,
+                settings: settingsStore,
+                paths: paths
+            ),
+            notifications: DefaultNotificationService(),
+            loginItem: DefaultLoginItemService(),
+            paths: paths,
+            locator: locator,
+            isLive: true
+        )
+    }
+
+    /// Loads settings and repositories, then starts the background loop.
+    /// Live only, and only once.
+    public func start() async {
+        guard isLive, !hasStarted else { return }
+        hasStarted = true
+        await loadSettings()
+        workspace.repositories = workspace.settings.repositories.map {
+            Self.placeholder(for: $0.repositoryID)
+        }
+        do {
+            workspace.account = try await github.currentUser()
+        } catch {
+            logger.error("Account failed: \(error.localizedDescription)")
+        }
+        await loadRepositories()
+        _ = await notifications.requestAuthorization()
+        await driver.resumeInterrupted()
+        loop.reconcile()
+    }
+
+    private func loadSettings() async {
+        do {
+            workspace.settings = try await settingsStore.load()
+        } catch {
+            logger.error("Settings failed: \(error.localizedDescription)")
+            startupError = error.localizedDescription
+        }
+        let path = workspace.settings.claudePath
+        if !path.isEmpty { await locator?.setOverride(path, for: "claude") }
+    }
+
+    /// Swaps the placeholders for GitHub's repositories; the rest of them
+    /// are the ones you can add.
+    private func loadRepositories() async {
+        let all: [Repository]
+        do {
+            all = try await github.repositories()
+        } catch {
+            logger.error(
+                "Repositories failed: \(error.localizedDescription)"
+            )
+            return
+        }
+        let byID = Dictionary(
+            all.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        workspace.repositories = workspace.repositories.map {
+            byID[$0.id] ?? $0
+        }
+        let tracked = Set(workspace.repositories.map(\.id))
+        workspace.available = all.filter { !tracked.contains($0.id) }
+    }
+
+    private static func placeholder(for id: String) -> Repository {
+        let parts = id.split(separator: "/", maxSplits: 1).map(String.init)
+        return Repository(
+            id: id,
+            owner: parts.first ?? "",
+            name: parts.last ?? id,
+            isPrivate: false,
+            defaultBranch: "main"
+        )
+    }
+
+    private static func make(
+        workspace: Workspace,
+        github: any GitHubService,
+        tokens: any TokenProvider,
+        settingsStore: any SettingsStore,
+        runner: any RunnerService,
+        pipeline: any PipelineEngine,
+        agentRunner: any AgentRunner,
+        runStore: any RunStore,
+        logStore: any LogStore,
+        worktrees: any WorktreeService,
+        actions: any ActionsService,
+        coordinator: any CoordinatorService,
+        notifications: any NotificationService,
+        loginItem: any LoginItemService,
+        paths: AppPaths,
+        locator: DefaultExecutableLocator?,
+        isLive: Bool
+    ) -> AppEnvironment {
+        let sync = GitHubSync(workspace: workspace, github: github)
+        let driver = PipelineDriver(
+            workspace: workspace,
+            github: github,
+            actions: actions,
+            runner: agentRunner,
+            worktrees: worktrees,
+            runStore: runStore,
+            paths: paths,
+            // The agent runner writes the sandbox settings itself.
+            writeSettings: {
+                $0.deletingLastPathComponent()
+                    .appending(path: "\($0.lastPathComponent).settings.json")
+            },
+            engine: pipeline,
+            collaborators: { sync.collaborators(for: $0) }
+        )
+        return AppEnvironment(
+            workspace: workspace,
+            github: github,
+            tokens: tokens,
+            settingsStore: settingsStore,
+            runner: runner,
+            pipeline: pipeline,
+            agentRunner: agentRunner,
+            runStore: runStore,
+            logStore: logStore,
+            worktrees: worktrees,
+            actions: actions,
+            coordinator: coordinator,
+            notifications: notifications,
+            loginItem: loginItem,
+            paths: paths,
+            sync: sync,
+            driver: driver,
+            loop: BackgroundLoop(
+                workspace: workspace,
+                sync: sync,
+                actions: actions,
+                runner: runner,
+                driver: driver,
+                notifications: notifications
+            ),
+            locator: locator,
+            isLive: isLive
         )
     }
 }

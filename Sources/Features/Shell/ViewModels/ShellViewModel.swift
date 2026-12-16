@@ -4,14 +4,15 @@ import OSLog
 
 @MainActor
 public protocol ShellViewModel: AnyObject, Observable {
+    associatedtype Board: BoardViewModel
+
+    /// The window's board; search, inspector and new issue act on it.
+    var board: Board { get }
     var repositoryName: String { get }
     var repositoryID: String { get }
     var sections: [RepositorySection] { get }
     var selection: RepositorySection? { get set }
-    var searchText: String { get set }
     var isSearchPresented: Bool { get set }
-    var isInspectorShown: Bool { get set }
-    var isNewIssuePresented: Bool { get set }
     var isSignInHelpShown: Bool { get set }
     var errorMessage: String? { get set }
     var hasAccount: Bool { get }
@@ -47,6 +48,7 @@ public protocol ShellViewModel: AnyObject, Observable {
 
 @Observable
 public final class DefaultShellViewModel: ShellViewModel {
+    public let board: DefaultBoardViewModel
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "ShellViewModel"
@@ -56,18 +58,17 @@ public final class DefaultShellViewModel: ShellViewModel {
     private let runner: any RunnerService
 
     public var selection: RepositorySection? = .board
-    public var searchText = ""
     public var isSearchPresented = false
-    public var isInspectorShown = false
-    public var isNewIssuePresented = false
     public var isSignInHelpShown = false
     public var errorMessage: String?
 
     public init(
         workspace: Workspace,
         repository: Repository,
-        runner: any RunnerService
+        runner: any RunnerService,
+        board: DefaultBoardViewModel
     ) {
+        self.board = board
         self.workspace = workspace
         self.repository = repository
         self.runner = runner
@@ -149,8 +150,23 @@ public final class DefaultShellViewModel: ShellViewModel {
             newIssue: { [weak self] in self?.newIssue() },
             toggleInspector: { [weak self] in self?.toggleInspector() },
             togglePause: { [weak self] in self?.togglePause() },
+            moveToTodo: backlogSelection.map { number in
+                { [weak self] in self?.board.moveToTodo(number) }
+            },
             search: { [weak self] in self?.isSearchPresented = true }
         )
+    }
+
+    /// The selected issue, when it is in Backlog on the board.
+    private var backlogSelection: Int? {
+        guard
+            selection == .board,
+            let number = board.selectedIssueNumber,
+            workspace.issues[repository.id]?.first(
+                where: { $0.number == number }
+            )?.status == .backlog
+        else { return nil }
+        return number
     }
 
     public var footerTitle: String {
@@ -234,7 +250,7 @@ public final class DefaultShellViewModel: ShellViewModel {
 
     public func newIssue() {
         selection = .board
-        isNewIssuePresented = true
+        board.beginNewIssue(in: .backlog)
     }
 
     public func togglePause() {
@@ -242,7 +258,7 @@ public final class DefaultShellViewModel: ShellViewModel {
     }
 
     public func toggleInspector() {
-        isInspectorShown.toggle()
+        board.isInspectorPresented.toggle()
     }
 
     public func restartRunner() async {
@@ -261,14 +277,12 @@ public final class DefaultShellViewModel: ShellViewModel {
 
 @Observable
 public final class MockShellViewModel: ShellViewModel {
+    public let board = MockBoardViewModel()
     public var repositoryName: String
     public var repositoryID: String
     public var sections = RepositorySection.allCases
     public var selection: RepositorySection? = .board
-    public var searchText = ""
     public var isSearchPresented = false
-    public var isInspectorShown = false
-    public var isNewIssuePresented = false
     public var isSignInHelpShown = false
     public var errorMessage: String?
     public var hasAccount = true
@@ -329,8 +343,8 @@ public final class MockShellViewModel: ShellViewModel {
         return all[number - 1]
     }
 
-    public func newIssue() { isNewIssuePresented = true }
+    public func newIssue() { board.isNewIssuePresented = true }
     public func togglePause() { isPaused.toggle() }
-    public func toggleInspector() { isInspectorShown.toggle() }
+    public func toggleInspector() { board.isInspectorPresented.toggle() }
     public func restartRunner() async { restartCount += 1 }
 }

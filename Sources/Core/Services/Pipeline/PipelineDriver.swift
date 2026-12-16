@@ -16,6 +16,7 @@ public final class PipelineDriver {
     private let processedStore: ProcessedCommentStore
     private let writeSettings: @Sendable (URL) throws -> URL
     private let now: @Sendable () -> Date
+    private let collaborators: (@MainActor (String) -> [String])?
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "PipelineDriver"
@@ -26,7 +27,7 @@ public final class PipelineDriver {
     private var tasks: [UUID: Task<Void, Never>] = [:]
 
     /// `writeSettings` writes the per-run sandbox settings for a worktree
-    /// and returns the file (Phase 3 wires `SandboxSettings` here).
+    /// and returns the file. `collaborators` reads the sync's cached list.
     public init(
         workspace: Workspace,
         github: any GitHubService,
@@ -38,7 +39,8 @@ public final class PipelineDriver {
         writeSettings: @escaping @Sendable (URL) throws -> URL,
         engine: any PipelineEngine = DefaultPipelineEngine(),
         prompts: PromptBuilder = PromptBuilder(),
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        collaborators: (@MainActor (String) -> [String])? = nil
     ) {
         self.workspace = workspace
         self.github = github
@@ -53,6 +55,7 @@ public final class PipelineDriver {
         self.engine = engine
         self.prompts = prompts
         self.now = now
+        self.collaborators = collaborators
     }
 
     // MARK: Tick
@@ -132,6 +135,10 @@ public final class PipelineDriver {
         case .list(let users):
             return Set(users)
         case .collaborators:
+            // The sync caches the list; ask GitHub only without one.
+            if let collaborators {
+                return Set(collaborators(repository.id))
+            }
             do {
                 return Set(try await github.collaborators(in: repository))
             } catch {

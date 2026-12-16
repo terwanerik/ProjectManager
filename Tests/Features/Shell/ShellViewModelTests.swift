@@ -10,10 +10,17 @@ struct ShellViewModelTests {
         workspace: Workspace? = nil,
         runner: MockRunnerService = MockRunnerService()
     ) -> DefaultShellViewModel {
-        DefaultShellViewModel(
-            workspace: workspace ?? DemoData.workspace(),
+        let workspace = workspace ?? DemoData.workspace()
+        return DefaultShellViewModel(
+            workspace: workspace,
             repository: repository,
-            runner: runner
+            runner: runner,
+            board: DefaultBoardViewModel(
+                workspace: workspace,
+                repository: repository,
+                github: MockGitHubService(),
+                settingsStore: MockSettingsStore()
+            )
         )
     }
 
@@ -78,7 +85,43 @@ struct ShellViewModelTests {
         viewModel.selection = .agents
         viewModel.newIssue()
         #expect(viewModel.selection == .board)
-        #expect(viewModel.isNewIssuePresented)
+        #expect(viewModel.board.isNewIssuePresented)
+    }
+
+    @Test func toggleInspectorActsOnTheBoard() {
+        let viewModel = makeViewModel()
+        viewModel.toggleInspector()
+        #expect(viewModel.board.isInspectorPresented)
+        viewModel.commands.toggleInspector()
+        #expect(!viewModel.board.isInspectorPresented)
+    }
+
+    @Test func moveToTodoNeedsABacklogSelection() {
+        let issue = ProjectManager.Issue(
+            number: 7,
+            nodeID: "n7",
+            repositoryID: repository.id,
+            title: "T",
+            body: "",
+            author: "me",
+            status: .backlog,
+            labels: [],
+            assignees: [],
+            updatedAt: DemoData.now
+        )
+        let workspace = Workspace(
+            repositories: [repository],
+            issues: [repository.id: [issue]]
+        )
+        let viewModel = makeViewModel(workspace: workspace)
+        #expect(viewModel.commands.moveToTodo == nil)
+        viewModel.board.selectedIssueNumber = 7
+        #expect(viewModel.commands.moveToTodo != nil)
+        viewModel.selection = .agents
+        #expect(viewModel.commands.moveToTodo == nil)
+        viewModel.selection = .board
+        workspace.issues[repository.id]?[0].status = .todo
+        #expect(viewModel.commands.moveToTodo == nil)
     }
 
     @Test func togglePauseFlipsWorkspace() {

@@ -21,31 +21,12 @@ public struct BoardView<Model: BoardViewModel>: View {
             }
             .padding(Padding.m)
         }
-        .searchable(
-            text: $viewModel.searchText,
-            prompt: viewModel.text.searchPrompt
-        )
         .toolbar {
-            ToolbarItemGroup {
-                Button {
-                    viewModel.beginNewIssue(in: .backlog)
-                } label: {
-                    Label(
-                        viewModel.text.newIssue,
-                        image: GlyphName.plus.assetName
-                    )
-                }
+            ToolbarItem {
                 Toggle(
                     viewModel.text.showClosed,
                     isOn: $viewModel.showsClosed
                 )
-                .toggleStyle(.button)
-                Toggle(isOn: $viewModel.isInspectorPresented) {
-                    Label(
-                        viewModel.text.inspector,
-                        image: GlyphName.inspector.assetName
-                    )
-                }
                 .toggleStyle(.button)
             }
         }

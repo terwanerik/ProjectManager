@@ -4,11 +4,11 @@ public struct RepositoryWindowView<Model: ShellViewModel, Detail: View>:
     View
 {
     @State private var viewModel: Model
-    private let detail: (RepositorySection) -> Detail
+    private let detail: (Model, RepositorySection) -> Detail
 
     public init(
         viewModel: Model,
-        @ViewBuilder detail: @escaping (RepositorySection) -> Detail
+        @ViewBuilder detail: @escaping (Model, RepositorySection) -> Detail
     ) {
         _viewModel = State(initialValue: viewModel)
         self.detail = detail
@@ -16,17 +16,18 @@ public struct RepositoryWindowView<Model: ShellViewModel, Detail: View>:
 
     public var body: some View {
         @Bindable var viewModel = viewModel
+        @Bindable var board = viewModel.board
         NavigationSplitView {
             SidebarView(viewModel: viewModel)
         } detail: {
             DetailContainer(viewModel: viewModel) {
-                detail(viewModel.selection ?? .board)
+                detail(viewModel, viewModel.selection ?? .board)
             }
         }
         .navigationTitle(viewModel.repositoryName)
         .navigationSubtitle(viewModel.repositoryID)
         .searchable(
-            text: $viewModel.searchText,
+            text: $board.searchText,
             isPresented: $viewModel.isSearchPresented,
             prompt: viewModel.searchPrompt
         )
@@ -187,7 +188,7 @@ private func previewModel() -> MockShellViewModel {
 private func previewWindow(
     _ model: MockShellViewModel
 ) -> some View {
-    RepositoryWindowView(viewModel: model) { section in
+    RepositoryWindowView(viewModel: model) { _, section in
         Text(section.rawValue.capitalized).font(.pmTitle)
     }
     .frame(width: 1280, height: 800)

@@ -16,6 +16,7 @@ public struct ProjectManagerApp: App {
         WindowGroup(for: WindowTarget.self) { $target in
             WindowRootView(environment: environment, target: target)
                 .frame(minWidth: 960, minHeight: 600)
+                .task { await environment.start() }
         } defaultValue: {
             .repositories
         }

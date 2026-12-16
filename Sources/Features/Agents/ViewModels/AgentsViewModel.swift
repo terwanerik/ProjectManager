@@ -219,12 +219,14 @@ public final class DefaultAgentsViewModel: AgentsViewModel {
 
     public func stop() async {
         guard let run = selectedRun, run.state == .running else { return }
-        await runner.stop(runID: run.id)
+        // Mark it first: the driver keeps `.stopped` when the run ends and
+        // saves it, so the process exit is not recorded as a failure.
         update(run.id) {
             guard $0.state.isActive else { return }
             $0.state = .stopped
             $0.endedAt = now()
         }
+        await runner.stop(runID: run.id)
     }
 
     public func requestDiscard() {

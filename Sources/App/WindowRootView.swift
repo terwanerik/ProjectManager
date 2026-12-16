@@ -20,7 +20,7 @@ public struct WindowRootView: View {
                             localized: "Shell.Window.Repositories",
                             defaultValue: "Repositories"
                         ),
-                        needsAttention: false
+                        needsAttention: !environment.workspace.questions.isEmpty
                     )
                 )
         case .repository(let id):
@@ -31,10 +31,14 @@ public struct WindowRootView: View {
                     viewModel: DefaultShellViewModel(
                         workspace: environment.workspace,
                         repository: repository,
-                        runner: environment.runner
+                        runner: environment.runner,
+                        board: FeatureViews.makeBoardViewModel(
+                            environment: environment,
+                            repository: repository
+                        )
                     )
-                ) { section in
-                    detail(section, repository: repository)
+                ) { shell, section in
+                    detail(shell, section, repository: repository)
                 }
             } else {
                 ContentUnavailableView(
@@ -50,12 +54,13 @@ public struct WindowRootView: View {
 
     @ViewBuilder
     private func detail(
+        _ shell: DefaultShellViewModel,
         _ section: RepositorySection,
         repository: Repository
     ) -> some View {
         switch section {
         case .board:
-            FeatureViews.board(environment: environment, repository: repository)
+            FeatureViews.board(viewModel: shell.board)
         case .agents:
             FeatureViews.agents(
                 environment: environment,
