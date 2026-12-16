@@ -5,4 +5,5 @@ nonisolated public enum AgentTask: Sendable, Hashable, Codable {
     case code(brief: String?)
     case answerComment(commentID: Int)
     case writeWorkflow
+    case prFeedback(pullRequest: Int, commentIDs: [Int])
 }

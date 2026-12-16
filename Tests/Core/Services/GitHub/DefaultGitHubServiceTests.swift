@@ -253,6 +253,63 @@ struct DefaultGitHubServiceTests {
         #expect(pr.state == .open)
     }
 
+    @Test func decodesPullRequestFeedback() async throws {
+        let json = """
+        {"data":{"repository":{"pullRequests":{"nodes":[
+          {"number":9,"id":"PR_9","title":"P","headRefName":"b",
+           "headRefOid":"sha","isDraft":false,"state":"OPEN",
+           "commits":{"nodes":[]},
+           "comments":{"nodes":[{"databaseId":1,"author":{"login":"me"},
+             "body":"Talk","createdAt":"2026-12-16T10:00:00Z"}]},
+           "reviews":{"nodes":[
+             {"databaseId":2,"author":{"login":"me"},"body":"",
+              "state":"APPROVED","submittedAt":"2026-12-16T10:01:00Z"},
+             {"databaseId":3,"author":null,"body":"",
+              "state":"CHANGES_REQUESTED",
+              "submittedAt":"2026-12-16T10:02:00Z"}]},
+           "reviewThreads":{"nodes":[
+             {"isResolved":true,"comments":{"nodes":[
+               {"databaseId":4,"author":{"login":"me"},"body":"Old",
+                "createdAt":"2026-12-16T10:03:00Z","path":"a.swift",
+                "line":1}]}},
+             {"isResolved":false,"comments":{"nodes":[
+               {"databaseId":5,"author":{"login":"me"},"body":"Fix",
+                "createdAt":"2026-12-16T10:04:00Z","path":"b.swift",
+                "line":7}]}}]}}]}}}}
+        """
+        let (service, _) = service { _ in
+            MockHTTPClient.response(body: json)
+        }
+        let pr = try #require(
+            try await service.pullRequests(in: repo).first
+        )
+        #expect(pr.feedback.map(\.id) == [1, 3, 5])
+        #expect(pr.feedback[1].body == "Changes requested.")
+        #expect(pr.feedback[1].author == "ghost")
+        #expect(pr.feedback[2].path == "b.swift")
+        #expect(pr.feedback[2].line == 7)
+        #expect(pr.feedback[0].path == nil)
+    }
+
+    @Test func replyToReviewCommentPostsToTheRepliesPath() async throws {
+        let (service, http) = service { _ in
+            MockHTTPClient.response(201)
+        }
+        try await service.replyToReviewComment(
+            "Done",
+            commentID: 55,
+            pullRequest: 9,
+            in: repo
+        )
+        let request = try #require(await http.requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path
+            == "/repos/o/r/pulls/9/comments/55/replies")
+        let sent = try #require(request.httpBody)
+        let object = try JSONSerialization.jsonObject(with: sent)
+        #expect((object as? [String: String]) == ["body": "Done"])
+    }
+
     @Test func errorsNeverContainTheToken() {
         let errors: [GitHubError] = [
             .notSignedIn, .offline, .notFound, .statusUnavailable,

@@ -39,6 +39,7 @@ nonisolated private struct PipelinePass {
         startCode()
         for pullRequest in snapshot.pullRequests
         where pullRequest.state == .open {
+            if processFeedback(of: pullRequest) { continue }
             evaluate(pullRequest)
         }
         processComments()
@@ -249,6 +250,51 @@ nonisolated private struct PipelinePass {
                 prompt: PipelineText.attemptLimit(issue: issue.number)
             )
         }
+    }
+
+    // MARK: Review feedback
+
+    /// True when it started a Code run for the pull request.
+    private mutating func processFeedback(
+        of pullRequest: PullRequest
+    ) -> Bool {
+        guard
+            let number = pullRequest.issueNumber,
+            let issue = snapshot.issues.first(where: { $0.number == number }),
+            isAllowed(issue)
+        else { return false }
+        let pending = pullRequest.feedback
+            .filter { !snapshot.processedCommentIDs.contains($0.id) }
+            .sorted { $0.createdAt < $1.createdAt }
+        var remaining: [Comment] = []
+        for item in pending {
+            if item.isFromAgent
+                || !allowed.contains(item.author.lowercased())
+            {
+                actions.append(.markProcessed(commentID: item.id))
+            } else {
+                remaining.append(item)
+            }
+        }
+        guard
+            !remaining.isEmpty,
+            !busy.contains(number),
+            !issue.isBlocked
+        else { return false }
+        if !pullRequest.isDraft {
+            actions.append(.convertToDraft(pullRequest: pullRequest.number))
+        }
+        if issue.status != .inProgress {
+            actions.append(.setStatus(issue: number, .inProgress))
+        }
+        let ids = remaining.map(\.id)
+        start(
+            .code,
+            issue: number,
+            task: .prFeedback(pullRequest: pullRequest.number, commentIDs: ids)
+        )
+        actions.append(contentsOf: ids.map { .markProcessed(commentID: $0) })
+        return true
     }
 
     // MARK: Rule 8

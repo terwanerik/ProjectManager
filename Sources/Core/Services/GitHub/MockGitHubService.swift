@@ -162,6 +162,18 @@ public actor MockGitHubService: GitHubService {
         return comment
     }
 
+    public func replyToReviewComment(
+        _ body: String,
+        commentID: Int,
+        pullRequest: Int,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        try record(
+            "replyToReviewComment \(repository.id)#\(pullRequest) "
+                + "\(commentID): \(body)"
+        )
+    }
+
     public func createIssue(
         title: String,
         body: String,

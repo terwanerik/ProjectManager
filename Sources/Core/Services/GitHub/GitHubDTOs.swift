@@ -114,6 +114,71 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
 
     public let files: Files?
     public let closingIssuesReferences: NodesDTO<NumberDTO>?
+    public let comments: NodesDTO<FeedbackDTO>?
+    public let reviews: NodesDTO<ReviewDTO>?
+    public let reviewThreads: NodesDTO<ThreadDTO>?
+
+    nonisolated public struct FeedbackDTO: Decodable, Sendable {
+        public let databaseId: Int?
+        public let author: LoginDTO?
+        public let body: String?
+        public let createdAt: Date?
+        public let path: String?
+        public let line: Int?
+    }
+
+    nonisolated public struct ReviewDTO: Decodable, Sendable {
+        public let databaseId: Int?
+        public let author: LoginDTO?
+        public let body: String?
+        public let state: String?
+        public let submittedAt: Date?
+    }
+
+    nonisolated public struct ThreadDTO: Decodable, Sendable {
+        public let isResolved: Bool
+        public let comments: NodesDTO<FeedbackDTO>
+    }
+
+    private func feedback(on issue: Int) -> [Comment] {
+        func make(_ dto: FeedbackDTO) -> Comment? {
+            guard let id = dto.databaseId, let date = dto.createdAt
+            else { return nil }
+            return Comment(
+                id: id,
+                issueNumber: issue,
+                author: dto.author?.login ?? "ghost",
+                body: dto.body ?? "",
+                createdAt: date,
+                path: dto.path,
+                line: dto.line
+            )
+        }
+        let conversation = (comments?.nodes ?? []).compactMap(make)
+        let reviewItems: [Comment] = (reviews?.nodes ?? []).compactMap {
+            let body = $0.body ?? ""
+            let changes = $0.state == "CHANGES_REQUESTED"
+            guard
+                changes || !body.isEmpty,
+                let id = $0.databaseId,
+                let date = $0.submittedAt
+            else { return nil }
+            return Comment(
+                id: id,
+                issueNumber: issue,
+                author: $0.author?.login ?? "ghost",
+                body: body.isEmpty ? "Changes requested." : body,
+                createdAt: date
+            )
+        }
+        let threads = (reviewThreads?.nodes ?? [])
+            .filter { !$0.isResolved }
+            .compactMap { $0.comments.nodes.last }
+            .compactMap(make)
+        // shortcut: review and comment ids share one processed-id set;
+        // GitHub ids are distinct per table, revisit if collisions appear
+        return conversation + reviewItems + threads
+    }
 
     public func pullRequest(in repositoryID: String) -> PullRequest {
         var changedFiles = files?.nodes.map(\.path) ?? []
@@ -134,7 +199,8 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
             checks: Self.checks(commits.nodes.first?.commit.statusCheckRollup?
                 .state),
             issueNumber: closingIssuesReferences?.nodes.first?.number,
-            changedFiles: changedFiles
+            changedFiles: changedFiles,
+            feedback: feedback(on: number)
         )
     }
 

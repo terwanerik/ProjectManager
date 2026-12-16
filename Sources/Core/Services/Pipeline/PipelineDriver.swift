@@ -122,6 +122,10 @@ public final class PipelineDriver {
                 (workspace.comments[repository.id] ?? [:]).values
                     .flatMap { $0 }.map(\.id)
             )
+            ids.formUnion(
+                (workspace.pullRequests[repository.id] ?? [])
+                    .flatMap(\.feedback).map(\.id)
+            )
             processed = ids
             seeded.insert(repository.id)
             await persist()
@@ -527,6 +531,19 @@ extension PipelineDriver {
                 logger.error("Log failed: \(error.localizedDescription)")
                 return nil
             }
+        case .prFeedback(let number, let ids):
+            let items = (workspace.pullRequests[repository.id] ?? [])
+                .first { $0.number == number }?.feedback
+                .filter { ids.contains($0.id) } ?? []
+            guard !items.isEmpty else { return nil }
+            return items.map { item in
+                var head = "[comment \(item.id)] \(item.author)"
+                if let path = item.path {
+                    head += " on \(path):"
+                        + (item.line.map(String.init) ?? "?")
+                }
+                return head + ":\n" + item.body
+            }.joined(separator: "\n\n")
         case .triageNew, .code, .writeWorkflow:
             return nil
         }
@@ -625,8 +642,49 @@ extension PipelineDriver {
                 issue: number,
                 in: repository
             )
+        case .prFeedback(let number, let ids):
+            await postReplies(
+                text,
+                run: run,
+                pullRequest: number,
+                commentIDs: ids,
+                in: repository
+            )
         default:
             break
+        }
+    }
+
+    /// Posts `PM-REPLY` lines as thread replies. Only ids the run was
+    /// given, and only review-thread comments (they have a path).
+    private func postReplies(
+        _ text: String,
+        run: AgentRun,
+        pullRequest number: Int,
+        commentIDs: [Int],
+        in repository: Repository
+    ) async {
+        let feedback = (workspace.pullRequests[repository.id] ?? [])
+            .first { $0.number == number }?.feedback ?? []
+        let replies = ReviewReplyParser.replies(in: text)
+        for id in replies.keys.sorted() {
+            guard
+                let reply = replies[id], !reply.isEmpty,
+                commentIDs.contains(id),
+                feedback.contains(where: { $0.id == id && $0.path != nil })
+            else { continue }
+            do {
+                try await github.replyToReviewComment(
+                    AgentMarker(role: .code, runID: run.id).stamp(reply),
+                    commentID: id,
+                    pullRequest: number,
+                    in: repository
+                )
+            } catch {
+                logger.error(
+                    "Reply failed: \(error.localizedDescription)"
+                )
+            }
         }
     }
 

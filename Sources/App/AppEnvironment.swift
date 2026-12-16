@@ -127,6 +127,7 @@ public final class AppEnvironment {
             locator: locator
         )
         let settingsStore = DefaultSettingsStore(paths: paths)
+        let logStore = DefaultLogStore()
         return make(
             workspace: Workspace(),
             github: DefaultGitHubService(
@@ -145,10 +146,11 @@ public final class AppEnvironment {
                 runner: processRunner,
                 locator: locator,
                 paths: paths,
-                tokens: tokens
+                tokens: tokens,
+                logs: logStore
             ),
             runStore: DefaultRunStore(url: paths.runs),
-            logStore: DefaultLogStore(),
+            logStore: logStore,
             worktrees: DefaultWorktreeService(
                 runner: processRunner,
                 locator: locator,

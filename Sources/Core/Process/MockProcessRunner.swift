@@ -7,6 +7,10 @@ public actor MockProcessRunner: ProcessRunner {
     public var defaultOutput: ProcessOutput
     public var error: ProcessError?
     public private(set) var calls: [String] = []
+    /// The environment passed to each `run` call.
+    public private(set) var runEnvironments: [[String: String]?] = []
+    /// Outputs handed out in order per key; the last one repeats.
+    public var sequences: [String: [ProcessOutput]] = [:]
 
     private nonisolated let streamed =
         Mutex<[[String: String]?]>([])
@@ -36,6 +40,10 @@ public actor MockProcessRunner: ProcessRunner {
         outputs[key] = output
     }
 
+    public func setSequence(_ outputs: [ProcessOutput], for key: String) {
+        sequences[key] = outputs
+    }
+
     public func setError(_ error: ProcessError?) {
         self.error = error
     }
@@ -50,7 +58,13 @@ public actor MockProcessRunner: ProcessRunner {
         let key = ([executable.lastPathComponent] + arguments)
             .joined(separator: " ")
         calls.append(key)
+        runEnvironments.append(environment)
         if let error { throw error }
+        if var queue = sequences[key], let first = queue.first {
+            if queue.count > 1 { queue.removeFirst() }
+            sequences[key] = queue
+            return first
+        }
         return outputs[key] ?? defaultOutput
     }
 

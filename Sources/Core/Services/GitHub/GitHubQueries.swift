@@ -36,6 +36,24 @@ nonisolated public enum GitHubQueries {
             }
             files(first: 100) { totalCount nodes { path } }
             closingIssuesReferences(first: 1) { nodes { number } }
+            comments(last: 30) {
+              nodes { databaseId author { login } body createdAt }
+            }
+            reviews(last: 20) {
+              nodes {
+                databaseId author { login } body state submittedAt
+              }
+            }
+            reviewThreads(first: 50) {
+              nodes {
+                isResolved
+                comments(last: 1) {
+                  nodes {
+                    databaseId author { login } body createdAt path line
+                  }
+                }
+              }
+            }
           }
         }
       }

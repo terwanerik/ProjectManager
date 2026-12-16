@@ -101,6 +101,20 @@ nonisolated public struct PromptBuilder: Sendable {
             Answer comment \(commentID) in a new comment. Be short and \
             concrete. Do not change code.
             """
+        case .prFeedback(let pullRequest, _):
+            """
+            Pull request #\(pullRequest) has new review feedback, quoted \
+            in the extra context. Address each item on the current branch \
+            (it is the pull request's branch). Commit, then `git push`. \
+            Never force-push; if the branch conflicts with `origin/main`, \
+            merge `origin/main` into it. Do not resolve review threads. \
+            When done, post one summary comment on the pull request with \
+            `gh pr comment \(pullRequest)`. For each item marked with a \
+            file path that you addressed, end your final answer with a \
+            line `PM-REPLY <comment id>: <one or two sentences on what you \
+            changed>`; the app posts these as thread replies. Do not mark \
+            the pull request ready.
+            """
         case .writeWorkflow:
             """
             Write or update the \(role.name) GitHub Actions workflow file \

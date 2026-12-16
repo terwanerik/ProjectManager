@@ -168,6 +168,20 @@ public actor DefaultGitHubService: GitHubService {
         return try Self.decode(RestCommentDTO.self, data).comment(on: issue)
     }
 
+    public func replyToReviewComment(
+        _ body: String,
+        commentID: Int,
+        pullRequest: Int,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        _ = try await send(
+            "POST",
+            "/repos/\(repository.id)/pulls/\(pullRequest)/comments/"
+                + "\(commentID)/replies",
+            body: ["body": body]
+        )
+    }
+
     public func createIssue(
         title: String,
         body: String,

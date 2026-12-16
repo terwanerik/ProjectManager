@@ -81,6 +81,40 @@ struct PipelineDriverDecisionTests {
         rig.workspace.runs.map(\.role)
     }
 
+    // MARK: Review feedback
+
+    @Test func feedbackRunRepliesOnlyToThreadCommentsItWasGiven() async {
+        let feedback = [
+            F.comment(10, path: "A.swift"),
+            F.comment(11),
+            F.comment(12, path: "B.swift")
+        ]
+        let rig = rig(
+            reply: """
+                Done.
+                PM-REPLY 10: Fixed it.
+                PM-REPLY 11: Conversation, no thread.
+                PM-REPLY 12: Not part of this run.
+                """,
+            pullRequests: [F.pullRequest(5, feedback: feedback)],
+            engine: MockPipelineEngine(
+                actions: [
+                    .startAgent(
+                        .code,
+                        issue: 1,
+                        task: .prFeedback(pullRequest: 5, commentIDs: [10, 11])
+                    )
+                ]
+            )
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        let replies = await rig.github.calls
+            .filter { $0.hasPrefix("replyToReviewComment") }
+        #expect(replies.count == 1)
+        #expect(replies.first?.contains("#5 10: ") == true)
+    }
+
     // MARK: Decisions
 
     @Test func answerDecisionStartsTheCommentAgent() async {

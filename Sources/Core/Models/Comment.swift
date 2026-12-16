@@ -6,6 +6,9 @@ nonisolated public struct Comment: Sendable, Hashable, Codable, Identifiable {
     public let author: String
     public let body: String
     public let createdAt: Date
+    /// Set on review-thread comments only.
+    public let path: String?
+    public let line: Int?
 
     public var marker: AgentMarker? { AgentMarker.parse(body) }
 
@@ -22,12 +25,16 @@ nonisolated public struct Comment: Sendable, Hashable, Codable, Identifiable {
         issueNumber: Int,
         author: String,
         body: String,
-        createdAt: Date
+        createdAt: Date,
+        path: String? = nil,
+        line: Int? = nil
     ) {
         self.id = id
         self.issueNumber = issueNumber
         self.author = author
         self.body = body
         self.createdAt = createdAt
+        self.path = path
+        self.line = line
     }
 }

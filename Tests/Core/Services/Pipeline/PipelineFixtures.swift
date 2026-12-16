@@ -55,7 +55,8 @@ enum PipelineFixtures {
         sha: String = "sha1",
         isDraft: Bool = true,
         checks: CheckState = .none,
-        files: [String] = ["Sources/A.swift"]
+        files: [String] = ["Sources/A.swift"],
+        feedback: [ProjectManager.Comment] = []
     ) -> PullRequest {
         PullRequest(
             number: number,
@@ -68,7 +69,8 @@ enum PipelineFixtures {
             state: .open,
             checks: checks,
             issueNumber: issue,
-            changedFiles: files
+            changedFiles: files,
+            feedback: feedback
         )
     }
 
@@ -121,14 +123,17 @@ enum PipelineFixtures {
         _ id: Int,
         issue: Int = 1,
         author: String = "me",
-        body: String = "Please change this"
+        body: String = "Please change this",
+        path: String? = nil
     ) -> ProjectManager.Comment {
         ProjectManager.Comment(
             id: id,
             issueNumber: issue,
             author: author,
             body: body,
-            createdAt: now.addingTimeInterval(TimeInterval(id))
+            createdAt: now.addingTimeInterval(TimeInterval(id)),
+            path: path,
+            line: path == nil ? nil : 3
         )
     }
 

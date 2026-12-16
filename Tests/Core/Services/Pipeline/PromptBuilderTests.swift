@@ -96,6 +96,18 @@ struct PromptBuilderTests {
         #expect(text.contains("Fix line 5"))
     }
 
+    @Test func prFeedbackPromptAsksForRepliesAndNoResolving() {
+        let text = prompt(
+            .code,
+            .prFeedback(pullRequest: 5, commentIDs: [10]),
+            context: "[comment 10] me"
+        )
+        #expect(text.contains("PM-REPLY"))
+        #expect(text.contains("gh pr comment 5"))
+        #expect(text.contains("Do not resolve review threads"))
+        #expect(text.contains("[comment 10] me"))
+    }
+
     private func count(_ marker: String, in text: String) -> Int {
         text.components(separatedBy: marker).count - 1
     }
