@@ -1,0 +1,301 @@
+import Foundation
+
+/// The relay from `pipeline.md` as pure rules over a snapshot.
+nonisolated public struct DefaultPipelineEngine: PipelineEngine {
+    public init() {}
+
+    public func actions(for snapshot: PipelineSnapshot) -> [PipelineAction] {
+        var pass = PipelinePass(snapshot)
+        pass.evaluate()
+        return pass.actions
+    }
+}
+
+nonisolated private struct PipelinePass {
+    let snapshot: PipelineSnapshot
+    let runs: [AgentRun]
+    let allowed: Set<String>
+    /// Issues that have, or just got, an active run.
+    var busy: Set<Int>
+    var codeActive: Bool
+    var actions: [PipelineAction] = []
+
+    init(_ snapshot: PipelineSnapshot) {
+        self.snapshot = snapshot
+        let runs = snapshot.runs.filter {
+            $0.repositoryID == snapshot.repository.id
+        }
+        self.runs = runs
+        self.allowed = Set(snapshot.allowedUsers.map { $0.lowercased() })
+        let active = runs.filter { $0.state.isActive }
+        self.busy = Set(active.compactMap(\.issueNumber))
+        self.codeActive = active.contains { $0.role == .code }
+    }
+
+    mutating func evaluate() {
+        stopTimedOutRuns()
+        guard !snapshot.settings.isPaused else { return }
+        triageUntriagedIssues()
+        startCode()
+        for pullRequest in snapshot.pullRequests
+        where pullRequest.state == .open {
+            evaluate(pullRequest)
+        }
+        processComments()
+    }
+
+    // MARK: Rule 1
+
+    private mutating func stopTimedOutRuns() {
+        let limit = Double(snapshot.settings.timeLimitMinutes * 60)
+        for run in runs where run.state.isActive {
+            if snapshot.now.timeIntervalSince(run.startedAt) > limit {
+                actions.append(.stopRun(run.id))
+            }
+        }
+    }
+
+    // MARK: Rules 2 to 4
+
+    private func isAllowed(_ issue: Issue) -> Bool {
+        allowed.contains(issue.author.lowercased())
+    }
+
+    private func runs(_ role: AgentRole, for issue: Int) -> [AgentRun] {
+        runs.filter { $0.role == role && $0.issueNumber == issue }
+    }
+
+    private mutating func start(
+        _ role: AgentRole,
+        issue: Int,
+        task: AgentTask
+    ) {
+        actions.append(.startAgent(role, issue: issue, task: task))
+        busy.insert(issue)
+        if role == .code { codeActive = true }
+    }
+
+    private mutating func triageUntriagedIssues() {
+        for issue in snapshot.issues
+        where issue.status == .backlog || issue.status == .todo {
+            guard
+                isAllowed(issue),
+                !issue.isReady,
+                !busy.contains(issue.number),
+                runs(.triage, for: issue.number).isEmpty
+            else { continue }
+            start(.triage, issue: issue.number, task: .triageNew)
+        }
+    }
+
+    private mutating func startCode() {
+        guard !codeActive else { return }
+        for issue in snapshot.issues where issue.status == .todo {
+            guard
+                isAllowed(issue),
+                issue.isReady,
+                !issue.isBlocked,
+                !busy.contains(issue.number),
+                issue.pullRequestNumber == nil,
+                !snapshot.pullRequests.contains(where: {
+                    $0.issueNumber == issue.number
+                })
+            else { continue }
+            let attempts = runs(.code, for: issue.number).count
+            guard attempts < snapshot.settings.attemptLimit else {
+                askAndBlock(
+                    issue,
+                    id: issue.number,
+                    role: .code,
+                    prompt: PipelineText.attemptLimit(issue: issue.number)
+                )
+                continue
+            }
+            actions.append(.setStatus(issue: issue.number, .inProgress))
+            start(.code, issue: issue.number, task: .code(brief: nil))
+            return
+        }
+    }
+
+    private mutating func askAndBlock(
+        _ issue: Issue,
+        id: Int,
+        role: AgentRole,
+        prompt: String,
+        kind: QuestionKind = .answer,
+        options: [String] = []
+    ) {
+        actions.append(
+            .askUser(
+                Question(
+                    id: id,
+                    repositoryID: snapshot.repository.id,
+                    issueNumber: issue.number,
+                    role: role,
+                    prompt: prompt,
+                    options: options,
+                    kind: kind
+                )
+            )
+        )
+        actions.append(.addLabel(issue: issue.number, IssueLabel.blocked))
+    }
+
+    // MARK: Rules 5 to 7
+
+    private func workflowRuns(
+        _ role: AgentRole,
+        for pullRequest: PullRequest
+    ) -> [WorkflowRun] {
+        snapshot.workflowRuns.filter {
+            $0.repositoryID == snapshot.repository.id
+                && $0.role == role
+                && $0.headSHA == pullRequest.headSHA
+                && ($0.pullRequestNumber ?? pullRequest.number)
+                    == pullRequest.number
+        }
+    }
+
+    private func succeeded(_ runs: [WorkflowRun]) -> Bool {
+        runs.contains { $0.status == .completed && $0.conclusion == .success }
+    }
+
+    private mutating func evaluate(_ pullRequest: PullRequest) {
+        guard
+            pullRequest.isDraft,
+            let number = pullRequest.issueNumber,
+            let issue = snapshot.issues.first(where: { $0.number == number })
+        else { return }
+        let builds = workflowRuns(.build, for: pullRequest)
+        let tests = workflowRuns(.test, for: pullRequest)
+        if succeeded(builds) && succeeded(tests) {
+            actions.append(.setReadyForReview(pullRequest: pullRequest.number))
+            return
+        }
+        let failed = (builds + tests)
+            .filter { $0.status == .completed && $0.conclusion == .failure }
+            .max { $0.createdAt < $1.createdAt }
+        if let failed {
+            handleFailure(failed, issue: issue)
+            return
+        }
+        guard !busy.contains(number) else { return }
+        if builds.isEmpty && pullRequest.checks == .none {
+            dispatchBuild(for: pullRequest, issue: issue)
+        } else if succeeded(builds) && tests.isEmpty {
+            actions.append(
+                .dispatchWorkflow(.test, pullRequest: pullRequest.number)
+            )
+        }
+    }
+
+    private mutating func dispatchBuild(
+        for pullRequest: PullRequest,
+        issue: Issue
+    ) {
+        let key = "\(pullRequest.number)@\(pullRequest.headSHA)"
+        let approved = snapshot.settings.approvedChanges.contains(key)
+        let needsApproval = snapshot.settings.requireWorkflowApproval
+            && WorkflowChangeGuard.requiresApproval(pullRequest.changedFiles)
+        guard needsApproval && !approved else {
+            // Approving does not clear the label, so do it here.
+            if needsApproval && issue.isBlocked {
+                actions.append(
+                    .removeLabel(issue: issue.number, IssueLabel.blocked)
+                )
+            }
+            actions.append(
+                .dispatchWorkflow(.build, pullRequest: pullRequest.number)
+            )
+            return
+        }
+        guard !issue.isBlocked else { return }
+        askAndBlock(
+            issue,
+            id: pullRequest.number,
+            role: .build,
+            prompt: PipelineText.approval(pullRequest: pullRequest.number),
+            kind: .approval(
+                prNumber: pullRequest.number,
+                sha: pullRequest.headSHA
+            ),
+            options: PipelineText.approvalOptions
+        )
+    }
+
+    private mutating func handleFailure(_ failed: WorkflowRun, issue: Issue) {
+        guard !issue.isBlocked, !busy.contains(issue.number) else { return }
+        let handled = runs(.triage, for: issue.number).contains {
+            $0.startedAt >= failed.createdAt
+        }
+        guard !handled else { return }
+        if runs(.code, for: issue.number).count
+            < snapshot.settings.attemptLimit
+        {
+            start(
+                .triage,
+                issue: issue.number,
+                task: .triageFailure(workflowRunID: failed.id)
+            )
+        } else {
+            askAndBlock(
+                issue,
+                id: failed.id,
+                role: .triage,
+                prompt: PipelineText.attemptLimit(issue: issue.number)
+            )
+        }
+    }
+
+    // MARK: Rule 8
+
+    private mutating func processComments() {
+        for issue in snapshot.issues {
+            let comments = (snapshot.comments[issue.number] ?? [])
+                .sorted { $0.createdAt < $1.createdAt }
+            for comment in comments
+            where !snapshot.processedCommentIDs.contains(comment.id) {
+                if comment.marker != nil
+                    || !allowed.contains(comment.author.lowercased())
+                    || issue.status.isClosed
+                {
+                    actions.append(.markProcessed(commentID: comment.id))
+                } else if !busy.contains(issue.number) {
+                    start(
+                        .triage,
+                        issue: issue.number,
+                        task: .triageComment(commentID: comment.id)
+                    )
+                    actions.append(.markProcessed(commentID: comment.id))
+                }
+            }
+        }
+    }
+}
+
+nonisolated private enum PipelineText {
+    static let approvalOptions = [
+        String(localized: "Pipeline.Question.Approve", defaultValue: "Approve"),
+        String(localized: "Pipeline.Question.Reject", defaultValue: "Reject")
+    ]
+
+    static func approval(pullRequest: Int) -> String {
+        String(
+            localized: "Pipeline.Question.Approval",
+            defaultValue: """
+                Pull request #\(pullRequest) changes workflow or build \
+                scripts. Run the build anyway?
+                """
+        )
+    }
+
+    static func attemptLimit(issue: Int) -> String {
+        String(
+            localized: "Pipeline.Question.AttemptLimit",
+            defaultValue: """
+                #\(issue) did not get past the attempt limit. How should \
+                it continue?
+                """
+        )
+    }
+}
