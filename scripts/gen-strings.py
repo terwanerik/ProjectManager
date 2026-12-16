@@ -12,9 +12,13 @@ PAT = re.compile(
 def unescape(s):
     return s.encode().decode('unicode_escape').encode('latin1').decode()
 
+_WORDS = 'count|number|attempt|minutes|seconds|limit|total|index|issue|pr|code|workflows|pullRequest|status'
+_CAP = '|'.join(w[0].upper() + w[1:] for w in _WORDS.split('|'))
+# A whole lowercase word (not the tail of "account"), or a camelCase tail
+# such as "issueCount".
 INTLIKE = re.compile(
-    r'(count|number|attempt|minutes|seconds|limit|total|index|issue|pr)'
-    r'\s*\)?$', re.I)
+    rf'(?:(?<![A-Za-z])(?:{_WORDS})|(?:{_CAP}))'
+    r'\s*\)?$')
 
 def specifiers(v):
     """`\\(expr)` -> %lld for count-like expressions, else %@;

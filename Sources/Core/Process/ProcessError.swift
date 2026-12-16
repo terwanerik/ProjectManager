@@ -15,7 +15,7 @@ nonisolated public enum ProcessError: Error, LocalizedError, Equatable {
         case .nonZeroExit(let status, let message):
             String(
                 localized: "Error.ProcessError.nonZeroExit",
-                defaultValue: "The process exited with \(status): \(message)"
+                defaultValue: "The process exited with \(Int(status)): \(message)"
             )
         case .notFound(let name):
             String(

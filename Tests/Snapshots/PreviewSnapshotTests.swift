@@ -25,9 +25,25 @@ nonisolated private let snapshotsEnabled =
 /// The files covered here, for `PreviewCoverageTests`.
 enum PreviewSnapshotFiles {
 	static let all: [String] = [
+		"ActionsView",
 		"AgentBadge",
+		"AgentRow",
+		"AgentsView",
+		"AppSettingsView",
+		"BoardColumnView",
+		"BoardView",
+		"CoordinatorView",
 		"Glyph",
+		"IssueCard",
+		"IssueInspectorView",
+		"LabelChip",
+		"LogView",
+		"MenuBarPanel",
+		"NeedsYouView",
 		"RelayTrack",
+		"RepositoriesView",
+		"RepositorySettingsView",
+		"RepositoryWindowView",
 	]
 }
 
@@ -39,8 +55,24 @@ struct ComponentSnapshotTests {
 		try await verify("AgentBadge")
 	}
 
+	@Test func boardColumnView() async throws {
+		try await verify("BoardColumnView")
+	}
+
 	@Test func glyph() async throws {
 		try await verify("Glyph")
+	}
+
+	@Test func issueCard() async throws {
+		try await verify("IssueCard")
+	}
+
+	@Test func labelChip() async throws {
+		try await verify("LabelChip")
+	}
+
+	@Test func needsYouView() async throws {
+		try await verify("NeedsYouView")
 	}
 
 	@Test func relayTrack() async throws {
@@ -52,5 +84,51 @@ struct ComponentSnapshotTests {
 @MainActor
 @Suite(.serialized, .enabled(if: snapshotsEnabled))
 struct ScreenSnapshotTests {
+	@Test func actionsView() async throws {
+		try await verify("ActionsView")
+	}
 
+	@Test func agentRow() async throws {
+		try await verify("AgentRow")
+	}
+
+	@Test func agentsView() async throws {
+		try await verify("AgentsView")
+	}
+
+	@Test func appSettingsView() async throws {
+		try await verify("AppSettingsView")
+	}
+
+	@Test func boardView() async throws {
+		try await verify("BoardView")
+	}
+
+	@Test func coordinatorView() async throws {
+		try await verify("CoordinatorView")
+	}
+
+	@Test func issueInspectorView() async throws {
+		try await verify("IssueInspectorView")
+	}
+
+	@Test func logView() async throws {
+		try await verify("LogView")
+	}
+
+	@Test func menuBarPanel() async throws {
+		try await verify("MenuBarPanel")
+	}
+
+	@Test func repositoriesView() async throws {
+		try await verify("RepositoriesView")
+	}
+
+	@Test func repositorySettingsView() async throws {
+		try await verify("RepositorySettingsView")
+	}
+
+	@Test func repositoryWindowView() async throws {
+		try await verify("RepositoryWindowView")
+	}
 }

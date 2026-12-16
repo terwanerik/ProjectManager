@@ -75,3 +75,7 @@ All read-only against real services (2026-12-16).
 - Commons (Shotty) is reachable; latest tag `0.2.3`.
 - The Claude plan's 5-hour window was at 83 % during this spike; the build
   itself may hit it.
+- Session folder name (verified): every non-alphanumeric character of the
+  cwd becomes `-` (`/private/tmp/pm spike_A.b` →
+  `-private-tmp-pm-spike-A-b`). Worktrees under "Application Support" have a
+  space, so replacing only `/` and `.` is wrong.
