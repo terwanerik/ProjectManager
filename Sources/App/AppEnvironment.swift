@@ -20,6 +20,7 @@ public final class AppEnvironment {
     public let loginItem: any LoginItemService
     public let localRepositories: any LocalRepositoryService
     public let workflowInstaller: any WorkflowInstaller
+    public let setupService: any SetupService
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
@@ -52,6 +53,7 @@ public final class AppEnvironment {
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
         workflowInstaller: any WorkflowInstaller,
+        setupService: any SetupService,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
@@ -75,6 +77,7 @@ public final class AppEnvironment {
         self.loginItem = loginItem
         self.localRepositories = localRepositories
         self.workflowInstaller = workflowInstaller
+        self.setupService = setupService
         self.paths = paths
         self.sync = sync
         self.driver = driver
@@ -116,6 +119,7 @@ public final class AppEnvironment {
             loginItem: MockLoginItemService(),
             localRepositories: MockLocalRepositoryService(),
             workflowInstaller: MockWorkflowInstaller(),
+            setupService: MockSetupService(),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -177,10 +181,27 @@ public final class AppEnvironment {
                 locator: locator
             ),
             workflowInstaller: DefaultWorkflowInstaller(github: github),
+            setupService: DefaultSetupService(
+                runner: processRunner,
+                locator: locator
+            ),
             paths: paths,
             locator: locator,
             isLive: true
         )
+    }
+
+    /// Whether the setup window should open: not seen yet, or a required
+    /// check fails. Never in demo mode.
+    public func needsSetup() async -> Bool {
+        guard isLive else { return false }
+        let checks = await setupService.runChecks()
+        let failing = checks.contains {
+            if !$0.isRequired { return false }
+            if case .ok = $0.status { return false }
+            return $0.status != .notApplicable
+        }
+        return !workspace.settings.hasCompletedSetup || failing
     }
 
     /// Loads settings and repositories, then starts the background loop.
@@ -282,6 +303,7 @@ public final class AppEnvironment {
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
         workflowInstaller: any WorkflowInstaller,
+        setupService: any SetupService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -320,6 +342,7 @@ public final class AppEnvironment {
             loginItem: loginItem,
             localRepositories: localRepositories,
             workflowInstaller: workflowInstaller,
+            setupService: setupService,
             paths: paths,
             sync: sync,
             driver: driver,

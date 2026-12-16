@@ -26,13 +26,16 @@ public struct CoordinatorText {
         localized: "Coordinator.Proposal.Discard",
         defaultValue: "Discard"
     )
-    public var unavailableTitle = String(
-        localized: "Coordinator.Unavailable.Title",
-        defaultValue: "Rex is not running"
+    public var terminalNote = String(
+        localized: "Coordinator.Terminal.Note",
+        defaultValue: """
+            Rex isn't running, so the Coordinator runs in Terminal. \
+            Its replies and proposed settings show here.
+            """
     )
-    public var unavailableDescription = String(
-        localized: "Coordinator.Unavailable.Description",
-        defaultValue: "Start Rex, then open this tab again. Try rex ls."
+    public var openTerminalTitle = String(
+        localized: "Coordinator.Terminal.OpenTitle",
+        defaultValue: "Open in Terminal"
     )
     public var noFolder = String(
         localized: "Coordinator.NoFolder",
@@ -54,11 +57,12 @@ public protocol CoordinatorViewModel: AnyObject, Observable {
     var subtitle: String { get }
     var messages: [CoordinatorMessage] { get }
     var proposalLines: [DiffLine] { get }
-    var isAvailable: Bool { get }
+    var mode: CoordinatorMode { get }
     var draft: String { get set }
     var canSend: Bool { get }
     var errorMessage: String? { get set }
     func start() async
+    func openTerminal() async -> URL?
     func send() async
     func applyProposal() async
     func discardProposal() async
@@ -72,7 +76,7 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     private let store: any SettingsStore
 
     public var draft = ""
-    public var isAvailable = true
+    public var mode = CoordinatorMode.rex
     public var errorMessage: String?
     public let text = CoordinatorText.standard
 
@@ -111,25 +115,22 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     }
 
     public var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        mode == .rex
+            && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public func start() async {
-        isAvailable = await coordinator.isAvailable()
-        guard isAvailable else { return }
-        guard
-            let path = workspace.settings(for: repository.id).localPath
-        else {
+        mode = await coordinator.isAvailable() ? .rex : .terminal
+        guard let clone = cloneURL() else {
             errorMessage = text.noFolder
             return
         }
-        do {
-            try await coordinator.open(
-                for: repository,
-                clone: URL(filePath: path)
-            )
-        } catch {
-            errorMessage = error.localizedDescription
+        if mode == .rex {
+            do {
+                try await coordinator.open(for: repository, clone: clone)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
         }
         let transcript = await coordinator.transcript(for: repository)
         let proposals = await store.proposals()
@@ -140,6 +141,29 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
         } onCancel: {
             proposalsTask.cancel()
         }
+    }
+
+    public func openTerminal() async -> URL? {
+        guard let clone = cloneURL() else {
+            errorMessage = text.noFolder
+            return nil
+        }
+        do {
+            let url = try await coordinator.openInTerminal(
+                for: repository,
+                clone: clone
+            )
+            errorMessage = nil
+            return url
+        } catch {
+            errorMessage = error.localizedDescription
+            return nil
+        }
+    }
+
+    private func cloneURL() -> URL? {
+        workspace.settings(for: repository.id).localPath
+            .map { URL(filePath: $0) }
     }
 
     private func follow(
@@ -195,26 +219,27 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
 public final class MockCoordinatorViewModel: CoordinatorViewModel {
     public var messages: [CoordinatorMessage]
     public var proposalLines: [DiffLine]
-    public var isAvailable: Bool
+    public var mode: CoordinatorMode
     public var draft = ""
     public var errorMessage: String?
     public let text = CoordinatorText.standard
     public let title = "Coordinator"
     public let subtitle = "Rex session pm-tabbook · Sonnet 5.5"
 
-    public var canSend: Bool { !draft.isEmpty }
+    public var canSend: Bool { mode == .rex && !draft.isEmpty }
 
     public init(
         messages: [CoordinatorMessage] = [],
         proposalLines: [DiffLine] = [],
-        isAvailable: Bool = true
+        mode: CoordinatorMode = .rex
     ) {
         self.messages = messages
         self.proposalLines = proposalLines
-        self.isAvailable = isAvailable
+        self.mode = mode
     }
 
     public func start() async {}
+    public func openTerminal() async -> URL? { nil }
     public func send() async {}
     public func applyProposal() async {}
     public func discardProposal() async {}

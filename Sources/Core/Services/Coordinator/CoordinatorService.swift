@@ -7,6 +7,12 @@ nonisolated public protocol CoordinatorService: Sendable {
         for repository: Repository,
         clone: URL
     ) async throws(CoordinatorError)
+    /// Writes a script that runs the Coordinator's Claude session in
+    /// Terminal and returns it; open it to start the session.
+    func openInTerminal(
+        for repository: Repository,
+        clone: URL
+    ) async throws(CoordinatorError) -> URL
     func send(
         _ text: String,
         to repository: Repository

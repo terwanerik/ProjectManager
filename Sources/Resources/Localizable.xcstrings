@@ -1563,34 +1563,34 @@
       },
       "extractionState": "manual"
     },
+    "Coordinator.Terminal.Note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex isn't running, so the Coordinator runs in Terminal. Its replies and proposed settings show here."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Coordinator.Terminal.OpenTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Terminal"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Coordinator.Title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Coordinator"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Coordinator.Unavailable.Description": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start Rex, then open this tab again. Try rex ls."
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Coordinator.Unavailable.Title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rex is not running"
           }
         }
       },
@@ -3037,6 +3037,744 @@
       },
       "extractionState": "manual"
     },
+    "Setup.Action.CheckAgain": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Action.Continue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Action.ContinueAnyway": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue anyway"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.InstallFirst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Claude Code first"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.LoginStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.OtherMethod": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in with %@; agents need a claude.ai login for connectors such as the design canvas."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents need a signed-in Claude account."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.SignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in (claude.ai)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.SignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude sign-in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeAuth.Unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read the sign-in status."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.InstallStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runs the agents that work on your issues."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.TooOld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version can't run background sessions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.ClaudeCode.UpdateStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Claude Code."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command line developer tools are missing."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provides git, which every repository operation uses."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the command line developer tools."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommandLineTools.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command line tools"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPG signing"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPGMissing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit signing is on, but GPG isn't available."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.GPGStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install GPG with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents commit for you, so signing must work unattended."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.SSH": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agents can't sign commits with SSH keys yet: the sandbox blocks the SSH agent. Use GPG signing, or disable signing for agent commits."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.CommitSigning.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit signing"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.CopyCommand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the command into Terminal:"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to fix"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Fix.LearnMore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Learn more"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.InstallFirst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the GitHub CLI first"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.LoginStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with the GitHub CLI."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.MissingScopes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token lacks these scopes: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs repo and workflow access to manage issues and create workflow files."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.RefreshStep": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the missing scopes to your login."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedIn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedInAs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.SignedOut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in to GitHub."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub sign-in"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubAuth.UnknownScopes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read the token's scopes; it needs Contents, Issues, Pull requests, Actions and Workflows write access."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Broken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GitHub CLI doesn't run."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The GitHub CLI isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Talks to GitHub for issues, pull requests and Actions."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the GitHub CLI with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.GitHubCLI.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub CLI"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Intro.Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project Manager drives Claude Code and the GitHub CLI on this Mac. These checks make sure both are installed and signed in."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jq isn't installed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent's path guard uses it to check tool calls."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install jq with Homebrew."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Jq.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jq"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Installed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Rex the Coordinator opens in Terminal instead."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets the app drive the Coordinator session."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Rex and open it once to manage the Coordinator from the app."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Rex.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rex"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Section.Optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Section.Required": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Summary.Missing": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld required item needs attention."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld required items need attention."
+                }
+              }
+            }
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Summary.Ready": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything's ready."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Window.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building Xcode projects needs Xcode."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Purpose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds and tests Xcode projects."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Step": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Xcode from the App Store"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Setup.Xcode.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Shell.Connection.Offline": {
       "localizations": {
         "en": {
@@ -3087,6 +3825,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "This Mac"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.CheckSetup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Setup…"
           }
         }
       },

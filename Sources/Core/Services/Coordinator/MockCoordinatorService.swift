@@ -6,6 +6,7 @@ public actor MockCoordinatorService: CoordinatorService {
     public var error: CoordinatorError?
     public private(set) var calls: [String] = []
     public private(set) var openedClones: [URL] = []
+    public var terminalURL = URL(filePath: "/tmp/coordinator.command")
 
     public init(
         available: Bool = true,
@@ -36,6 +37,18 @@ public actor MockCoordinatorService: CoordinatorService {
         calls.append("open \(repository.id)")
         openedClones.append(clone)
         if let error { throw error }
+    }
+
+    public func setTerminalURL(_ url: URL) { terminalURL = url }
+
+    public func openInTerminal(
+        for repository: Repository,
+        clone: URL
+    ) async throws(CoordinatorError) -> URL {
+        calls.append("openInTerminal \(repository.id)")
+        openedClones.append(clone)
+        if let error { throw error }
+        return terminalURL
     }
 
     public func send(

@@ -56,6 +56,46 @@ struct DefaultCoordinatorServiceTests {
         #expect(new.contains("/tmp/pm-test/settings.proposed.json"))
     }
 
+    @Test func terminalScriptStartsThenResumesSession() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "pm-\(UUID().uuidString)")
+        defer {
+            do {
+                try FileManager.default.removeItem(at: root)
+            } catch {}
+        }
+        let service = DefaultCoordinatorService(
+            runner: MockProcessRunner(),
+            locator: MockExecutableLocator(),
+            settings: MockSettingsStore(),
+            paths: AppPaths(root: root),
+            claudeProjects: root.appending(path: "claude")
+        )
+        let clone = URL(filePath: "/tmp/my clone")
+        let url = try await service.openInTerminal(
+            for: repository,
+            clone: clone
+        )
+        #expect(url == root.appending(path: "coordinator/o-TabBook.command"))
+        let mode = try FileManager.default.attributesOfItem(
+            atPath: url.path
+        )[.posixPermissions] as? Int
+        #expect(mode == 0o755)
+        let first = try String(contentsOf: url, encoding: .utf8)
+        #expect(first.hasPrefix("#!/bin/zsh\ncd '/tmp/my clone'\nexec "))
+        #expect(first.contains("'/usr/bin/claude' '--model'"))
+        #expect(first.contains("'--session-id' '"))
+        let id = try #require(
+            first.components(separatedBy: "'--session-id' '").last?
+                .prefix(36)
+        )
+        #expect(String(id) == id.lowercased())
+        _ = try await service.openInTerminal(for: repository, clone: clone)
+        let second = try String(contentsOf: url, encoding: .utf8)
+        #expect(second.contains("'--resume' '\(id)'"))
+        #expect(!second.contains("--session-id"))
+    }
+
     @Test func openSkipsAnExistingSession() async throws {
         let runner = MockProcessRunner(
             outputs: [

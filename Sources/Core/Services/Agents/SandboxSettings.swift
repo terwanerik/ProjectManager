@@ -162,6 +162,6 @@ nonisolated public struct SandboxSettings: Sendable {
     }
 
     private static func shellQuoted(_ path: String) -> String {
-        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        ShellQuoting.quoted(path)
     }
 }

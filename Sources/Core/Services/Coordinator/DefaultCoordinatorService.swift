@@ -50,15 +50,58 @@ public actor DefaultCoordinatorService: CoordinatorService {
         if list.stdout.components(separatedBy: .whitespacesAndNewlines)
             .contains(name) { return }
         let sessionID = UUID()
-        let arguments = try await newSessionArguments(
-            name: name,
-            clone: clone,
+        let claude = try await claudeArguments(
+            sessionFlag: "--session-id",
             sessionID: sessionID,
             repository: repository
         )
+        let arguments = [
+            "new", name, "--json", "--cwd", clone.path, "--"
+        ] + claude
         let output = try await rex(arguments, directory: nil)
         guard output.status == 0 else { throw .sendFailed(output.stderr) }
         sessionIDs[repository.id] = sessionID
+    }
+
+    public func openInTerminal(
+        for repository: Repository,
+        clone: URL
+    ) async throws(CoordinatorError) -> URL {
+        clones[repository.id] = clone
+        let known = sessionIDs[repository.id]
+        let sessionID = known ?? UUID()
+        let claude = try await claudeArguments(
+            sessionFlag: known == nil ? "--session-id" : "--resume",
+            sessionID: sessionID,
+            repository: repository
+        )
+        sessionIDs[repository.id] = sessionID
+        let script = paths.coordinatorScript(for: repository)
+        let body = """
+            #!/bin/zsh
+            cd \(ShellQuoting.quoted(clone.path))
+            exec \(claude.map(ShellQuoting.quoted).joined(separator: " "))
+
+            """
+        do {
+            try FileManager.default.createDirectory(
+                at: script.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            do {
+                try FileManager.default.removeItem(at: script)
+            } catch {
+                logger.debug("No old script: \(error.localizedDescription)")
+            }
+            try body.write(to: script, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o755],
+                ofItemAtPath: script.path
+            )
+        } catch {
+            throw .sendFailed(error.localizedDescription)
+        }
+        return script
     }
 
     public func send(
@@ -105,9 +148,9 @@ public actor DefaultCoordinatorService: CoordinatorService {
         String(clone.path.map { $0.isLetter || $0.isNumber ? $0 : "-" })
     }
 
-    private func newSessionArguments(
-        name: String,
-        clone: URL,
+    /// The claude command line, shared by Rex and Terminal sessions.
+    private func claudeArguments(
+        sessionFlag: String,
         sessionID: UUID,
         repository: Repository
     ) async throws(CoordinatorError) -> [String] {
@@ -131,9 +174,9 @@ public actor DefaultCoordinatorService: CoordinatorService {
             claude = loaded.claudePath
         }
         return [
-            "new", name, "--json", "--cwd", clone.path, "--", claude,
+            claude,
             "--model", model,
-            "--session-id", sessionID.uuidString,
+            sessionFlag, sessionID.uuidString.lowercased(),
             "--append-system-prompt",
             Self.prompt(proposed: paths.proposedSettings)
         ]
@@ -226,7 +269,7 @@ public actor DefaultCoordinatorService: CoordinatorService {
             directoryHint: .isDirectory
         )
         if let id = sessionIDs[repository.id] {
-            let file = folder.appending(path: "\(id.uuidString).jsonl")
+            let file = folder.appending(path: "\(id.uuidString.lowercased()).jsonl")
             return FileManager.default.fileExists(atPath: file.path)
                 ? file : nil
         }

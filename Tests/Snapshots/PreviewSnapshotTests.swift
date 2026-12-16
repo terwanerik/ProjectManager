@@ -46,6 +46,7 @@ enum PreviewSnapshotFiles {
 		"RepositoriesView",
 		"RepositorySettingsView",
 		"RepositoryWindowView",
+		"SetupView",
 	]
 }
 
@@ -136,5 +137,9 @@ struct ScreenSnapshotTests {
 
 	@Test func repositoryWindowView() async throws {
 		try await verify("RepositoryWindowView")
+	}
+
+	@Test func setupView() async throws {
+		try await verify("SetupView")
 	}
 }

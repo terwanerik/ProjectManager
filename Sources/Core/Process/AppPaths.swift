@@ -30,6 +30,14 @@ nonisolated public struct AppPaths: Sendable {
         root.appending(path: "cache", directoryHint: .isDirectory)
     }
 
+    /// The `.command` script that opens the Coordinator in Terminal.
+    public func coordinatorScript(for repository: Repository) -> URL {
+        root.appending(path: "coordinator", directoryHint: .isDirectory)
+            .appending(
+                path: "\(repository.owner)-\(repository.name).command"
+            )
+    }
+
     public var runs: URL { root.appending(path: "runs.json") }
 
     public func worktree(for repositoryID: String, issue: Int) -> URL {

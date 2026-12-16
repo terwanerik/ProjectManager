@@ -65,12 +65,51 @@ struct CoordinatorViewModelTests {
         #expect(await coordinator.openedClones.isEmpty)
     }
 
-    @Test func unavailableRexSkipsOpen() async {
-        let coordinator = MockCoordinatorService(available: false)
-        let model = makeModel(coordinator: coordinator)
+    @Test func unavailableRexUsesTerminalAndFollowsTranscript() async {
+        let message = CoordinatorMessage(
+            id: "1",
+            author: .coordinator,
+            text: "Hi",
+            date: nil
+        )
+        let coordinator = MockCoordinatorService(
+            available: false,
+            messages: [repository.id: [message]]
+        )
+        let model = makeModel(coordinator: coordinator, localPath: "/tmp/c")
         await model.start()
-        #expect(!model.isAvailable)
-        #expect(await coordinator.calls == ["isAvailable"])
+        #expect(model.mode == .terminal)
+        #expect(model.messages == [message])
+        #expect(!(await coordinator.calls.contains("open \(repository.id)")))
+    }
+
+    @Test func canSendIsFalseInTerminalMode() async {
+        let model = makeModel(
+            coordinator: MockCoordinatorService(available: false),
+            localPath: "/tmp/c"
+        )
+        await model.start()
+        model.draft = "hello"
+        #expect(!model.canSend)
+    }
+
+    @Test func openTerminalReturnsScriptURL() async {
+        let coordinator = MockCoordinatorService(available: false)
+        let url = URL(filePath: "/tmp/x.command")
+        await coordinator.setTerminalURL(url)
+        let model = makeModel(coordinator: coordinator, localPath: "/tmp/c")
+        #expect(await model.openTerminal() == url)
+        #expect(
+            await coordinator.openedClones == [URL(filePath: "/tmp/c")]
+        )
+    }
+
+    @Test func openTerminalFailureSetsErrorMessage() async {
+        let coordinator = MockCoordinatorService(available: false)
+        await coordinator.setError(.sendFailed("boom"))
+        let model = makeModel(coordinator: coordinator, localPath: "/tmp/c")
+        #expect(await model.openTerminal() == nil)
+        #expect(model.errorMessage != nil)
     }
 
     @Test func sendClearsDraftAndSends() async {

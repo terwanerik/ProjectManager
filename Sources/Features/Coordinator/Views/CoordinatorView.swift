@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct CoordinatorView<Model: CoordinatorViewModel>: View {
     @State private var viewModel: Model
+    @Environment(\.openURL) private var openURL
 
     public init(viewModel: Model) {
         _viewModel = State(initialValue: viewModel)
@@ -9,18 +10,15 @@ public struct CoordinatorView<Model: CoordinatorViewModel>: View {
 
     public var body: some View {
         Group {
-            if viewModel.isAvailable {
-                Transcript(viewModel: viewModel)
-                    .safeAreaInset(edge: .bottom) {
+            Transcript(viewModel: viewModel)
+                .safeAreaInset(edge: .bottom) {
+                    switch viewModel.mode {
+                    case .rex:
                         Composer(viewModel: viewModel)
+                    case .terminal:
+                        TerminalBar(viewModel: viewModel) { openURL($0) }
                     }
-            } else {
-                ContentUnavailableView(
-                    viewModel.text.unavailableTitle,
-                    image: "Glyph/coordinator",
-                    description: Text(viewModel.text.unavailableDescription)
-                )
-            }
+                }
         }
         .navigationTitle(viewModel.title)
         .navigationSubtitle(viewModel.subtitle)
@@ -147,6 +145,37 @@ private struct ProposalCard<Model: CoordinatorViewModel>: View {
     }
 }
 
+private struct TerminalBar<Model: CoordinatorViewModel>: View {
+    private let viewModel: Model
+    private let open: (URL) -> Void
+
+    init(viewModel: Model, open: @escaping (URL) -> Void) {
+        self.viewModel = viewModel
+        self.open = open
+    }
+
+    var body: some View {
+        HStack(spacing: Padding.s) {
+            Text(viewModel.text.terminalNote)
+                .font(.pmCallout)
+                .foregroundStyle(Palette.ink2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(viewModel.text.openTerminalTitle) {
+                Task {
+                    if let url = await viewModel.openTerminal() {
+                        open(url)
+                    }
+                }
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .padding(Padding.s)
+        .glassEffect(.regular, in: .rect(cornerRadius: Radius.panel))
+        .padding(.horizontal, Padding.l)
+        .padding(.bottom, Padding.s)
+    }
+}
+
 private struct Composer<Model: CoordinatorViewModel>: View {
     private let viewModel: Model
 
@@ -231,10 +260,13 @@ private func previewDiff() -> [DiffLine] {
     .shottyLayout(.screen)
 }
 
-#Preview("Rex not running") {
+#Preview("Terminal mode") {
     NavigationStack {
         CoordinatorView(
-            viewModel: MockCoordinatorViewModel(isAvailable: false)
+            viewModel: MockCoordinatorViewModel(
+                messages: previewMessages(),
+                mode: .terminal
+            )
         )
     }
     .shottyLayout(.screen)

@@ -52,7 +52,9 @@ def multiline(body):
 # Keys whose count picks a plural form: key -> the English "one" form.
 # The defaultValue in code is the "other" form; the catalog gets both as
 # plural variations, so String(localized:) picks by the count at runtime.
-PLURALS = {}
+PLURALS = {
+    "Setup.Summary.Missing": "%lld required item needs attention.",
+}
 
 def unit(value):
     return {"stringUnit": {"state": "translated", "value": value}}

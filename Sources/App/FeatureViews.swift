@@ -92,6 +92,27 @@ public enum FeatureViews {
         )
     }
 
+    public static func setup(
+        environment: AppEnvironment,
+        onContinue: @escaping () -> Void
+    ) -> some View {
+        SetupView(
+            viewModel: DefaultSetupViewModel(
+                workspace: environment.workspace,
+                setupService: environment.setupService,
+                settingsStore: environment.settingsStore
+            ),
+            onContinue: onContinue
+        )
+    }
+
+    /// The setup window's content; continuing closes the window.
+    public static func setupWindow(
+        environment: AppEnvironment
+    ) -> some View {
+        SetupScreen(environment: environment)
+    }
+
     public static func appSettings(
         environment: AppEnvironment
     ) -> some View {
@@ -153,4 +174,22 @@ private struct AppSettingsScreen: View {
             }
         }
     }
+}
+
+/// Closes the setup window once the user continues.
+private struct SetupScreen: View {
+    @Environment(\.dismissWindow) private var dismissWindow
+    private let environment: AppEnvironment
+
+    init(environment: AppEnvironment) {
+        self.environment = environment
+    }
+
+    var body: some View {
+        FeatureViews.setup(environment: environment) {
+            dismissWindow(id: SetupScreen.windowID)
+        }
+    }
+
+    static let windowID = "setup"
 }

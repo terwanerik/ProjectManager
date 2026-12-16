@@ -7,6 +7,16 @@ public struct ShellMenuCommands: Commands {
     public init() {}
 
     public var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button(
+                String(
+                    localized: "Shell.Menu.CheckSetup",
+                    defaultValue: "Check Setup…"
+                )
+            ) {
+                openWindow(id: "setup")
+            }
+        }
         CommandGroup(replacing: .newItem) {
             Button(
                 String(localized: "Shell.Menu.NewTab", defaultValue: "New Tab")

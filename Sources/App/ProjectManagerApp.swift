@@ -41,11 +41,25 @@ public struct ProjectManagerApp: App {
                         await environment.shutDown()
                     }
                     await environment.start()
+                    if await environment.needsSetup() {
+                        openWindow(id: "setup")
+                    }
                 }
         } defaultValue: {
             .repositories
         }
         .commands { ShellMenuCommands() }
+
+        Window(
+            String(
+                localized: "Setup.Window.Title",
+                defaultValue: "Set Up Project Manager"
+            ),
+            id: "setup"
+        ) {
+            FeatureViews.setupWindow(environment: environment)
+        }
+        .windowResizability(.contentSize)
 
         Settings {
             FeatureViews.appSettings(environment: environment)
