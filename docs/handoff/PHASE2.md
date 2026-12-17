@@ -204,9 +204,13 @@ verified ones).
   Read|Edit|Write|MultiEdit|Glob|Grep|NotebookEdit. `func write(to: URL,
   worktree: URL, guardScript: URL) throws`.
 - `DefaultWorktreeService` (actor, uses `ProcessRunner` + `git`, `AppPaths`):
-  `prepare` clones `git@github.com:<id>.git` into `clone(for:)` if missing
-  (`git clone`), `git fetch origin`, `git worktree add -B <branch>
-  <worktree> origin/<defaultBranch>` (reuse if exists). `hasUnpushedWork`:
+  `prepare(_:clone:issue:branch:)` takes the repository's local folder
+  (`AppSettings` `localPath`, passed in by `PipelineDriver`), checks it with
+  `git rev-parse --git-dir` (throws `.notARepository` if that fails; it never
+  clones), runs `git fetch origin`, then returns `<worktree>`
+  (`AppPaths.worktree(for:issue:)`) as is if `<worktree>/.git` exists, else
+  creates its parent folder and runs `git worktree add -B <branch> <worktree>
+  origin/<defaultBranch>` in the local folder. `hasUnpushedWork`:
   `git status --porcelain` non-empty OR `git log @{u}..HEAD` / no upstream
   with commits beyond origin default → true. `remove(at:discardingWork:)`
   refuses with `.unpushedWork` unless discarding; then `git worktree remove
