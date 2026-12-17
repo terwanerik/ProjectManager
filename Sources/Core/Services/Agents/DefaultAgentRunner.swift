@@ -14,7 +14,7 @@ public actor DefaultAgentRunner: AgentRunner {
     }
 
     nonisolated private struct SessionDTO: Decodable {
-        let id: String
+        let id: String?
         let sessionId: String
         let state: String?
     }
@@ -103,8 +103,7 @@ public actor DefaultAgentRunner: AgentRunner {
             "--settings", request.settingsFile.path,
             request.resume ? "--resume" : "--session-id",
             request.run.sessionID.uuidString.lowercased(),
-            "--permission-mode", "acceptEdits",
-            "--permission-prompts", "none",
+            "--permission-mode", "dontAsk",
             "--name", "\(name) \(run.role.name)"
         ]
     }
@@ -236,13 +235,15 @@ public actor DefaultAgentRunner: AgentRunner {
         guard let match = sessions.first(
             where: { $0.sessionId.lowercased() == wanted }
         ) else { return nil }
+        // Interactive sessions have no id; background ones always do.
+        guard let id = match.id else { return nil }
         let state: BackgroundState = switch match.state {
         case "done": .done
         case "stopped": .stopped
         case "blocked": .waiting
         default: .running
         }
-        return BackgroundSession(id: match.id, state: state)
+        return BackgroundSession(id: id, state: state)
     }
 
     // MARK: Helpers
