@@ -9,7 +9,7 @@ struct PipelineEngineCommentTests {
         _ comments: [ProjectManager.Comment],
         issue: ProjectManager.Issue = F.issue(
             1,
-            status: .inProgress,
+            status: .inReview,
             labels: ["ready"]
         ),
         runs: [AgentRun] = [],
