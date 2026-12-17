@@ -290,10 +290,7 @@ public final class AppEnvironment {
             runStore: runStore,
             paths: paths,
             // The agent runner writes the sandbox settings itself.
-            writeSettings: {
-                $0.deletingLastPathComponent()
-                    .appending(path: "\($0.lastPathComponent).settings.json")
-            },
+            writeSettings: { paths.settingsFile(forWorktree: $0) },
             engine: pipeline,
             collaborators: { sync.collaborators(for: $0) }
         )

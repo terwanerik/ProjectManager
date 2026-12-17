@@ -1,10 +1,24 @@
 import Foundation
+import OSLog
 
 /// One `git worktree` per issue, added from the repository's local folder.
 public actor DefaultWorktreeService: WorktreeService {
     private let runner: any ProcessRunner
     private let locator: any ExecutableLocator
     private let paths: AppPaths
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "DefaultWorktreeService"
+    )
+
+    /// The part of a DerivedData folder's `info.plist` that is read.
+    private nonisolated struct DerivedDataInfo: Decodable {
+        let workspacePath: String
+
+        private enum CodingKeys: String, CodingKey {
+            case workspacePath = "WorkspacePath"
+        }
+    }
 
     public init(
         runner: any ProcessRunner = DefaultProcessRunner(),
@@ -118,6 +132,167 @@ public actor DefaultWorktreeService: WorktreeService {
             }
         }
         return result
+    }
+
+    public func cleanUp(
+        _ repository: Repository,
+        clone: URL,
+        issue: Int,
+        branch: String,
+        mergedHead: String
+    ) async throws(WorktreeError) {
+        let gitDir = try await git(
+            ["rev-parse", "--git-dir"],
+            in: clone,
+            allowFailure: true
+        )
+        guard gitDir.status == 0 else { throw .notARepository }
+        let worktree = paths.worktree(for: repository.id, issue: issue)
+        try await ensureCommit(mergedHead, in: clone)
+        if FileManager.default.fileExists(
+            atPath: worktree.appending(path: ".git").path
+        ) {
+            try await removeMerged(
+                worktree,
+                clone: clone,
+                mergedHead: mergedHead
+            )
+        }
+        // The worktree is gone: log failures and carry on.
+        await attempt(["worktree", "prune"], in: clone)
+        await deleteBranch(branch, mergedHead: mergedHead, in: clone)
+        await attempt(["fetch", "--prune", "origin"], in: clone)
+        deleteSettingsFile(of: worktree)
+        deleteDerivedData(of: worktree)
+    }
+
+    // MARK: Cleanup
+
+    /// Commits added to the pull request on GitHub may not exist locally.
+    private func ensureCommit(
+        _ sha: String,
+        in clone: URL
+    ) async throws(WorktreeError) {
+        let found = try await git(
+            ["cat-file", "-e", "\(sha)^{commit}"],
+            in: clone,
+            allowFailure: true
+        )
+        guard found.status != 0 else { return }
+        try await git(
+            ["fetch", "origin", sha],
+            in: clone,
+            allowFailure: true
+        )
+    }
+
+    private func removeMerged(
+        _ worktree: URL,
+        clone: URL,
+        mergedHead: String
+    ) async throws(WorktreeError) {
+        let status = try await git(["status", "--porcelain"], in: worktree)
+        guard
+            status.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty
+        else { throw .unpushedWork }
+        let ancestor = try await git(
+            ["merge-base", "--is-ancestor", "HEAD", mergedHead],
+            in: worktree,
+            allowFailure: true
+        )
+        guard ancestor.status == 0 else { throw .unpushedWork }
+        try await git(
+            ["worktree", "remove", "--force", worktree.path],
+            in: clone
+        )
+    }
+
+    private func attempt(_ arguments: [String], in directory: URL) async {
+        do {
+            try await git(arguments, in: directory)
+        } catch {
+            logger.error("Cleanup failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Only the app's own branches, and only when fully merged.
+    private func deleteBranch(
+        _ branch: String,
+        mergedHead: String,
+        in clone: URL
+    ) async {
+        guard branch.hasPrefix("pm/issue-") else { return }
+        let reference = "refs/heads/\(branch)"
+        do {
+            let exists = try await git(
+                ["rev-parse", "--verify", "--quiet", reference],
+                in: clone,
+                allowFailure: true
+            )
+            guard exists.status == 0 else { return }
+            let merged = try await git(
+                ["merge-base", "--is-ancestor", reference, mergedHead],
+                in: clone,
+                allowFailure: true
+            )
+            guard merged.status == 0 else {
+                logger.info("Keeping \(branch): it has unmerged commits")
+                return
+            }
+            try await git(["branch", "-D", branch], in: clone)
+        } catch {
+            logger.error("Branch delete: \(error.localizedDescription)")
+        }
+    }
+
+    private func deleteSettingsFile(of worktree: URL) {
+        let file = paths.settingsFile(forWorktree: worktree)
+        guard FileManager.default.fileExists(atPath: file.path) else { return }
+        delete(file)
+    }
+
+    private func deleteDerivedData(of worktree: URL) {
+        let root = paths.derivedData
+        guard FileManager.default.fileExists(atPath: root.path) else { return }
+        do {
+            let folders = try FileManager.default.contentsOfDirectory(
+                at: root,
+                includingPropertiesForKeys: nil,
+                options: .skipsHiddenFiles
+            )
+            for folder in folders where isBuild(of: worktree, in: folder) {
+                delete(folder)
+            }
+        } catch {
+            logger.error("DerivedData: \(error.localizedDescription)")
+        }
+    }
+
+    private func isBuild(of worktree: URL, in folder: URL) -> Bool {
+        let plist = folder.appending(path: "info.plist")
+        guard FileManager.default.fileExists(atPath: plist.path) else {
+            return false
+        }
+        do {
+            let info = try PropertyListDecoder().decode(
+                DerivedDataInfo.self,
+                from: Data(contentsOf: plist)
+            )
+            return info.workspacePath == worktree.path
+                || info.workspacePath.hasPrefix(worktree.path + "/")
+        } catch {
+            logger.error("info.plist: \(error.localizedDescription)")
+            return false
+        }
+    }
+
+    private func delete(_ url: URL) {
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            logger.error("Remove failed: \(error.localizedDescription)")
+        }
     }
 
     // MARK: Helpers
