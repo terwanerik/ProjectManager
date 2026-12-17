@@ -1,6 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {},
+    "#%lld" : {},
     "Actions.Column.Reference" : {
       "extractionState" : "manual",
       "localizations" : {
