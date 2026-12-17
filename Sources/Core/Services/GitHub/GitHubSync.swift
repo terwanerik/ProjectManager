@@ -13,7 +13,6 @@ public final class GitHubSync {
     private var collaboratorLists: [String: [String]] = [:]
     /// `updatedAt` of each issue when its comments last loaded fully.
     private var commentsFetchedFor: [String: [Int: Date]] = [:]
-    private var tasks: [String: Task<Void, Never>] = [:]
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "GitHubSync"
@@ -64,42 +63,7 @@ public final class GitHubSync {
         }
     }
 
-    /// Starts one polling loop per tracked repository. Safe to call again.
-    public func start() {
-        for repository in workspace.repositories
-        where tasks[repository.id] == nil {
-            tasks[repository.id] = Task { [weak self] in
-                while !Task.isCancelled {
-                    guard let self else { return }
-                    await self.refresh(repository)
-                    let delay = self.delay(for: repository)
-                    do {
-                        try await Task.sleep(for: .seconds(delay))
-                    } catch {
-                        return
-                    }
-                }
-            }
-        }
-        if workspace.account == nil {
-            Task { await refreshAccount() }
-        }
-    }
-
-    public func stop() {
-        tasks.values.forEach { $0.cancel() }
-        tasks = [:]
-    }
-
     // MARK: Private
-
-    private func refreshAccount() async {
-        do {
-            workspace.account = try await github.currentUser()
-        } catch {
-            logger.error("Account failed: \(error.localizedDescription)")
-        }
-    }
 
     private func refreshIssues(
         _ repository: Repository
@@ -154,16 +118,5 @@ public final class GitHubSync {
         default:
             break
         }
-    }
-
-    /// Poll interval, or until the rate limit resets if that is later.
-    private func delay(for repository: Repository) -> TimeInterval {
-        let interval = TimeInterval(
-            workspace.settings(for: repository.id).pollInterval
-        )
-        if case .rateLimited(let until) = workspace.connection {
-            return max(interval, until.timeIntervalSinceNow)
-        }
-        return interval
     }
 }
