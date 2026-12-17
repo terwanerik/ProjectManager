@@ -145,7 +145,13 @@ nonisolated public struct PromptBuilder: Sendable {
             nothing, and report PASS or FAIL with every `error:` line and \
             its file:line. When it passes, spawn a Test subagent \
             (model: \(testModel)) the same way for `\(test)`, reporting \
-            PASS or FAIL with every failing test and its file:line. Fix \
+            PASS or FAIL with every failing test and its file:line. \
+            Tell both subagents that the command's exit status alone \
+            decides the verdict: PASS when it is 0, FAIL otherwise. A \
+            passing `-quiet` run prints no result line, and that is not a \
+            failure. A pipe hides the status, so a piped command runs \
+            after `set -o pipefail`. Each subagent reports the exit \
+            status with its verdict. Fix \
             whatever they report and spawn them again, until both pass. \
             You may also have a Test subagent run other build or test \
             commands from the repository's CLAUDE.md, for example the \
