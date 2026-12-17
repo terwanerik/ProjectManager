@@ -98,15 +98,22 @@ public final class BackgroundLoop {
     /// One pass for a repository; never throws.
     public func iterate(repositoryID: String) async {
         guard
-            let repository = workspace.repositories.first(
+            var repository = workspace.repositories.first(
                 where: { $0.id == repositoryID }
             )
         else { return }
+        if repository.isPlaceholder {
+            repository = await sync.resolvePlaceholder(repository)
+            // GitHub may answer with another id (renamed or other case).
+            guard repository.id == repositoryID else { return reconcile() }
+            guard isTracked(repository) else { return }
+        }
+        // First, so the runner does not wait for a whole sync.
+        await manageRunner(repository)
+        guard isTracked(repository) else { return }
         await sync.refresh(repository)
         guard isTracked(repository) else { return }
         await refreshActions(repository)
-        guard isTracked(repository) else { return }
-        await manageRunner(repository)
         guard isTracked(repository) else { return }
         let isPaused = workspace.isPaused
             || workspace.settings(for: repository.id).isPaused

@@ -14,6 +14,8 @@ public actor MockGitHubService: GitHubService {
     public var commentsError: GitHubError?
     /// Fails only `putFile(...)`.
     public var putFileError: GitHubError?
+    /// Awaited by `issues(in:etag:)`, to hold a sync open.
+    public var issuesGate: (@Sendable () async -> Void)?
     public var branchHead = BranchHead(name: "main", sha: "base-sha")
     public var pullRequestURL = URL(string: "https://github.com/o/r/pull/1")!
     public private(set) var calls: [String] = []
@@ -65,6 +67,10 @@ public actor MockGitHubService: GitHubService {
         putFileError = error
     }
 
+    public func setIssuesGate(_ gate: (@Sendable () async -> Void)?) {
+        issuesGate = gate
+    }
+
     public func currentUser() async throws(GitHubError) -> String {
         try record("currentUser")
         return user
@@ -92,6 +98,7 @@ public actor MockGitHubService: GitHubService {
         etag: String?
     ) async throws(GitHubError) -> IssuePage {
         try record("issues \(repository.id)")
+        await issuesGate?()
         return IssuePage(
             issues: notModified ? nil : issueLists[repository.id] ?? [],
             etag: "mock-etag",

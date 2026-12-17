@@ -30,7 +30,7 @@ public final class AppEnvironment {
 
     private let locator: DefaultExecutableLocator?
     private let isLive: Bool
-    private var hasStarted = false
+    private var startTask: Task<Void, Never>?
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "AppEnvironment"
@@ -205,10 +205,16 @@ public final class AppEnvironment {
     }
 
     /// Loads settings and repositories, then starts the background loop.
-    /// Live only, and only once.
+    /// Live only, and only once; later callers wait for that first run, so
+    /// the settings are loaded when this returns.
     public func start() async {
-        guard isLive, !hasStarted else { return }
-        hasStarted = true
+        guard isLive else { return }
+        let task = startTask ?? Task { await load() }
+        startTask = task
+        await task.value
+    }
+
+    private func load() async {
         await loadSettings()
         workspace.repositories = workspace.settings.repositories.map {
             Self.placeholder(for: $0.repositoryID)
@@ -219,9 +225,10 @@ public final class AppEnvironment {
             logger.error("Account failed: \(error.localizedDescription)")
         }
         await loadRepositories()
-        _ = await notifications.requestAuthorization()
         await driver.resumeInterrupted()
         loop.reconcile()
+        // Last: the permission prompt waits for the user.
+        _ = await notifications.requestAuthorization()
     }
 
     /// Quit: stops polling, then every tracked repository's runner.
