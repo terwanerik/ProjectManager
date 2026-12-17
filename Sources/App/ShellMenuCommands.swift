@@ -86,6 +86,16 @@ public struct ShellMenuCommands: Commands {
             }
             .keyboardShortcut("f")
             .disabled(shell == nil)
+            Button(
+                String(
+                    localized: "Shell.Menu.Refresh",
+                    defaultValue: "Refresh"
+                )
+            ) {
+                shell?.refresh()
+            }
+            .keyboardShortcut("r")
+            .disabled(shell == nil)
         }
     }
 }

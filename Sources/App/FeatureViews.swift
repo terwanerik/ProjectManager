@@ -19,7 +19,8 @@ public enum FeatureViews {
             workspace: environment.workspace,
             repository: repository,
             github: environment.github,
-            settingsStore: environment.settingsStore
+            settingsStore: environment.settingsStore,
+            sync: environment.sync
         )
     }
 
