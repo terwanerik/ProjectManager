@@ -150,31 +150,81 @@ struct DefaultWorktreeServiceTests {
         #expect(calls.contains { $0.hasPrefix("git worktree remove") })
     }
 
-    @Test func prepareFetchesAndAddsWorktreeWithoutCloning() async throws {
-        let root = FileManager.default.temporaryDirectory
+    private let probeKey =
+        "git rev-parse --verify --quiet refs/remotes/origin/issue/7-x"
+
+    private func temporaryRoot() -> URL {
+        FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let paths = AppPaths(root: root)
-        let runner = MockProcessRunner()
+    }
+
+    private func prepare(
+        root: URL,
+        runner: MockProcessRunner
+    ) async throws -> URL {
         let service = DefaultWorktreeService(
             runner: runner,
             locator: MockExecutableLocator(),
-            paths: paths
+            paths: AppPaths(root: root)
         )
-        let url = try await service.prepare(
+        return try await service.prepare(
             repository(),
             clone: URL(filePath: "/tmp/some-clone"),
             issue: 7,
             branch: "issue/7-x"
         )
+    }
+
+    @Test func prepareFetchesAndAddsWorktreeWithoutCloning() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = MockProcessRunner(
+            outputs: [probeKey: output("", status: 1)]
+        )
+        let url = try await prepare(root: root, runner: runner)
+        let paths = AppPaths(root: root)
         #expect(url == paths.worktree(for: repositoryID, issue: 7))
         let calls = await runner.calls
         #expect(calls[0] == "git rev-parse --git-dir")
-        #expect(calls[1] == "git fetch origin")
+        #expect(calls[1] == "git fetch --prune origin")
+        #expect(calls[2] == probeKey)
         #expect(
-            calls[2] == "git worktree add -B issue/7-x \(url.path) origin/main"
+            calls[3] == "git worktree add --no-track -B issue/7-x "
+                + "\(url.path) origin/main"
         )
         #expect(!calls.contains { $0.hasPrefix("git clone") })
+    }
+
+    @Test func prepareStartsFromExistingRemoteBranch() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = MockProcessRunner()
+        let url = try await prepare(root: root, runner: runner)
+        let calls = await runner.calls
+        let add = "git worktree add -B issue/7-x \(url.path) origin/issue/7-x"
+        let index = try #require(calls.firstIndex(of: add))
+        #expect(
+            calls.dropFirst(index + 1).first
+                == "git branch --set-upstream-to=origin/issue/7-x issue/7-x"
+        )
+        #expect(!calls.contains { $0.hasSuffix("origin/main") })
+    }
+
+    @Test func prepareStartsNewBranchFromDefaultBranch() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = MockProcessRunner(
+            outputs: [probeKey: output("", status: 1)]
+        )
+        let url = try await prepare(root: root, runner: runner)
+        let calls = await runner.calls
+        #expect(
+            calls.contains(
+                "git worktree add --no-track -B issue/7-x "
+                    + "\(url.path) origin/main"
+            )
+        )
+        #expect(!calls.contains { $0.contains("--set-upstream-to") })
     }
 
     @Test func prepareThrowsWhenFolderIsNotARepository() async throws {
