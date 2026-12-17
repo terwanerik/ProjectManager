@@ -12,7 +12,7 @@
 | Board | Four `ScrollView` columns; `.draggable` and `.dropDestination` |
 | Agents | `List` plus log view |
 | Actions | `Table`, grouped `Form`, `Toggle` |
-| Coordinator | Scrolling transcript and a composer with `.glassEffect()` |
+| Coordinator | Scrolling transcript and a composer with `.glassEffect()`. Replies render as markdown; tool output is a monospace block with `+`/`-` line colours |
 | Repository settings | `Form` with `.formStyle(.grouped)` |
 | App settings (⌘,) | `Settings` scene: GitHub account, runner, Claude Code path, Rex, notifications |
 | Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions |

@@ -9,8 +9,19 @@ extension DemoData {
                 + "every push today. This is the change for TabBook:"),
             (.tool, "- test.after: push\n+ test.after: build-passed"),
             (.you, "What is waiting on me?"),
-            (.coordinator, "One question on #142 about the tempo format, "
-                + "and pull request #59 is ready for your review.")
+            (.coordinator, """
+                Two things are waiting on you:
+
+                - One question on #142 about the tempo format
+                - Pull request #59 is ready for your review
+
+                To try it locally, check out the branch with `gh`:
+
+                ```
+                gh pr checkout 59
+                xcodebuild -scheme TabBook test
+                ```
+                """)
         ]
         return [
             tabBook.id: messages.enumerated().map { index, message in

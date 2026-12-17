@@ -61,6 +61,7 @@ public protocol CoordinatorViewModel: AnyObject, Observable {
     var draft: String { get set }
     var canSend: Bool { get }
     var errorMessage: String? { get set }
+    func blocks(for message: CoordinatorMessage) -> [MarkdownBlock]
     func start() async
     func openTerminal() async -> URL?
     func send() async
@@ -74,6 +75,8 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     private let repository: Repository
     private let coordinator: any CoordinatorService
     private let store: any SettingsStore
+    @ObservationIgnored private var markdownCache: [String: [MarkdownBlock]]
+        = [:]
 
     public var draft = ""
     public var mode = CoordinatorMode.rex
@@ -117,6 +120,13 @@ public final class DefaultCoordinatorViewModel: CoordinatorViewModel {
     public var canSend: Bool {
         mode == .rex
             && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public func blocks(for message: CoordinatorMessage) -> [MarkdownBlock] {
+        if let cached = markdownCache[message.text] { return cached }
+        let blocks = MarkdownParser.blocks(from: message.text)
+        markdownCache[message.text] = blocks
+        return blocks
     }
 
     public func start() async {
@@ -236,6 +246,10 @@ public final class MockCoordinatorViewModel: CoordinatorViewModel {
         self.messages = messages
         self.proposalLines = proposalLines
         self.mode = mode
+    }
+
+    public func blocks(for message: CoordinatorMessage) -> [MarkdownBlock] {
+        MarkdownParser.blocks(from: message.text)
     }
 
     public func start() async {}

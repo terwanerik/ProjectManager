@@ -57,6 +57,23 @@ struct CoordinatorViewModelTests {
         #expect(model.proposalLines.allSatisfy { $0.kind != .unchanged })
     }
 
+    @Test func blocksParseMarkdownAndAreCached() {
+        let message = CoordinatorMessage(
+            id: "1",
+            author: .coordinator,
+            text: "- one\n\n```\nlet x = 1\n```",
+            date: nil
+        )
+        let model = makeModel()
+        let first = model.blocks(for: message)
+        let second = model.blocks(for: message)
+        #expect(first.contains { block in
+            if case .listItem = block { true } else { false }
+        })
+        #expect(first.contains(.code("let x = 1")))
+        #expect(second == first)
+    }
+
     @Test func missingFolderShowsErrorAndNeverOpens() async {
         let coordinator = MockCoordinatorService()
         let model = makeModel(coordinator: coordinator)

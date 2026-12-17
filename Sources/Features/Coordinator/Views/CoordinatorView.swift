@@ -37,7 +37,12 @@ private struct Transcript<Model: CoordinatorViewModel>: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Padding.s) {
                 ForEach(viewModel.messages) { message in
-                    MessageRow(message: message)
+                    MessageRow(
+                        message: message,
+                        blocks: message.author == .coordinator
+                            ? viewModel.blocks(for: message)
+                            : []
+                    )
                 }
                 if !viewModel.proposalLines.isEmpty {
                     ProposalCard(viewModel: viewModel)
@@ -56,9 +61,11 @@ private struct Transcript<Model: CoordinatorViewModel>: View {
 
 private struct MessageRow: View {
     private let message: CoordinatorMessage
+    private let blocks: [MarkdownBlock]
 
-    init(message: CoordinatorMessage) {
+    init(message: CoordinatorMessage, blocks: [MarkdownBlock]) {
         self.message = message
+        self.blocks = blocks
     }
 
     var body: some View {
@@ -73,17 +80,56 @@ private struct MessageRow: View {
         case .coordinator:
             VStack(alignment: .leading, spacing: Padding.xxs) {
                 AgentBadge(role: .coordinator)
-                Text(message.text)
-                    .font(.pmBody)
-                    .textSelection(.enabled)
+                MarkdownView(blocks: blocks)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         case .tool:
-            Text(message.text)
-                .font(.pmLog)
-                .foregroundStyle(Palette.ink2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            ToolOutput(text: message.text)
         }
+    }
+}
+
+private struct ToolOutput: View {
+    private let text: String
+
+    init(text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(highlighted)
+            .font(.pmLog)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Padding.xs)
+            .background(
+                Palette.controlBackground,
+                in: RoundedRectangle(cornerRadius: Radius.control)
+            )
+    }
+
+    /// One string, so a selection can span several lines.
+    private var highlighted: AttributedString {
+        let lines = text.split(
+            separator: "\n",
+            omittingEmptySubsequences: false
+        )
+        var result = AttributedString()
+        for (index, line) in lines.enumerated() {
+            if index > 0 { result += AttributedString("\n") }
+            var part = AttributedString(String(line))
+            part.swiftUI.foregroundColor = diffColor(DiffLineKind(line: line))
+            result += part
+        }
+        return result
+    }
+}
+
+private func diffColor(_ kind: DiffLineKind) -> Color {
+    switch kind {
+    case .added: Palette.ok
+    case .removed: Palette.fail
+    case .unchanged: Palette.ink2
     }
 }
 
@@ -102,7 +148,7 @@ private struct ProposalCard<Model: CoordinatorViewModel>: View {
                 ForEach(viewModel.proposalLines) { line in
                     Text(prefix(line.kind) + line.text)
                         .font(.pmLog)
-                        .foregroundStyle(color(line.kind))
+                        .foregroundStyle(diffColor(line.kind))
                 }
             }
             HStack(spacing: Padding.xs) {
@@ -133,14 +179,6 @@ private struct ProposalCard<Model: CoordinatorViewModel>: View {
         case .added: "+ "
         case .removed: "- "
         case .unchanged: "  "
-        }
-    }
-
-    private func color(_ kind: DiffLineKind) -> Color {
-        switch kind {
-        case .added: Palette.ok
-        case .removed: Palette.fail
-        case .unchanged: Palette.ink2
         }
     }
 }
