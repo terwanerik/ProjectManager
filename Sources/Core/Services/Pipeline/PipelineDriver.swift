@@ -304,10 +304,21 @@ extension PipelineDriver {
             return
         }
         let known = Set(loaded.map(\.id))
-        workspace.runs = loaded + workspace.runs.filter {
+        // Restart every time limit before the first await, so a tick
+        // cannot stop a run that is still waiting to be resumed.
+        let resumedAt = now()
+        let runs = loaded.map { run in
+            var copy = run
+            if copy.state.isActive { copy.resumedAt = resumedAt }
+            return copy
+        }
+        workspace.runs = runs + workspace.runs.filter {
             !known.contains($0.id)
         }
-        for run in loaded where run.state.isActive {
+        let active = runs.filter(\.state.isActive)
+        guard !active.isEmpty else { return }
+        await saveRuns()
+        for run in active {
             await resume(run)
         }
     }
@@ -549,13 +560,15 @@ extension PipelineDriver {
         // A tick in between must not take the follow-up's place.
         deciding.insert(repository.id)
         defer { deciding.remove(repository.id) }
-        let stoppedByUser = run.state == .stopped
+        let stoppedByUser =
+            run.state == .stopped && run.stopReason == .user
         if run.state != .stopped {
             switch outcome {
             case .none:
                 run.state = .failed
             case .some(let result) where result.timedOut:
                 run.state = .stopped
+                run.stopReason = .timeLimit
             case .some(let result):
                 run.state = result.exitCode == 0 ? .succeeded : .failed
             }
@@ -718,12 +731,18 @@ extension PipelineDriver {
         }
     }
 
+    /// Only the engine's time-limit rule stops runs through here.
     private func stop(_ id: UUID) async {
+        // Mark it first: `finish` may run before `runner.stop` returns.
+        // A run that is no longer active keeps its state and reason.
+        if let index = workspace.runs.firstIndex(where: { $0.id == id }),
+            workspace.runs[index].state.isActive
+        {
+            workspace.runs[index].state = .stopped
+            workspace.runs[index].stopReason = .timeLimit
+            workspace.runs[index].endedAt = now()
+        }
         await runner.stop(runID: id)
-        guard let index = workspace.runs.firstIndex(where: { $0.id == id })
-        else { return }
-        workspace.runs[index].state = .stopped
-        workspace.runs[index].endedAt = now()
         await saveRuns()
     }
 
