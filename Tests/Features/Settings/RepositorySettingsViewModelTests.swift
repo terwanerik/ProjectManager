@@ -112,4 +112,51 @@ struct RepositorySettingsViewModelTests {
         #expect(url == model.memoryURL)
         #expect(model.errorMessage == nil)
     }
+
+    @Test func detectFillsAndSavesBothCommands() async {
+        let store = MockSettingsStore()
+        let local = MockLocalRepositoryService()
+        await local.setDetected(
+            VerifyCommands(build: " make build ", test: "make test")
+        )
+        let model = makeModel(store: store, local: local)
+        model.settings.localPath = "/work/tabbook"
+        await model.detectCommands()
+        #expect(model.errorMessage == nil)
+        #expect(model.buildCommandText == "make build")
+        #expect(model.testCommandText == "make test")
+        let saved = await store.settings.settings(for: repository.id)
+        #expect(saved.buildCommand == "make build")
+        #expect(saved.testCommand == "make test")
+    }
+
+    @Test func detectFailureShowsMessageAndKeepsCommands() async {
+        let store = MockSettingsStore()
+        let local = MockLocalRepositoryService()
+        await local.setDetectError(.noBuildSystem)
+        let model = makeModel(store: store, local: local)
+        model.settings.localPath = "/work/tabbook"
+        model.buildCommandText = "make"
+        await model.detectCommands()
+        #expect(model.errorMessage != nil)
+        #expect(model.buildCommandText == "make")
+        #expect(await store.calls.isEmpty)
+    }
+
+    @Test func detectWithoutLocalFolderShowsMessage() async {
+        let model = makeModel()
+        await model.detectCommands()
+        #expect(model.errorMessage == model.text.noLocalFolder)
+    }
+
+    @Test func clearingACommandFieldStoresNil() {
+        let model = makeModel()
+        model.buildCommandText = "make"
+        #expect(model.settings.buildCommand == "make")
+        model.buildCommandText = "  "
+        #expect(model.settings.buildCommand == nil)
+        #expect(model.buildCommandText.isEmpty)
+        model.testCommandText = ""
+        #expect(model.settings.testCommand == nil)
+    }
 }

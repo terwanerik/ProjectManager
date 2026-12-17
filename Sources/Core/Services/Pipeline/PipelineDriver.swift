@@ -7,7 +7,6 @@ import OSLog
 public final class PipelineDriver {
     private let workspace: Workspace
     private let github: any GitHubService
-    private let actions: any ActionsService
     private let runner: any AgentRunner
     private let worktrees: any WorktreeService
     private let runStore: any RunStore
@@ -30,12 +29,14 @@ public final class PipelineDriver {
     private var deciding: Set<String> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]
 
+    /// Called with the repository id after an agent run finished.
+    public var onRunFinished: ((String) -> Void)?
+
     /// `writeSettings` writes the per-run sandbox settings for a worktree
     /// and returns the file. `collaborators` reads the sync's cached list.
     public init(
         workspace: Workspace,
         github: any GitHubService,
-        actions: any ActionsService,
         runner: any AgentRunner,
         worktrees: any WorktreeService,
         runStore: any RunStore,
@@ -48,7 +49,6 @@ public final class PipelineDriver {
     ) {
         self.workspace = workspace
         self.github = github
-        self.actions = actions
         self.runner = runner
         self.worktrees = worktrees
         self.runStore = runStore
@@ -90,19 +90,12 @@ public final class PipelineDriver {
         while let task = tasks.values.first { await task.value }
     }
 
-    /// Drops questions that were answered: the issue is no longer blocked,
-    /// or the workflow change is approved.
+    /// Drops questions that were answered: the issue is no longer blocked.
     private func pruneQuestions(in repository: Repository) {
-        let approved = workspace.settings(for: repository.id).approvedChanges
         workspace.questions.removeAll { question in
             guard question.repositoryID == repository.id else { return false }
-            switch question.kind {
-            case .answer:
-                return !(issue(question.issueNumber, in: repository)?
-                    .isBlocked ?? false)
-            case .approval(let number, let sha):
-                return approved.contains("\(number)@\(sha)")
-            }
+            return !(issue(question.issueNumber, in: repository)?
+                .isBlocked ?? false)
         }
     }
 
@@ -128,16 +121,6 @@ public final class PipelineDriver {
             ids.formUnion(
                 (workspace.pullRequests[repository.id] ?? [])
                     .flatMap(\.feedback).map(\.id)
-            )
-            // Old failed publish runs must not file issues now.
-            ids.formUnion(
-                (workspace.workflowRuns[repository.id] ?? [])
-                    .filter {
-                        ActionsMapping.isPublish(
-                            ActionsMapping.fileName(of: $0.workflowPath)
-                        ) && $0.conclusion == .failure
-                    }
-                    .map(\.id)
             )
             processed = ids
             seeded.insert(repository.id)
@@ -165,7 +148,6 @@ public final class PipelineDriver {
             comments: workspace.comments[repository.id] ?? [:],
             pullRequests: workspace.pullRequests[repository.id] ?? [],
             runs: workspace.runs.filter { $0.repositoryID == repository.id },
-            workflowRuns: workspace.workflowRuns[repository.id] ?? [],
             allowedUsers: await allowedUsers(settings, repository),
             processedCommentIDs: processed,
             now: now(),
@@ -225,20 +207,6 @@ public final class PipelineDriver {
                 updateIssue(number, in: repository) {
                     $0.labels.removeAll { $0 == label }
                 }
-            case .dispatchWorkflow(let role, let number):
-                try await dispatch(role, pullRequest: number, in: repository)
-            case .setReadyForReview(let number):
-                guard let pr = pullRequest(number, in: repository) else {
-                    return
-                }
-                try await github.setReadyForReview(pr)
-                updatePullRequest(number, in: repository) { $0.isDraft = false }
-            case .convertToDraft(let number):
-                guard let pr = pullRequest(number, in: repository) else {
-                    return
-                }
-                try await github.convertToDraft(pr)
-                updatePullRequest(number, in: repository) { $0.isDraft = true }
             case .askUser(let question):
                 addQuestion(question)
             case .stopRun(let id):
@@ -246,57 +214,10 @@ public final class PipelineDriver {
             case .markProcessed(let id):
                 processed?.insert(id)
                 await persist()
-            case .fileIssue(let title, let body, let runID):
-                try await fileIssue(
-                    title: title,
-                    body: body,
-                    sourceRunID: runID,
-                    in: repository
-                )
             }
         } catch {
             logger.error("Action failed: \(error.localizedDescription)")
         }
-    }
-
-    /// Files a Backlog issue for a failed workflow run, with the log tail.
-    private func fileIssue(
-        title: String,
-        body: String,
-        sourceRunID: Int,
-        in repository: Repository
-    ) async throws(GitHubError) {
-        var text = body
-        if let run = workflowRun(sourceRunID, in: repository) {
-            do {
-                let log = try await actions.log(of: run)
-                text += "\n\n```\n" + Self.tail(log, lines: 60) + "\n```"
-            } catch {
-                logger.error("Log failed: \(error.localizedDescription)")
-            }
-        }
-        let created = try await github.createIssue(
-            title: title,
-            body: text,
-            in: repository
-        )
-        workspace.issues[repository.id, default: []].append(created)
-        await execute(
-            .setStatus(issue: created.number, .backlog),
-            in: repository
-        )
-    }
-
-    private static func tail(_ text: String, lines count: Int) -> String {
-        text.split(separator: "\n", omittingEmptySubsequences: false)
-            .suffix(count).joined(separator: "\n")
-    }
-
-    private func workflowRun(
-        _ id: Int,
-        in repository: Repository
-    ) -> WorkflowRun? {
-        workspace.workflowRuns[repository.id]?.first { $0.id == id }
     }
 
     private func issue(_ number: Int, in repository: Repository) -> Issue? {
@@ -350,32 +271,6 @@ public final class PipelineDriver {
                 defaultValue: "Asked you a question"
             )
         )
-    }
-
-    private func dispatch(
-        _ role: AgentRole,
-        pullRequest number: Int,
-        in repository: Repository
-    ) async throws(ActionsError) {
-        guard let pr = pullRequest(number, in: repository) else { return }
-        let file = role == .build ? "pm-build.yml" : "pm-test.yml"
-        try await actions.dispatch(
-            workflowPath: ".github/workflows/" + file,
-            ref: pr.headBranch,
-            inputs: ["pr": String(number)],
-            in: repository
-        )
-        if let issueNumber = pr.issueNumber {
-            record(
-                repository.id,
-                issueNumber,
-                role,
-                String(
-                    localized: "Pipeline.History.Dispatched",
-                    defaultValue: "Started the \(role.name) workflow"
-                )
-            )
-        }
     }
 
     private func record(
@@ -528,7 +423,8 @@ extension PipelineDriver {
                     issue: issue,
                     repository: repository,
                     runID: runID,
-                    context: text
+                    context: text,
+                    settings: settings
                 ),
                 worktree: worktree,
                 settingsFile: settingsFile,
@@ -548,15 +444,6 @@ extension PipelineDriver {
                 )
             )
             launch(request, task: task, repository: repository)
-            if case .fixFailure(let id) = task {
-                await postFailureComment(
-                    workflowRunID: id,
-                    log: text ?? "",
-                    agentRunID: runID,
-                    issue: number,
-                    in: repository
-                )
-            }
         } catch {
             logger.error("Start failed: \(error.localizedDescription)")
             run.state = .failed
@@ -565,37 +452,6 @@ extension PipelineDriver {
             workspace.runs.append(run)
             await saveRuns()
             if role == .code { await resetStatus(of: number, in: repository) }
-        }
-    }
-
-    /// Tells the pull request why Code is working again. Never blocks.
-    private func postFailureComment(
-        workflowRunID: Int,
-        log: String,
-        agentRunID: UUID,
-        issue number: Int,
-        in repository: Repository
-    ) async {
-        guard let failed = workflowRun(workflowRunID, in: repository) else {
-            return
-        }
-        let target = failed.pullRequestNumber
-            ?? workspace.pullRequests[repository.id]?.first {
-                $0.issueNumber == number && $0.state == .open
-            }?.number
-        guard let target else { return }
-        let role = failed.role ?? .build
-        let body = AgentMarker(role: role, runID: agentRunID).stamp(
-            PipelineText.fixFailureComment(
-                role: role.name,
-                url: failed.url,
-                log: Self.tail(log, lines: 40)
-            )
-        )
-        do {
-            _ = try await github.postComment(body, on: target, in: repository)
-        } catch {
-            logger.error("Comment failed: \(error.localizedDescription)")
         }
     }
 
@@ -611,7 +467,7 @@ extension PipelineDriver {
         await execute(.setStatus(issue: number, .todo), in: repository)
     }
 
-    /// Untrusted text the prompt quotes: a comment or a workflow log.
+    /// Untrusted text the prompt quotes: a comment or review feedback.
     private func context(
         for task: AgentTask,
         in repository: Repository,
@@ -621,17 +477,6 @@ extension PipelineDriver {
         case .triageComment(let id), .answerComment(let id):
             return workspace.comments[repository.id]?[issue.number]?
                 .first { $0.id == id }?.body
-        case .fixFailure(let id):
-            guard
-                let run = workspace.workflowRuns[repository.id]?
-                    .first(where: { $0.id == id })
-            else { return nil }
-            do {
-                return String(try await actions.log(of: run).suffix(12_000))
-            } catch {
-                logger.error("Log failed: \(error.localizedDescription)")
-                return nil
-            }
         case .prFeedback(let number, let ids):
             let items = (workspace.pullRequests[repository.id] ?? [])
                 .first { $0.number == number }?.feedback
@@ -659,6 +504,7 @@ extension PipelineDriver {
         tasks[id] = Task { [self] in
             await consume(request, task: task, repository: repository)
             tasks[id] = nil
+            onRunFinished?(repository.id)
         }
     }
 
@@ -668,13 +514,19 @@ extension PipelineDriver {
         repository: Repository
     ) async {
         var outcome: AgentOutcome?
+        var sessionID = request.run.sessionID
         for await event in await runner.start(request) {
             switch event {
-            case .started:
-                break
+            case .started(let id):
+                sessionID = id
+                if let index = workspace.runs.firstIndex(
+                    where: { $0.id == request.run.id }
+                ) {
+                    workspace.runs[index].sessionID = id
+                    await saveRuns()
+                }
             case .log(let entry):
-                workspace.logs[request.run.sessionID, default: []]
-                    .append(entry)
+                workspace.logs[sessionID, default: []].append(entry)
             case .finished(let result):
                 outcome = result
             }
@@ -805,9 +657,6 @@ extension PipelineDriver {
             !$0.trimmingCharacters(in: .whitespaces).hasPrefix(prefix)
         }.joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let pr = workspace.pullRequests[repository.id]?.first {
-            $0.issueNumber == number && $0.state == .open
-        }
         switch decision {
         case "answer":
             await startRun(
@@ -817,60 +666,15 @@ extension PipelineDriver {
                 task: .answerComment(commentID: commentID)
             )
         case "code":
-            if let pr, !pr.isDraft {
-                await execute(
-                    .convertToDraft(pullRequest: pr.number),
-                    in: repository
-                )
-            }
             await startRun(
                 repository,
                 .code,
                 issue: number,
                 task: .code(brief: brief)
             )
-        case "build", "test":
-            guard let pr else { return }
-            guard
-                WorkflowApproval.isDispatchAllowed(
-                    pr,
-                    settings: workspace.settings(for: repository.id)
-                )
-            else {
-                await askForApproval(pr, in: repository)
-                return
-            }
-            await execute(
-                .dispatchWorkflow(
-                    decision == "build" ? .build : .test,
-                    pullRequest: pr.number
-                ),
-                in: repository
-            )
         default:
             logger.error("Triage gave no usable decision")
         }
-    }
-
-    /// Mirrors the engine's approval question for a pull request.
-    private func askForApproval(
-        _ pr: PullRequest,
-        in repository: Repository
-    ) async {
-        guard
-            let number = pr.issueNumber,
-            let issue = issue(number, in: repository),
-            !issue.isBlocked
-        else { return }
-        await ask(
-            issue,
-            id: pr.number,
-            role: .build,
-            prompt: PipelineText.approval(pullRequest: pr.number),
-            kind: .approval(prNumber: pr.number, sha: pr.headSHA),
-            options: PipelineText.approvalOptions,
-            in: repository
-        )
     }
 
     private func ask(
@@ -878,8 +682,6 @@ extension PipelineDriver {
         id: Int,
         role: AgentRole,
         prompt: String,
-        kind: QuestionKind = .answer,
-        options: [String] = [],
         in repository: Repository
     ) async {
         await execute(
@@ -890,8 +692,8 @@ extension PipelineDriver {
                     issueNumber: issue.number,
                     role: role,
                     prompt: prompt,
-                    options: options,
-                    kind: kind
+                    options: [],
+                    kind: .answer
                 )
             ),
             in: repository

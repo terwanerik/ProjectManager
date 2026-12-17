@@ -75,20 +75,4 @@ nonisolated public enum GitHubQueries {
       }
     }
     """
-
-    public static let readyForReview = """
-    mutation($id: ID!) {
-      markPullRequestReadyForReview(input: {pullRequestId: $id}) {
-        __typename
-      }
-    }
-    """
-
-    public static let convertToDraft = """
-    mutation($id: ID!) {
-      convertPullRequestToDraft(input: {pullRequestId: $id}) {
-        __typename
-      }
-    }
-    """
 }

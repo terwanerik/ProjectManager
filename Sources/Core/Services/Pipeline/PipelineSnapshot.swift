@@ -7,7 +7,6 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
     public let comments: [Int: [Comment]]
     public let pullRequests: [PullRequest]
     public let runs: [AgentRun]
-    public let workflowRuns: [WorkflowRun]
     public let allowedUsers: Set<String>
     public let processedCommentIDs: Set<Int>
     public let now: Date
@@ -21,7 +20,6 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         comments: [Int: [Comment]],
         pullRequests: [PullRequest],
         runs: [AgentRun],
-        workflowRuns: [WorkflowRun],
         allowedUsers: Set<String>,
         processedCommentIDs: Set<Int>,
         now: Date,
@@ -33,7 +31,6 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         self.comments = comments
         self.pullRequests = pullRequests
         self.runs = runs
-        self.workflowRuns = workflowRuns
         self.allowedUsers = allowedUsers
         self.processedCommentIDs = processedCommentIDs
         self.now = now

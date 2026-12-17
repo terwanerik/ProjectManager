@@ -94,51 +94,6 @@ private struct SidebarView<Model: ShellViewModel>: View {
                 .tag(section)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            RunnerFooterView(viewModel: viewModel)
-        }
-    }
-}
-
-private struct RunnerFooterView<Model: ShellViewModel>: View {
-    let viewModel: Model
-
-    var body: some View {
-        let footer = viewModel.runnerFooter
-        VStack(alignment: .leading, spacing: Padding.xs) {
-            Divider()
-            HStack(spacing: Padding.xs) {
-                Glyph(.mac)
-                VStack(alignment: .leading) {
-                    Text(viewModel.footerTitle).font(.pmCallout)
-                    HStack(spacing: Padding.xxs) {
-                        Circle()
-                            .fill(footer.isOnline ? Palette.ok : Palette.fail)
-                            .frame(width: Padding.xs, height: Padding.xs)
-                        Text(footer.text)
-                            .font(.pmCaption)
-                            .foregroundStyle(
-                                footer.isOnline ? Palette.ink2 : Palette.fail
-                            )
-                    }
-                }
-                Spacer()
-                if let progress = viewModel.runnerProgressText {
-                    ProgressView().controlSize(.small)
-                    Text(progress)
-                        .font(.pmCaption)
-                        .foregroundStyle(Palette.ink2)
-                } else if footer.canRestart {
-                    Button(viewModel.restartTitle) {
-                        Task { await viewModel.restartRunner() }
-                    }
-                    .controlSize(.small)
-                }
-            }
-            .padding(.horizontal, Padding.s)
-            .padding(.bottom, Padding.xs)
-        }
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -209,16 +164,11 @@ private func previewWindow(
     return previewWindow(model)
 }
 
-#Preview("Runner offline, rate limited, long strings") {
+#Preview("Rate limited, long strings") {
     let model = previewModel()
     model.repositoryName = "A-very-long-repository-name-that-keeps-going"
     model.repositoryID =
         "an-organisation-with-a-long-name/" + model.repositoryName
-    model.runnerFooter = RunnerFooter(
-        text: "Runner offline",
-        isOnline: false,
-        canRestart: true
-    )
     model.connectionText = "GitHub rate limit reached. Resumes at 10:05."
     return previewWindow(model)
 }

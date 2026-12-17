@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// SwiftUI has no launch or quit hook that works without a window. This
-/// starts the app at launch and delays termination until the runners have
+/// starts the app at launch and delays termination until the loop has
 /// stopped.
 @MainActor
 public final class QuitHandler: NSObject, NSApplicationDelegate {

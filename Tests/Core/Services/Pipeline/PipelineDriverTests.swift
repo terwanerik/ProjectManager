@@ -42,7 +42,6 @@ struct PipelineDriverTests {
         let driver = PipelineDriver(
             workspace: workspace,
             github: github,
-            actions: MockActionsService(),
             runner: runner,
             worktrees: worktrees,
             runStore: runStore,
@@ -76,6 +75,37 @@ struct PipelineDriverTests {
         #expect(await rig.runner.calls == ["start \(run.id)"])
         #expect(await rig.runStore.runs.count == 1)
         #expect(rig.workspace.history[F.repository.id]?[1]?.isEmpty == false)
+    }
+
+    @Test func startedEventUpdatesTheRunSessionID() async {
+        let rig = rig()
+        let sessionID = UUID()
+        let entry = LogEntry(id: 0, date: nil, kind: .assistant, text: "Hi")
+        await rig.runner.setEvents([
+            .started(sessionID: sessionID),
+            .log(entry),
+            .finished(
+                AgentOutcome(
+                    exitCode: 0,
+                    resultText: "Done.",
+                    costUSD: nil,
+                    timedOut: false
+                )
+            )
+        ])
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(rig.workspace.runs.first?.sessionID == sessionID)
+        #expect(rig.workspace.logs[sessionID] == [entry])
+    }
+
+    @Test func finishedRunReportsItsRepository() async {
+        let rig = rig()
+        var finished: [String] = []
+        rig.driver.onRunFinished = { finished.append($0) }
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(finished == [F.repository.id])
     }
 
     @Test func finishedRunRemovesItsCleanWorktree() async {

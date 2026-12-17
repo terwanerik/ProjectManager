@@ -94,31 +94,6 @@ enum PipelineFixtures {
         )
     }
 
-    static func workflowRun(
-        _ id: Int,
-        _ role: AgentRole,
-        sha: String = "sha1",
-        status: WorkflowRunStatus = .completed,
-        conclusion: WorkflowConclusion? = .success,
-        pullRequest: Int? = nil,
-        age: TimeInterval = 100
-    ) -> WorkflowRun {
-        WorkflowRun(
-            id: id,
-            repositoryID: repository.id,
-            workflowName: role.name,
-            workflowPath: ".github/workflows/pm-\(role.rawValue).yml",
-            role: role,
-            headBranch: "pm/issue-1",
-            headSHA: sha,
-            status: status,
-            conclusion: conclusion,
-            url: URL(filePath: "/"),
-            createdAt: now.addingTimeInterval(-age),
-            pullRequestNumber: pullRequest
-        )
-    }
-
     static func comment(
         _ id: Int,
         issue: Int = 1,
@@ -142,7 +117,6 @@ enum PipelineFixtures {
         comments: [Int: [ProjectManager.Comment]] = [:],
         pullRequests: [PullRequest] = [],
         runs: [AgentRun] = [],
-        workflowRuns: [WorkflowRun] = [],
         allowed: Set<String> = ["me"],
         processed: Set<Int> = [],
         settings: RepositorySettings = .defaults(for: repository.id),
@@ -155,7 +129,6 @@ enum PipelineFixtures {
             comments: comments,
             pullRequests: pullRequests,
             runs: runs,
-            workflowRuns: workflowRuns,
             allowedUsers: allowed,
             processedCommentIDs: processed,
             now: now,

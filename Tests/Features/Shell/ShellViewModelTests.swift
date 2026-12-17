@@ -7,14 +7,12 @@ struct ShellViewModelTests {
     private let repository = DemoData.tabBook
 
     private func makeViewModel(
-        workspace: Workspace? = nil,
-        runner: MockRunnerService = MockRunnerService()
+        workspace: Workspace? = nil
     ) -> DefaultShellViewModel {
         let workspace = workspace ?? DemoData.workspace()
         return DefaultShellViewModel(
             workspace: workspace,
             repository: repository,
-            runner: runner,
             board: DefaultBoardViewModel(
                 workspace: workspace,
                 repository: repository,
@@ -37,27 +35,6 @@ struct ShellViewModelTests {
         #expect(viewModel.badge(for: .settings) == 0)
     }
 
-    @Test func runnerTextPerState() {
-        let workspace = Workspace(repositories: [repository])
-        let viewModel = makeViewModel(workspace: workspace)
-        let cases: [(RunnerState, Bool, Bool)] = [
-            (.idle, true, false),
-            (.busy(job: "build"), true, false),
-            (.offline, false, true),
-            (.failed(message: "x"), false, true),
-            (.notInstalled, false, false)
-        ]
-        var texts: Set<String> = []
-        for (state, online, restart) in cases {
-            workspace.runnerStates[repository.id] = state
-            let footer = viewModel.runnerFooter
-            #expect(footer.isOnline == online)
-            #expect(footer.canRestart == restart)
-            texts.insert(footer.text)
-        }
-        #expect(texts.count == 4)
-    }
-
     @Test func connectionText() {
         let workspace = Workspace(repositories: [repository])
         let viewModel = makeViewModel(workspace: workspace)
@@ -75,9 +52,9 @@ struct ShellViewModelTests {
     @Test func shortcutsMapToSections() {
         let viewModel = makeViewModel()
         #expect(viewModel.section(forShortcut: 1) == .board)
-        #expect(viewModel.section(forShortcut: 5) == .settings)
+        #expect(viewModel.section(forShortcut: 4) == .settings)
         #expect(viewModel.section(forShortcut: 0) == nil)
-        #expect(viewModel.section(forShortcut: 6) == nil)
+        #expect(viewModel.section(forShortcut: 5) == nil)
     }
 
     @Test func newIssueSelectsBoardAndPresents() {
@@ -130,25 +107,5 @@ struct ShellViewModelTests {
         viewModel.togglePause()
         #expect(workspace.isPaused)
         #expect(viewModel.isPaused)
-    }
-
-    @Test func restartRefreshesRunnerState() async {
-        let workspace = Workspace(
-            repositories: [repository],
-            runnerStates: [repository.id: .offline]
-        )
-        let runner = MockRunnerService(states: [repository.id: .offline])
-        let viewModel = makeViewModel(workspace: workspace, runner: runner)
-        await viewModel.restartRunner()
-        #expect(workspace.runnerStates[repository.id] == .idle)
-        #expect(viewModel.errorMessage == nil)
-    }
-
-    @Test func restartFailureSetsErrorMessage() async {
-        let runner = MockRunnerService()
-        await runner.setError(.launchFailed("boom"))
-        let viewModel = makeViewModel(runner: runner)
-        await viewModel.restartRunner()
-        #expect(viewModel.errorMessage != nil)
     }
 }

@@ -31,17 +31,17 @@ struct SetupOutputParserTests {
         #expect(outcome.fix == nil)
     }
 
-    @Test func missingWorkflowRefreshesOnlyThatScope() {
+    @Test func missingRepoRefreshesOnlyThatScope() {
         let outcome = SetupOutputParser.gitHubAuth(
             status: 0,
-            stdout: Self.response(scopes: "repo"),
+            stdout: Self.response(scopes: "read:org"),
             stderr: ""
         )
         guard case .missing = outcome.status else {
             Issue.record("expected missing")
             return
         }
-        #expect(outcome.fix?.commands == ["gh auth refresh --scopes workflow"])
+        #expect(outcome.fix?.commands == ["gh auth refresh --scopes repo"])
     }
 
     @Test func absentHeaderWarns() {
@@ -65,7 +65,7 @@ struct SetupOutputParserTests {
         )
         #expect(outcome.status == .missing(detail: "You are not logged in"))
         #expect(
-            outcome.fix?.commands == ["gh auth login --scopes repo,workflow"]
+            outcome.fix?.commands == ["gh auth login --scopes repo"]
         )
     }
 

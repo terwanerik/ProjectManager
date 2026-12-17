@@ -1,5 +1,5 @@
 nonisolated public struct Question: Sendable, Hashable, Codable, Identifiable {
-    /// Comment id, or pull request number for approvals.
+    /// Comment id.
     public let id: Int
     public let repositoryID: String
     public let issueNumber: Int

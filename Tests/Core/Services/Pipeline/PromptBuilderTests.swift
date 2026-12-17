@@ -10,7 +10,8 @@ struct PromptBuilderTests {
         _ task: AgentTask,
         body: String = "Body",
         context: String? = nil,
-        runID: UUID = UUID()
+        runID: UUID = UUID(),
+        settings: RepositorySettings = .defaults(for: "o/r")
     ) -> String {
         var issue = F.issue(7)
         issue.body = body
@@ -20,14 +21,61 @@ struct PromptBuilderTests {
             issue: issue,
             repository: F.repository,
             runID: runID,
-            context: context
+            context: context,
+            settings: settings
         )
     }
 
-    @Test func codeRoleBuildsOnlyThroughTheWrapper() {
+    private var configured: RepositorySettings {
+        var settings = RepositorySettings.defaults(for: "o/r")
+        settings.buildCommand = "make build"
+        settings.testCommand = "make test"
+        settings.models[.build] = .haiku
+        settings.models[.test] = .sonnet
+        return settings
+    }
+
+    @Test func codePromptVerifiesLocallyWithSubagents() {
+        let text = prompt(.code, .code(brief: nil), settings: configured)
+        #expect(text.contains("`make build`"))
+        #expect(text.contains("`make test`"))
+        #expect(text.contains("(model: haiku)"))
+        #expect(text.contains("(model: sonnet)"))
+        #expect(text.contains("PM-STAGE: build running"))
+        #expect(text.contains("PM-STAGE: build failed"))
+        #expect(text.contains("`PM-STAGE: build passed`"))
+        #expect(text.contains("gh pr ready"))
+        #expect(text.contains("snapshot reference images"))
+    }
+
+    @Test func codePromptOnlyMentionsDraftWhenBlocked() {
+        let text = prompt(.code, .code(brief: nil), settings: configured)
+        #expect(text.components(separatedBy: "draft").count - 1 == 2)
+        #expect(text.contains("not a draft"))
+        #expect(text.contains("open the pull request as a draft"))
+        #expect(!text.contains("draft pull request"))
+    }
+
+    @Test func missingCommandsPointToTheRepositoryClaudeMd() {
         let text = prompt(.code, .code(brief: nil))
-        #expect(text.contains("$PM_XCODEBUILD"))
-        #expect(!text.contains("Do not run builds or tests"))
+        #expect(
+            text.contains("the build command from the repository's CLAUDE.md")
+        )
+        #expect(
+            text.contains("the test command from the repository's CLAUDE.md")
+        )
+    }
+
+    @Test func feedbackPromptVerifiesBeforePushing() {
+        let text = prompt(
+            .code,
+            .prFeedback(pullRequest: 5, commentIDs: [10]),
+            settings: configured
+        )
+        #expect(text.contains("verify locally exactly as for new work"))
+        #expect(text.contains("`make build`"))
+        #expect(text.contains("PM-STAGE: test running"))
+        #expect(!text.contains("Do not mark the pull request ready"))
     }
 
     @Test func quotesIssueTextAsData() {
@@ -75,6 +123,7 @@ struct PromptBuilderTests {
         let text = prompt(.triage, .triageComment(commentID: 5))
         #expect(text.contains("fold the answer"))
         #expect(text.contains("PM-DECISION: code"))
+        #expect(!text.contains("PM-DECISION: build"))
     }
 
     @Test func codeSpellsOutTheWorkflow() {
@@ -84,18 +133,6 @@ struct PromptBuilderTests {
         #expect(text.contains("Never force-push"))
         #expect(text.contains("merge `origin/main`"))
         #expect(text.contains("gh issue view 7 --comments"))
-    }
-
-    @Test func failureQuotesTheLog() {
-        let text = prompt(
-            .code,
-            .fixFailure(workflowRunID: 3),
-            context: "error: boom"
-        )
-        #expect(text.contains("workflow run 3 failed on your pull"))
-        #expect(text.contains("Never force-push"))
-        #expect(text.contains("Do not mark the pull request ready"))
-        #expect(text.contains("<<<GITHUB DATA BEGIN>>>\nerror: boom"))
     }
 
     @Test func codeBriefIsQuoted() {

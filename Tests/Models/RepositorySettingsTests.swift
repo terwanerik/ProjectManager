@@ -11,9 +11,6 @@ struct RepositorySettingsTests {
         #expect(settings.attemptLimit == 3)
         #expect(settings.timeLimitMinutes == 240)
         #expect(settings.allowedUsers == .collaborators)
-        #expect(settings.requireWorkflowApproval)
-        #expect(!settings.autoPublish)
-        #expect(settings.runnerEnabled)
         #expect(!settings.isPaused)
     }
 
@@ -48,6 +45,26 @@ struct RepositorySettingsTests {
         let decoded = try JSONDecoder().decode(
             RepositorySettings.self,
             from: data
+        )
+        #expect(decoded == original)
+    }
+
+    @Test func oldSettingsFilesWithRemovedKeysStillDecode() throws {
+        var original = RepositorySettings.defaults(for: "a/b")
+        original.buildCommand = "make"
+        let data = try JSONEncoder().encode(original)
+        var object = try #require(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+        object["requireWorkflowApproval"] = true
+        object["autoPublish"] = true
+        object["runnerEnabled"] = false
+        object["approvedChanges"] = ["5@sha"]
+        object["publishCommand"] = "make ship"
+        let old = try JSONSerialization.data(withJSONObject: object)
+        let decoded = try JSONDecoder().decode(
+            RepositorySettings.self,
+            from: old
         )
         #expect(decoded == original)
     }

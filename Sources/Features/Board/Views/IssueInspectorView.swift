@@ -35,20 +35,11 @@ public struct IssueInspectorView<Model: BoardViewModel>: View {
     }
 
     private func primary(_ content: IssueInspectorContent) {
-        let isApproval = content.needs?.isApproval ?? false
-        Task {
-            if isApproval {
-                await viewModel.approve()
-            } else {
-                await viewModel.sendAnswer()
-            }
-        }
+        Task { await viewModel.sendAnswer() }
     }
 
     private func secondary(_ content: IssueInspectorContent) {
-        if content.needs?.isApproval ?? false {
-            Task { await viewModel.reject() }
-        } else if let url = viewModel.url(for: content.number) {
+        if let url = viewModel.url(for: content.number) {
             openURL(url)
         }
     }

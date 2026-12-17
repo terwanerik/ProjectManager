@@ -8,18 +8,12 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     public var attemptLimit: Int = 3
     public var timeLimitMinutes: Int = 240
     public var allowedUsers: AllowedUsers = .collaborators
-    public var requireWorkflowApproval: Bool = true
-    public var autoPublish: Bool = false
-    public var runnerEnabled: Bool = true
     public var isPaused: Bool = false
-    /// "<pr>@<headSHA>"
-    public var approvedChanges: [String] = []
     /// The local git folder everything for this repository happens in.
     public var localPath: String?
-    /// Shell commands the Build, Test and Publish workflows verify.
+    /// Shell commands the Build and Test subagents run.
     public var buildCommand: String?
     public var testCommand: String?
-    public var publishCommand: String?
 
     public var id: String { repositoryID }
 
@@ -34,15 +28,10 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         attemptLimit: Int = 3,
         timeLimitMinutes: Int = 240,
         allowedUsers: AllowedUsers = .collaborators,
-        requireWorkflowApproval: Bool = true,
-        autoPublish: Bool = false,
-        runnerEnabled: Bool = true,
         isPaused: Bool = false,
-        approvedChanges: [String] = [],
         localPath: String? = nil,
         buildCommand: String? = nil,
-        testCommand: String? = nil,
-        publishCommand: String? = nil
+        testCommand: String? = nil
     ) {
         self.repositoryID = repositoryID
         self.pollInterval = pollInterval
@@ -50,15 +39,10 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         self.attemptLimit = attemptLimit
         self.timeLimitMinutes = timeLimitMinutes
         self.allowedUsers = allowedUsers
-        self.requireWorkflowApproval = requireWorkflowApproval
-        self.autoPublish = autoPublish
-        self.runnerEnabled = runnerEnabled
         self.isPaused = isPaused
-        self.approvedChanges = approvedChanges
         self.localPath = localPath
         self.buildCommand = buildCommand
         self.testCommand = testCommand
-        self.publishCommand = publishCommand
     }
 
     public static func defaults(

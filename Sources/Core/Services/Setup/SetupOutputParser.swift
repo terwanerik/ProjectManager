@@ -5,7 +5,7 @@ import OSLog
 nonisolated public enum SetupOutputParser {
     public typealias Outcome = (status: SetupStatus, fix: SetupFix?)
 
-    public static let requiredScopes = ["repo", "workflow"]
+    public static let requiredScopes = ["repo"]
 
     private static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
@@ -76,7 +76,7 @@ nonisolated public enum SetupOutputParser {
                         localized: "Setup.GitHubAuth.LoginStep",
                         defaultValue: "Sign in with the GitHub CLI."
                     )],
-                    commands: ["gh auth login --scopes repo,workflow"]
+                    commands: ["gh auth login --scopes repo"]
                 )
             )
         }
@@ -85,7 +85,7 @@ nonisolated public enum SetupOutputParser {
                 .warning(
                     detail: String(
                         localized: "Setup.GitHubAuth.UnknownScopes",
-                        defaultValue: "Can't read the token's scopes; it needs Contents, Issues, Pull requests, Actions and Workflows write access."
+                        defaultValue: "Can't read the token's scopes; it needs Contents, Issues and Pull requests write access."
                     )
                 ),
                 nil

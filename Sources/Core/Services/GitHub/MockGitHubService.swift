@@ -212,20 +212,6 @@ public actor MockGitHubService: GitHubService {
         return issue
     }
 
-    public func setReadyForReview(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError) {
-        try record("setReadyForReview #\(pullRequest.number)")
-        mutatePullRequest(pullRequest) { $0.isDraft = false }
-    }
-
-    public func convertToDraft(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError) {
-        try record("convertToDraft #\(pullRequest.number)")
-        mutatePullRequest(pullRequest) { $0.isDraft = true }
-    }
-
     public func defaultBranch(
         of repository: Repository
     ) async throws(GitHubError) -> BranchHead {
@@ -289,17 +275,5 @@ public actor MockGitHubService: GitHubService {
         else { return }
         // Force unwrap is safe: the guard above found the repository's list.
         change(&issueLists[repositoryID]![index])
-    }
-
-    private func mutatePullRequest(
-        _ pullRequest: PullRequest,
-        _ change: (inout PullRequest) -> Void
-    ) {
-        guard
-            let index = pullRequestLists[pullRequest.repositoryID]?
-                .firstIndex(where: { $0.number == pullRequest.number })
-        else { return }
-        // Force unwrap is safe: the guard above found the repository's list.
-        change(&pullRequestLists[pullRequest.repositoryID]![index])
     }
 }

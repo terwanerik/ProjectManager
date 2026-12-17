@@ -46,24 +46,6 @@ public enum FeatureViews {
         )
     }
 
-    public static func actions(
-        environment: AppEnvironment,
-        repository: Repository
-    ) -> some View {
-        ActionsView(
-            viewModel: DefaultActionsViewModel(
-                workspace: environment.workspace,
-                repository: repository,
-                actions: environment.actions,
-                runner: environment.runner,
-                settingsStore: environment.settingsStore,
-                localRepositories: environment.localRepositories,
-                installer: environment.workflowInstaller,
-                github: environment.github
-            )
-        )
-    }
-
     public static func coordinator(
         environment: AppEnvironment,
         repository: Repository
@@ -141,7 +123,6 @@ private struct RepositoriesScreen: View {
                 settingsStore: environment.settingsStore,
                 github: environment.github,
                 localRepositories: environment.localRepositories,
-                runner: environment.runner,
                 coordinator: environment.coordinator
             ),
             onOpen: { repository in

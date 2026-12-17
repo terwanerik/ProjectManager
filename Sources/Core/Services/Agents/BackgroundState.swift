@@ -3,6 +3,4 @@ nonisolated public enum BackgroundState: Sendable, Hashable {
     case running
     case done
     case stopped
-    /// Blocked on user input.
-    case waiting
 }

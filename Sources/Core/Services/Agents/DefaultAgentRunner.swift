@@ -21,8 +21,6 @@ public actor DefaultAgentRunner: AgentRunner {
 
     private let runner: any ProcessRunner
     private let locator: any ExecutableLocator
-    private let guardScript: URL?
-    private let buildScript: URL?
     private let paths: AppPaths
     private let tokens: (any TokenProvider)?
     private let logs: any LogStore
@@ -36,19 +34,9 @@ public actor DefaultAgentRunner: AgentRunner {
         category: "AgentRunner"
     )
 
-    /// `guardScript` and `buildScript` default to the bundled
-    /// `agent-path-guard.sh` and `agent-xcodebuild.sh`.
     public init(
         runner: any ProcessRunner = DefaultProcessRunner(),
         locator: any ExecutableLocator = DefaultExecutableLocator(),
-        guardScript: URL? = Bundle.main.url(
-            forResource: "agent-path-guard",
-            withExtension: "sh"
-        ),
-        buildScript: URL? = Bundle.main.url(
-            forResource: "agent-xcodebuild",
-            withExtension: "sh"
-        ),
         paths: AppPaths = .standard,
         tokens: (any TokenProvider)? = nil,
         logs: any LogStore = DefaultLogStore(),
@@ -57,8 +45,6 @@ public actor DefaultAgentRunner: AgentRunner {
     ) {
         self.runner = runner
         self.locator = locator
-        self.guardScript = guardScript
-        self.buildScript = buildScript
         self.paths = paths
         self.tokens = tokens
         self.logs = logs
@@ -66,13 +52,11 @@ public actor DefaultAgentRunner: AgentRunner {
         self.startGrace = startGrace
     }
 
-    /// The sandbox can't reach the keychain, so gh needs `GH_TOKEN`; a GUI
-    /// app's PATH lacks Homebrew, so the path guard couldn't find jq.
-    /// `PM_XCODEBUILD` names the only wrapper allowed to build.
+    /// A GUI app can't read the keychain for gh, so it gets `GH_TOKEN`; its
+    /// PATH lacks Homebrew, so the agent gets a full one.
     public nonisolated static func environment(
         token: String?,
-        home: String,
-        buildScript: String?
+        home: String
     ) -> [String: String] {
         var environment = [
             "PATH": [
@@ -87,7 +71,6 @@ public actor DefaultAgentRunner: AgentRunner {
             ].joined(separator: ":")
         ]
         if let token, !token.isEmpty { environment["GH_TOKEN"] = token }
-        if let buildScript { environment["PM_XCODEBUILD"] = buildScript }
         return environment
     }
 
@@ -97,15 +80,42 @@ public actor DefaultAgentRunner: AgentRunner {
         let run = request.run
         let name = run.issueNumber.map { "\(run.repositoryID)#\($0)" }
             ?? run.repositoryID
-        return [
+        var arguments = [
             "--bg", request.prompt,
             "--model", request.run.model.cliName,
             "--settings", request.settingsFile.path,
-            request.resume ? "--resume" : "--session-id",
-            request.run.sessionID.uuidString.lowercased(),
+            // The user's own plugins and hooks must not run in agent
+            // sessions: a user Stop hook resumed a finished session.
+            "--setting-sources", "project,local"
+        ]
+        // `--bg` picks its own session id and ignores `--session-id`.
+        if request.resume {
+            arguments += ["--resume", run.sessionID.uuidString.lowercased()]
+        }
+        arguments += [
             "--permission-mode", "dontAsk",
             "--name", "\(name) \(run.role.name)"
         ]
+        return arguments
+    }
+
+    /// The short session id `claude --bg` prints:
+    /// "backgrounded · <id> · <name>".
+    public nonisolated static func shortID(
+        inLaunchOutput output: String
+    ) -> String? {
+        let line = output
+            .split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { $0.hasPrefix("backgrounded") }
+        guard let line else { return nil }
+        let parts = line.split(
+            separator: "·",
+            omittingEmptySubsequences: false
+        )
+        guard parts.count > 1 else { return nil }
+        let id = parts[1].trimmingCharacters(in: .whitespaces)
+        return id.isEmpty ? nil : id
     }
 
     public func start(
@@ -114,10 +124,6 @@ public actor DefaultAgentRunner: AgentRunner {
         let key = Self.key(for: request.run)
         guard active[key] == nil else {
             return Self.failed(.alreadyRunning)
-        }
-        guard let guardScript else {
-            assertionFailure("agent-path-guard.sh is missing from the bundle")
-            return Self.failed(.launchFailed("agent-path-guard.sh is missing"))
         }
         let executable: URL
         do {
@@ -130,24 +136,14 @@ public actor DefaultAgentRunner: AgentRunner {
             return Self.failed(.alreadyRunning)
         }
         let token = await currentToken()
-        let socket = await gpgAgentSocket()
-        let wrapper = installBuildScript()
         do {
-            try SandboxSettings().write(
-                to: request.settingsFile,
-                worktree: request.worktree,
-                guardScript: guardScript,
-                buildScript: wrapper,
-                extraFolders: request.localGitDirectory.map { [$0] } ?? [],
-                unixSockets: socket.map { [$0] } ?? []
-            )
+            try SandboxSettings().write(to: request.settingsFile)
         } catch {
             return Self.failed(.launchFailed(error.localizedDescription))
         }
         let environment = Self.environment(
             token: token,
-            home: FileManager.default.homeDirectoryForCurrentUser.path,
-            buildScript: wrapper
+            home: FileManager.default.homeDirectoryForCurrentUser.path
         )
         active[key] = Active(
             runID: request.run.id,
@@ -174,6 +170,21 @@ public actor DefaultAgentRunner: AgentRunner {
                     )
                 )
             }
+            guard let shortID = Self.shortID(
+                inLaunchOutput: output.stdout
+            ) else {
+                return abandon(
+                    key,
+                    .launchFailed(
+                        "Claude did not report the background session."
+                    )
+                )
+            }
+            active[key]?.shortID = shortID
+            // A stop requested while launching can run now.
+            if let entry = active[key], entry.pendingStop {
+                await runStop(shortID, entry)
+            }
         } catch {
             return abandon(key, .launchFailed(error.localizedDescription))
         }
@@ -183,7 +194,6 @@ public actor DefaultAgentRunner: AgentRunner {
             guard case .cancelled = reason else { return }
             Task { await self.stop(runID: runID) }
         }
-        continuation.yield(.started(sessionID: request.run.sessionID))
         let timeLimit = request.timeLimit
         let watchdog = Task {
             do {
@@ -213,12 +223,11 @@ public actor DefaultAgentRunner: AgentRunner {
         await requestStop(key)
     }
 
-    /// Parses `claude agents --json` for the session with this id.
+    /// Parses `claude agents --json` for the session with this short id.
     public nonisolated static func sessionState(
         in json: String,
-        sessionID: UUID
+        shortID: String
     ) -> BackgroundSession? {
-        let wanted = sessionID.uuidString.lowercased()
         let sessions: [SessionDTO]
         do {
             sessions = try JSONDecoder().decode(
@@ -232,18 +241,24 @@ public actor DefaultAgentRunner: AgentRunner {
             ).error("Bad agents JSON: \(error.localizedDescription)")
             return nil
         }
-        guard let match = sessions.first(
-            where: { $0.sessionId.lowercased() == wanted }
-        ) else { return nil }
-        // Interactive sessions have no id; background ones always do.
-        guard let id = match.id else { return nil }
+        // Interactive sessions have no id, so they never match.
+        guard
+            let match = sessions.first(where: { $0.id == shortID }),
+            let sessionID = UUID(uuidString: match.sessionId)
+        else { return nil }
         let state: BackgroundState = switch match.state {
         case "done": .done
         case "stopped": .stopped
-        case "blocked": .waiting
+        // dontAsk can't wait on a prompt: blocked means the turn ended
+        // needing the user, after the agent's work (e.g. its PR) is out.
+        case "blocked": .done
         default: .running
         }
-        return BackgroundSession(id: id, state: state)
+        return BackgroundSession(
+            id: shortID,
+            sessionID: sessionID,
+            state: state
+        )
     }
 
     // MARK: Helpers
@@ -262,77 +277,12 @@ public actor DefaultAgentRunner: AgentRunner {
         self.activity = nil
     }
 
-    /// Copies the wrapper next to the app's data, outside every worktree, so
-    /// agents can't edit it. Returns its path, or nil to run without builds.
-    private func installBuildScript() -> String? {
-        guard let buildScript else { return nil }
-        let target = paths.bin.appending(path: "agent-xcodebuild.sh")
-        let manager = FileManager.default
-        do {
-            try manager.createDirectory(
-                at: paths.bin,
-                withIntermediateDirectories: true
-            )
-            if manager.fileExists(atPath: target.path) {
-                try manager.removeItem(at: target)
-            }
-            try manager.copyItem(at: buildScript, to: target)
-            try manager.setAttributes(
-                [.posixPermissions: 0o755],
-                ofItemAtPath: target.path
-            )
-            return target.path
-        } catch {
-            logger.error(
-                "Build script install failed: \(error.localizedDescription)"
-            )
-            return nil
-        }
-    }
-
     private func currentToken() async -> String? {
         guard let tokens else { return nil }
         do {
             return try await tokens.token()
         } catch {
             logger.error("Token failed: \(error.localizedDescription)")
-            return nil
-        }
-    }
-
-    /// Starts gpg-agent and returns its socket, so commits can be signed.
-    private func gpgAgentSocket() async -> String? {
-        let gpgconf: URL
-        do {
-            gpgconf = try await locator.locate("gpgconf")
-        } catch {
-            logger.debug("gpgconf not found")
-            return nil
-        }
-        do {
-            _ = try await runner.run(
-                gpgconf,
-                arguments: ["--launch", "gpg-agent"],
-                directory: nil,
-                environment: nil,
-                stdin: nil
-            )
-            let output = try await runner.run(
-                gpgconf,
-                arguments: ["--list-dirs", "agent-socket"],
-                directory: nil,
-                environment: nil,
-                stdin: nil
-            )
-            let socket = output.stdout
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            guard output.status == 0, !socket.isEmpty else {
-                logger.error("gpgconf gave no agent socket")
-                return nil
-            }
-            return socket
-        } catch {
-            logger.error("gpgconf failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -386,7 +336,6 @@ public actor DefaultAgentRunner: AgentRunner {
     }
 
     private func sessionNow(
-        _ request: AgentRunRequest,
         key: String
     ) async -> BackgroundSession? {
         guard let entry = active[key] else { return nil }
@@ -402,10 +351,8 @@ public actor DefaultAgentRunner: AgentRunner {
                 logger.error("agents failed: \(output.stderr)")
                 return nil
             }
-            return Self.sessionState(
-                in: output.stdout,
-                sessionID: request.run.sessionID
-            )
+            guard let shortID = entry.shortID else { return nil }
+            return Self.sessionState(in: output.stdout, shortID: shortID)
         } catch {
             logger.error("agents failed: \(error.localizedDescription)")
             return nil
@@ -419,19 +366,8 @@ public actor DefaultAgentRunner: AgentRunner {
         watchdog: Task<Void, Never>,
         continuation: AsyncStream<AgentEvent>.Continuation
     ) async {
-        let follow = Task {
-            let updates = await logs.follow(
-                sessionID: request.run.sessionID,
-                worktree: request.worktree
-            )
-            for await entries in updates {
-                self.ingest(
-                    entries,
-                    key: key,
-                    continuation: continuation
-                )
-            }
-        }
+        var follow: Task<Void, Never>?
+        var sessionID: UUID?
         var exitCode: Int32 = -1
         var failure: AgentError?
         while true {
@@ -440,17 +376,29 @@ public actor DefaultAgentRunner: AgentRunner {
             } catch {
                 break
             }
-            guard let session = await sessionNow(request, key: key) else {
+            guard let session = await sessionNow(key: key) else {
                 if ContinuousClock.now - launchedAt > startGrace {
                     failure = .launchFailed("session not found")
                     break
                 }
                 continue
             }
-            if let entry = active[key], entry.shortID == nil {
-                active[key]?.shortID = session.id
-                if entry.pendingStop {
-                    await runStop(session.id, entry)
+            if sessionID == nil {
+                let id = session.sessionID
+                sessionID = id
+                continuation.yield(.started(sessionID: id))
+                follow = Task {
+                    let updates = await logs.follow(
+                        sessionID: id,
+                        worktree: request.worktree
+                    )
+                    for await entries in updates {
+                        self.ingest(
+                            entries,
+                            key: key,
+                            continuation: continuation
+                        )
+                    }
                 }
             }
             switch session.state {
@@ -460,25 +408,21 @@ public actor DefaultAgentRunner: AgentRunner {
                 exitCode = 0
             case .stopped:
                 exitCode = 1
-            case .waiting:
-                logger.error("Agent is waiting for input; stopping it")
-                if let entry = active[key] {
-                    await runStop(session.id, entry)
-                }
-                exitCode = 1
             }
             break
         }
         watchdog.cancel()
-        ingest(
-            await logs.entries(
-                sessionID: request.run.sessionID,
-                worktree: request.worktree
-            ),
-            key: key,
-            continuation: continuation
-        )
-        follow.cancel()
+        if let sessionID {
+            ingest(
+                await logs.entries(
+                    sessionID: sessionID,
+                    worktree: request.worktree
+                ),
+                key: key,
+                continuation: continuation
+            )
+        }
+        follow?.cancel()
         let text = active[key]?.lastAssistant ?? ""
         active[key] = nil
         endActivityIfIdle()

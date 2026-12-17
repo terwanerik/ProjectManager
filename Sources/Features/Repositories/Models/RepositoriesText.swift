@@ -18,10 +18,6 @@ public struct RepositoriesText {
         localized: "Repositories.Card.Questions",
         defaultValue: "Questions"
     )
-    public var runner = String(
-        localized: "Repositories.Card.Runner",
-        defaultValue: "Runner"
-    )
     public var open = String(
         localized: "Repositories.Card.Open",
         defaultValue: "Open"

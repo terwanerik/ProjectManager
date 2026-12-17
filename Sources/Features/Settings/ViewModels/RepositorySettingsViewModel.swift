@@ -47,17 +47,29 @@ public struct RepositorySettingsText {
         localized: "Settings.Repository.ListedUsersPlaceholder",
         defaultValue: "Logins, separated by commas"
     )
-    public var workflowApproval = String(
-        localized: "Settings.Repository.WorkflowApproval",
-        defaultValue: "Ask before workflow changes"
+    public var buildAndTest = String(
+        localized: "Settings.Repository.BuildAndTest",
+        defaultValue: "Build and test"
     )
-    public var autoPublish = String(
-        localized: "Settings.Repository.AutoPublish",
-        defaultValue: "Publish pull requests automatically"
+    public var buildCommand = String(
+        localized: "Settings.Repository.BuildCommand",
+        defaultValue: "Build command"
     )
-    public var runner = String(
-        localized: "Settings.Repository.Runner",
-        defaultValue: "Run workflows on this Mac"
+    public var testCommand = String(
+        localized: "Settings.Repository.TestCommand",
+        defaultValue: "Test command"
+    )
+    public var buildAndTestHint = String(
+        localized: "Settings.Repository.BuildAndTestHint",
+        defaultValue: "The Code agent runs these locally, through Build and Test subagents, before it opens a pull request."
+    )
+    public var detect = String(
+        localized: "Settings.Repository.Detect",
+        defaultValue: "Detect"
+    )
+    public var noLocalFolder = String(
+        localized: "Settings.Repository.NoLocalFolder",
+        defaultValue: "Choose the local folder first."
     )
     public var memory = String(
         localized: "Settings.Repository.Memory",
@@ -112,6 +124,9 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var attemptRange: ClosedRange<Int> { get }
     var allowsListedOnly: Bool { get set }
     var allowedUsersText: String { get set }
+    /// Empty text means no command (nil in the settings).
+    var buildCommandText: String { get set }
+    var testCommandText: String { get set }
     var memoryURL: URL { get }
     var isConfirmingMemoryDelete: Bool { get set }
     var errorMessage: String? { get set }
@@ -119,6 +134,8 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     /// The local folder's path, or "Not set".
     var localFolderText: String { get }
     func save() async
+    /// Fills both commands from the local folder's build system and saves.
+    func detectCommands() async
     func deleteMemory()
     /// Creates the memory folder when missing, so Finder can open it.
     func revealMemory() -> URL
@@ -251,6 +268,21 @@ public final class DefaultRepositorySettingsViewModel:
         }
     }
 
+    public var buildCommandText: String {
+        get { settings.buildCommand ?? "" }
+        set { settings.buildCommand = Self.filled(newValue) }
+    }
+
+    public var testCommandText: String {
+        get { settings.testCommand ?? "" }
+        set { settings.testCommand = Self.filled(newValue) }
+    }
+
+    private static func filled(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
     public var allowsListedOnly: Bool {
         get {
             if case .list = settings.allowedUsers { return true }
@@ -276,6 +308,25 @@ public final class DefaultRepositorySettingsViewModel:
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    public func detectCommands() async {
+        guard let path = settings.localPath else {
+            errorMessage = text.noLocalFolder
+            return
+        }
+        do {
+            let found = try await localRepositories.detectCommands(
+                in: URL(filePath: path)
+            )
+            buildCommandText = found.build
+            testCommandText = found.test
+        } catch {
+            logger.error("Detect failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+            return
+        }
+        await save()
     }
 
     public func chooseFolder() {
@@ -348,6 +399,8 @@ public final class MockRepositorySettingsViewModel:
     public var settings: RepositorySettings
     public var allowsListedOnly = false
     public var allowedUsersText = ""
+    public var buildCommandText = ""
+    public var testCommandText = ""
     public var isConfirmingMemoryDelete = false
     public var errorMessage: String?
     public var isFolderPickerPresented = false
@@ -383,6 +436,7 @@ public final class MockRepositorySettingsViewModel:
     }
 
     public func save() async {}
+    public func detectCommands() async {}
     public func deleteMemory() {}
     public func revealMemory() -> URL { memoryURL }
     public func chooseFolder() { isFolderPickerPresented = true }

@@ -18,6 +18,5 @@ struct AppPathsTests {
         let paths = AppPaths(root: root)
         #expect(paths.settings.path == "/tmp/pm-root/settings.json")
         #expect(paths.memory(for: "a/b").path == "/tmp/pm-root/memory/a/b")
-        #expect(paths.runner(for: "a/b").path == "/tmp/pm-root/runner/a/b")
     }
 }

@@ -26,7 +26,6 @@ nonisolated private let snapshotsEnabled =
 /// The files covered here, for `PreviewCoverageTests`.
 enum PreviewSnapshotFiles {
 	static let all: [String] = [
-		"ActionsView",
 		"AddRepositoryCard",
 		"AgentBadge",
 		"AgentRow",
@@ -97,10 +96,6 @@ struct ComponentSnapshotTests {
 @MainActor
 @Suite(.serialized, .enabled(if: snapshotsEnabled))
 struct ScreenSnapshotTests {
-	@Test func actionsView() async throws {
-		try await verify("ActionsView")
-	}
-
 	@Test func addRepositoryCard() async throws {
 		try await verify("AddRepositoryCard")
 	}

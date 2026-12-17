@@ -23,6 +23,35 @@ struct PipelineEngineIssueTests {
         #expect(F.actions(snapshot).isEmpty)
     }
 
+    @Test func failedTriageIsRetried() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1)],
+            runs: [F.run(.triage, .failed)]
+        )
+        #expect(
+            F.actions(snapshot)
+                == [.startAgent(.triage, issue: 1, task: .triageNew)]
+        )
+    }
+
+    @Test func failedTriageStopsAtTheAttemptLimit() {
+        let limit = RepositorySettings.defaults(for: F.repository.id)
+            .attemptLimit
+        let snapshot = F.snapshot(
+            issues: [F.issue(1)],
+            runs: (0..<limit).map { _ in F.run(.triage, .failed) }
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
+    @Test func stoppedTriageIsNotRetried() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1)],
+            runs: [F.run(.triage, .stopped)]
+        )
+        #expect(F.actions(snapshot).isEmpty)
+    }
+
     @Test func issuesByOthersAreIgnored() {
         let snapshot = F.snapshot(
             issues: [
@@ -85,11 +114,57 @@ struct PipelineEngineIssueTests {
             issues: [F.issue(1, status: .todo, labels: ["ready"])],
             pullRequests: [F.pullRequest(5)]
         )
-        // Only the pull request rules apply.
-        #expect(
-            F.actions(snapshot)
-                == [.dispatchWorkflow(.build, pullRequest: 5)]
+        #expect(F.actions(snapshot) == [.setStatus(issue: 1, .inReview)])
+    }
+
+    private func reviewActions(
+        status: IssueStatus,
+        runs: [AgentRun] = [],
+        state: PullRequestState = .open
+    ) -> [PipelineAction] {
+        var pullRequest = F.pullRequest(5)
+        pullRequest.state = state
+        return F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: status, labels: ["ready"])],
+                pullRequests: [pullRequest],
+                runs: runs
+            )
         )
+    }
+
+    @Test func todoWithOpenPullRequestMovesToReview() {
+        #expect(
+            reviewActions(status: .todo).contains(
+                .setStatus(issue: 1, .inReview)
+            )
+        )
+    }
+
+    @Test func inProgressWithOpenPullRequestMovesToReview() {
+        #expect(
+            reviewActions(status: .inProgress).contains(
+                .setStatus(issue: 1, .inReview)
+            )
+        )
+    }
+
+    @Test func activeRunKeepsTheStatus() {
+        let actions = reviewActions(
+            status: .inProgress,
+            runs: [F.run(.code, .running)]
+        )
+        #expect(!actions.contains(.setStatus(issue: 1, .inReview)))
+    }
+
+    @Test func closedPullRequestDoesNotMoveIt() {
+        let actions = reviewActions(status: .todo, state: .closed)
+        #expect(!actions.contains(.setStatus(issue: 1, .inReview)))
+    }
+
+    @Test func inReviewIsNotSetAgain() {
+        let actions = reviewActions(status: .inReview)
+        #expect(!actions.contains(.setStatus(issue: 1, .inReview)))
     }
 
     @Test func activeCodeRunElsewhereBlocksStart() {
