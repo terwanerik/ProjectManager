@@ -150,6 +150,13 @@ public final class DefaultRepositorySettingsViewModel:
     public let attemptRange = 1...5
     public let pollOptions: [SettingsOption] = [
         SettingsOption(
+            value: 30,
+            title: String(
+                localized: "Settings.Repository.Poll.Seconds30",
+                defaultValue: "30 seconds"
+            )
+        ),
+        SettingsOption(
             value: 60,
             title: String(
                 localized: "Settings.Repository.Poll.1",
@@ -359,6 +366,7 @@ public final class MockRepositorySettingsViewModel:
         self.settings = settings
         self.subtitle = subtitle
         pollOptions = [
+            SettingsOption(value: 30, title: "30 seconds"),
             SettingsOption(value: 60, title: "1 minute"),
             SettingsOption(value: 300, title: "5 minutes"),
             SettingsOption(value: 900, title: "15 minutes")

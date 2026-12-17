@@ -8,7 +8,7 @@
 | Attention dot on a tab | `NSWindowTab.accessoryView` |
 | Sidebar, content, inspector | `NavigationSplitView` with `List` sidebar and `.inspector` |
 | Toolbar | `.toolbar` with `ToolbarItemGroup` and `ToolbarSpacer`, `.searchable`, `.navigationSubtitle` |
-| Repositories | `Table` of tracked repositories and a `List` of repositories to add |
+| Repositories | `NavigationSplitView`: sidebar of Repositories plus the app settings sections; detail is a `LazyVGrid` of repository cards with an add card |
 | Board | Four `ScrollView` columns; `.draggable` and `.dropDestination` |
 | Agents | `List` plus log view |
 | Actions | `Table`, grouped `Form`, `Toggle` |
@@ -34,7 +34,7 @@ Every toolbar action is also a menu command.
 ## States to build
 
 - **No account:** one `ContentUnavailableView` with "Sign in to GitHub".
-- **No tracked repository:** the Repositories tab leads with the list to add from.
+- **No tracked repository:** the grid holds only the add card.
 - **Empty column:** keep the column, no placeholder art.
 - **Offline or GitHub rate limit:** a line under the toolbar title; agents already running continue.
 - **Runner offline:** the sidebar footer turns to `fail` with "Restart".

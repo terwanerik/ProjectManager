@@ -13,69 +13,25 @@ public struct AppSettingsView<Model: AppSettingsViewModel>: View {
     }
 
     public var body: some View {
-        @Bindable var viewModel = viewModel
         TabView {
             Tab(viewModel.text.general, image: "Glyph/settings") {
-                Form {
-                    Toggle(
-                        viewModel.text.notifications,
-                        isOn: $viewModel.notificationsEnabled
-                    )
-                    Toggle(
-                        viewModel.text.launchAtLogin,
-                        isOn: $viewModel.launchAtLogin
-                    )
-                }
-                .formStyle(.grouped)
+                GeneralSettingsPane(viewModel: viewModel)
             }
             Tab(viewModel.text.github, image: "Glyph/pr") {
-                Form {
-                    LabeledContent(viewModel.text.account) {
-                        Text(viewModel.accountText)
-                            .foregroundStyle(
-                                viewModel.isSignedIn ? Palette.ok : Palette.fail
-                            )
-                    }
-                }
-                .formStyle(.grouped)
+                GitHubSettingsPane(viewModel: viewModel)
             }
             Tab(viewModel.text.claude, image: "Glyph/code") {
-                Form {
-                    TextField(
-                        viewModel.text.claudePath,
-                        text: $viewModel.claudePath,
-                        prompt: Text(viewModel.text.claudePathPlaceholder)
-                    )
-                    .font(.pmLog)
-                }
-                .formStyle(.grouped)
+                ClaudeSettingsPane(viewModel: viewModel)
             }
             Tab(viewModel.text.rex, image: "Glyph/mac") {
-                Form {
-                    Toggle(
-                        viewModel.text.rexEnabled,
-                        isOn: $viewModel.rexEnabled
-                    )
-                    LabeledContent(viewModel.text.rexStatus) {
-                        Text(viewModel.rexStatusText)
-                    }
-                }
-                .formStyle(.grouped)
+                RexSettingsPane(viewModel: viewModel)
             }
         }
         .frame(width: 520, height: 260)
-        .task { await viewModel.refresh() }
-        .onChange(of: viewModel.claudePath) { save() }
-        .onChange(of: viewModel.rexEnabled) { save() }
-        .onChange(of: viewModel.notificationsEnabled) { save() }
-        .onChange(of: viewModel.launchAtLogin) { _, value in
-            onLaunchAtLoginChange(value)
-            save()
-        }
-    }
-
-    private func save() {
-        Task { await viewModel.save() }
+        .savesAppSettings(
+            viewModel,
+            onLaunchAtLoginChange: onLaunchAtLoginChange
+        )
     }
 }
 

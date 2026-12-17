@@ -17,7 +17,9 @@ nonisolated private struct PipelinePass {
     let allowed: Set<String>
     /// Issues that have, or just got, an active run.
     var busy: Set<Int>
-    var codeActive: Bool
+    /// One agent per repository: false while one runs, after this pass
+    /// started one, and during the cooldown.
+    var canStart: Bool
     var actions: [PipelineAction] = []
 
     init(_ snapshot: PipelineSnapshot) {
@@ -29,7 +31,12 @@ nonisolated private struct PipelinePass {
         self.allowed = Set(snapshot.allowedUsers.map { $0.lowercased() })
         let active = runs.filter { $0.state.isActive }
         self.busy = Set(active.compactMap(\.issueNumber))
-        self.codeActive = active.contains { $0.role == .code }
+        let lastSuccess = runs.filter { $0.state == .succeeded }
+            .compactMap(\.endedAt).max()
+        let isCoolingDown = lastSuccess.map {
+            snapshot.now.timeIntervalSince($0) < snapshot.cooldown
+        } ?? false
+        self.canStart = active.isEmpty && !isCoolingDown
     }
 
     mutating func evaluate() {
@@ -74,13 +81,14 @@ nonisolated private struct PipelinePass {
     ) {
         actions.append(.startAgent(role, issue: issue, task: task))
         busy.insert(issue)
-        if role == .code { codeActive = true }
+        canStart = false
     }
 
     private mutating func triageUntriagedIssues() {
         for issue in snapshot.issues
         where issue.status == .backlog || issue.status == .todo {
             guard
+                canStart,
                 isAllowed(issue),
                 !issue.isReady,
                 !busy.contains(issue.number),
@@ -91,7 +99,6 @@ nonisolated private struct PipelinePass {
     }
 
     private mutating func startCode() {
-        guard !codeActive else { return }
         for issue in snapshot.issues where issue.status == .todo {
             guard
                 isAllowed(issue),
@@ -113,6 +120,7 @@ nonisolated private struct PipelinePass {
                 )
                 continue
             }
+            guard canStart else { continue }
             actions.append(.setStatus(issue: issue.number, .inProgress))
             start(.code, issue: issue.number, task: .code(brief: nil))
             return
@@ -238,6 +246,7 @@ nonisolated private struct PipelinePass {
         if runs(.code, for: issue.number).count
             < snapshot.settings.attemptLimit
         {
+            guard canStart else { return }
             start(
                 .code,
                 issue: issue.number,
@@ -283,7 +292,8 @@ nonisolated private struct PipelinePass {
 
     // MARK: Review feedback
 
-    /// True when it started a Code run for the pull request.
+    /// True when the pull request has feedback a Code run takes (now, or
+    /// once the repository is free), so nothing else should happen to it.
     private mutating func processFeedback(
         of pullRequest: PullRequest
     ) -> Bool {
@@ -310,6 +320,7 @@ nonisolated private struct PipelinePass {
             !busy.contains(number),
             !issue.isBlocked
         else { return false }
+        guard canStart else { return true }
         if !pullRequest.isDraft {
             actions.append(.convertToDraft(pullRequest: pullRequest.number))
         }
@@ -339,7 +350,7 @@ nonisolated private struct PipelinePass {
                     || issue.status.isClosed
                 {
                     actions.append(.markProcessed(commentID: comment.id))
-                } else if !busy.contains(issue.number) {
+                } else if canStart && !busy.contains(issue.number) {
                     start(
                         .triage,
                         issue: issue.number,

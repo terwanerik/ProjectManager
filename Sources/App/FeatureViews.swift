@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 
 /// The seam to the feature packages: each root view with its real
@@ -124,6 +125,10 @@ public enum FeatureViews {
 private struct RepositoriesScreen: View {
     @Environment(\.openWindow) private var openWindow
     private let environment: AppEnvironment
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "RepositoriesScreen"
+    )
 
     init(environment: AppEnvironment) {
         self.environment = environment
@@ -136,13 +141,28 @@ private struct RepositoriesScreen: View {
                 settingsStore: environment.settingsStore,
                 github: environment.github,
                 localRepositories: environment.localRepositories,
-                runner: environment.runner
-            )
-        ) { repository in
-            openWindow(value: WindowTarget.repository(id: repository.id))
-        }
+                runner: environment.runner,
+                coordinator: environment.coordinator
+            ),
+            onOpen: { repository in
+                openWindow(
+                    value: WindowTarget.repository(id: repository.id)
+                )
+            },
+            onLaunchAtLoginChange: setLaunchAtLogin
+        )
         .onChange(of: environment.workspace.repositories) {
             environment.loop.reconcile()
+        }
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        Task {
+            do {
+                try await environment.loginItem.setEnabled(enabled)
+            } catch {
+                logger.error("Login item: \(error.localizedDescription)")
+            }
         }
     }
 }

@@ -38,10 +38,21 @@ struct RepositoriesViewModelTests {
                     repositories: [tracked, other]
                 ),
                 localRepositories: local,
-                runner: runner
+                runner: runner,
+                coordinator: MockCoordinatorService()
             ),
             workspace
         )
+    }
+
+    @Test func showsTheGridFirst() {
+        #expect(make().0.selection == .repositories)
+    }
+
+    @Test func settingsViewModelWritesToTheSameWorkspace() {
+        let (viewModel, workspace) = make()
+        viewModel.makeAppSettingsViewModel().cooldownSeconds = 900
+        #expect(workspace.settings.cooldownSeconds == 900)
     }
 
     @Test func rowsCountOpenIssuesAndQuestions() {

@@ -1,12 +1,8 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-
-    },
-    "#%lld" : {
-
-    },
+    "" : {},
+    "#%lld" : {},
     "Actions.Column.Reference" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2251,17 +2247,6 @@
         }
       }
     },
-    "Repositories.Add.Footnote" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Board columns are GitHub issue statuses."
-          }
-        }
-      }
-    },
     "Repositories.Add.Title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2272,6 +2257,61 @@
           }
         }
       }
+    },
+    "Repositories.Card.Agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running agents"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Repositories.Card.Open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Repositories.Card.OpenIssues" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open issues"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Repositories.Card.Questions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Repositories.Card.Runner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runner"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Repositories.Error.Dismiss" : {
       "extractionState" : "manual",
@@ -2471,71 +2511,60 @@
         }
       }
     },
-    "Repositories.Table.Agents" : {
-      "extractionState" : "manual",
+    "Repositories.Sidebar.Claude" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Running agents"
+            "value" : "Claude"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
     },
-    "Repositories.Table.Name" : {
-      "extractionState" : "manual",
+    "Repositories.Sidebar.General" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tracked"
+            "value" : "General"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
     },
-    "Repositories.Table.Open" : {
-      "extractionState" : "manual",
+    "Repositories.Sidebar.GitHub" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open"
+            "value" : "GitHub"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
     },
-    "Repositories.Table.OpenIssues" : {
-      "extractionState" : "manual",
+    "Repositories.Sidebar.Repositories" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open issues"
+            "value" : "Repositories"
           }
         }
-      }
+      },
+      "extractionState" : "manual"
     },
-    "Repositories.Table.Questions" : {
-      "extractionState" : "manual",
+    "Repositories.Sidebar.Rex" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questions"
+            "value" : "Rex"
           }
         }
-      }
-    },
-    "Repositories.Table.Runner" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Runner"
-          }
-        }
-      }
+      },
+      "extractionState" : "manual"
     },
     "Settings.App.Account" : {
       "extractionState" : "manual",
@@ -2580,6 +2609,72 @@
           }
         }
       }
+    },
+    "Settings.App.Cooldown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest after a successful run"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Settings.App.Cooldown.1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 minute"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Settings.App.Cooldown.15" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "15 minutes"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Settings.App.Cooldown.30" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minutes"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Settings.App.Cooldown.5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 minutes"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Settings.App.Cooldown.None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No rest"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Settings.App.General" : {
       "extractionState" : "manual",
@@ -2943,6 +3038,17 @@
           }
         }
       }
+    },
+    "Settings.Repository.Poll.Seconds30" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 seconds"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Settings.Repository.PollInterval" : {
       "extractionState" : "manual",
