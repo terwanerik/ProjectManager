@@ -2,6 +2,37 @@ import Foundation
 import Testing
 @testable import ProjectManager
 
+/// Holds each `issues` call until released.
+private actor IssuesGate {
+    public private(set) var entries = 0
+    public private(set) var maxHeld = 0
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var observers: [(Int, CheckedContinuation<Void, Never>)] = []
+
+    public func wait() async {
+        await withCheckedContinuation { continuation in
+            held.append(continuation)
+            entries += 1
+            maxHeld = max(maxHeld, held.count)
+            for (count, observer) in observers where count <= entries {
+                observer.resume()
+            }
+            observers.removeAll { $0.0 <= entries }
+        }
+    }
+
+    /// Returns once `wait()` has been entered `count` times.
+    public func waitForEntries(_ count: Int) async {
+        guard entries < count else { return }
+        await withCheckedContinuation { observers.append((count, $0)) }
+    }
+
+    public func release() {
+        held.forEach { $0.resume() }
+        held = []
+    }
+}
+
 @MainActor
 struct GitHubSyncTests {
     private let repo = DemoData.projectManager
@@ -138,6 +169,50 @@ struct GitHubSyncTests {
         await github.setError(.rateLimited(until: until))
         await sync.refresh(repo)
         #expect(workspace.connection == .rateLimited(until: until))
+    }
+
+    @Test func forcedRefreshSendsNoETag() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let sync = GitHubSync(workspace: Workspace(), github: github)
+        await sync.refresh(repo)
+        await sync.refresh(repo)
+        await sync.refresh(repo, force: true)
+        let etags = await github.issueETags
+        #expect(etags == [nil, "mock-etag", nil])
+    }
+
+    @Test func forcedRefreshWaitsForTheRunningOne() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let sync = GitHubSync(workspace: Workspace(), github: github)
+        let gate = IssuesGate()
+        await github.setIssuesGate { await gate.wait() }
+        let first = Task { await sync.refresh(repo) }
+        await gate.waitForEntries(1)
+        let second = Task { await sync.refresh(repo, force: true) }
+        // Lets the second refresh reach the running one.
+        for _ in 0..<100 {
+            await Task.yield()
+        }
+        let callsWhileHeld = await github.issueETags.count
+        #expect(callsWhileHeld == 1)
+        await gate.release()
+        await gate.waitForEntries(2)
+        await gate.release()
+        await first.value
+        await second.value
+        let calls = await github.issueETags.count
+        let maxHeld = await gate.maxHeld
+        #expect(calls == 2)
+        #expect(maxHeld == 1)
+    }
+
+    @Test func forcedRefreshSkipsCommentsOfUnchangedIssues() async {
+        let github = MockGitHubService(issues: [repo.id: [issue(1)]])
+        let sync = GitHubSync(workspace: Workspace(), github: github)
+        await sync.refresh(repo)
+        await sync.refresh(repo, force: true)
+        let calls = await github.calls.filter { $0.hasPrefix("comments ") }
+        #expect(calls.count == 1)
     }
 
     @Test func refreshLeavesRunsUntouched() async {
