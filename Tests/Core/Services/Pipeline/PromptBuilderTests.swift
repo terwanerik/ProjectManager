@@ -48,6 +48,19 @@ struct PromptBuilderTests {
         #expect(text.contains("snapshot reference images"))
     }
 
+    @Test func verdictComesFromTheExitStatus() {
+        let tasks: [AgentTask] = [
+            .code(brief: nil),
+            .prFeedback(pullRequest: 5, commentIDs: [10])
+        ]
+        for task in tasks {
+            let text = prompt(.code, task, settings: configured)
+            #expect(text.contains("exit status alone decides the verdict"))
+            #expect(text.contains("set -o pipefail"))
+            #expect(text.contains("reports the exit status with its verdict"))
+        }
+    }
+
     @Test func codePromptOnlyMentionsDraftWhenBlocked() {
         let text = prompt(.code, .code(brief: nil), settings: configured)
         #expect(text.components(separatedBy: "draft").count - 1 == 2)
