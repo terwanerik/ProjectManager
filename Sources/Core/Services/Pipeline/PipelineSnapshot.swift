@@ -11,6 +11,8 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
     public let allowedUsers: Set<String>
     public let processedCommentIDs: Set<Int>
     public let now: Date
+    /// Rest after a successful run before the next one starts.
+    public let cooldown: TimeInterval
 
     public init(
         repository: Repository,
@@ -22,7 +24,8 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         workflowRuns: [WorkflowRun],
         allowedUsers: Set<String>,
         processedCommentIDs: Set<Int>,
-        now: Date
+        now: Date,
+        cooldown: TimeInterval = 0
     ) {
         self.repository = repository
         self.settings = settings
@@ -34,5 +37,6 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         self.allowedUsers = allowedUsers
         self.processedCommentIDs = processedCommentIDs
         self.now = now
+        self.cooldown = cooldown
     }
 }

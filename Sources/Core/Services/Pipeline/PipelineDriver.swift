@@ -26,6 +26,8 @@ public final class PipelineDriver {
     private var seeded: Set<String> = []
     private var inFlight: Set<String> = []
     private var ticking: Set<String> = []
+    /// Repositories whose finished run may still start its follow-up.
+    private var deciding: Set<String> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]
 
     /// `writeSettings` writes the per-run sandbox settings for a worktree
@@ -72,6 +74,7 @@ public final class PipelineDriver {
             logger.info("Skipping \(repository.id): no local folder")
             return
         }
+        guard !deciding.contains(repository.id) else { return }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
         pruneQuestions(in: repository)
@@ -165,7 +168,8 @@ public final class PipelineDriver {
             workflowRuns: workspace.workflowRuns[repository.id] ?? [],
             allowedUsers: await allowedUsers(settings, repository),
             processedCommentIDs: processed,
-            now: now()
+            now: now(),
+            cooldown: TimeInterval(workspace.settings.cooldownSeconds)
         )
     }
 
@@ -690,6 +694,9 @@ extension PipelineDriver {
             })
         else { return }
         var run = workspace.runs[index]
+        // A tick in between must not take the follow-up's place.
+        deciding.insert(repository.id)
+        defer { deciding.remove(repository.id) }
         let stoppedByUser = run.state == .stopped
         if run.state != .stopped {
             switch outcome {

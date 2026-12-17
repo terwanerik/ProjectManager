@@ -145,7 +145,8 @@ enum PipelineFixtures {
         workflowRuns: [WorkflowRun] = [],
         allowed: Set<String> = ["me"],
         processed: Set<Int> = [],
-        settings: RepositorySettings = .defaults(for: repository.id)
+        settings: RepositorySettings = .defaults(for: repository.id),
+        cooldown: TimeInterval = 0
     ) -> PipelineSnapshot {
         PipelineSnapshot(
             repository: repository,
@@ -157,7 +158,8 @@ enum PipelineFixtures {
             workflowRuns: workflowRuns,
             allowedUsers: allowed,
             processedCommentIDs: processed,
-            now: now
+            now: now,
+            cooldown: cooldown
         )
     }
 

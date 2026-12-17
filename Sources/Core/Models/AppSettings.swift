@@ -5,6 +5,8 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
     public var launchAtLogin: Bool = true
     public var repositories: [RepositorySettings] = []
     public var hasCompletedSetup: Bool = false
+    /// Seconds a repository rests after a successful agent run.
+    public var cooldownSeconds: Int = 0
 
     public init(
         claudePath: String = "",
@@ -12,7 +14,8 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
         notificationsEnabled: Bool = true,
         launchAtLogin: Bool = true,
         repositories: [RepositorySettings] = [],
-        hasCompletedSetup: Bool = false
+        hasCompletedSetup: Bool = false,
+        cooldownSeconds: Int = 0
     ) {
         self.claudePath = claudePath
         self.rexEnabled = rexEnabled
@@ -20,9 +23,10 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
         self.launchAtLogin = launchAtLogin
         self.repositories = repositories
         self.hasCompletedSetup = hasCompletedSetup
+        self.cooldownSeconds = cooldownSeconds
     }
 
-    /// Files written before `hasCompletedSetup` existed lack its key.
+    /// Older files lack `hasCompletedSetup` and `cooldownSeconds`.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         claudePath = try c.decode(String.self, forKey: .claudePath)
@@ -40,6 +44,10 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
             Bool.self,
             forKey: .hasCompletedSetup
         ) ?? false
+        cooldownSeconds = try c.decodeIfPresent(
+            Int.self,
+            forKey: .cooldownSeconds
+        ) ?? 0
     }
 
     public static let defaults = AppSettings()

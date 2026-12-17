@@ -30,6 +30,10 @@ public struct AppSettingsText {
         localized: "Settings.App.LaunchAtLogin",
         defaultValue: "Open at login"
     )
+    public var cooldown = String(
+        localized: "Settings.App.Cooldown",
+        defaultValue: "Rest after a successful run"
+    )
     public var claudePath = String(
         localized: "Settings.App.ClaudePath",
         defaultValue: "Claude Code path"
@@ -62,6 +66,8 @@ public protocol AppSettingsViewModel: AnyObject, Observable {
     var rexEnabled: Bool { get set }
     var notificationsEnabled: Bool { get set }
     var launchAtLogin: Bool { get set }
+    var cooldownSeconds: Int { get set }
+    var cooldownOptions: [SettingsOption] { get }
     var errorMessage: String? { get set }
     func refresh() async
     func save() async
@@ -142,6 +148,13 @@ public final class DefaultAppSettingsViewModel: AppSettingsViewModel {
         set { workspace.settings.launchAtLogin = newValue }
     }
 
+    public var cooldownSeconds: Int {
+        get { workspace.settings.cooldownSeconds }
+        set { workspace.settings.cooldownSeconds = newValue }
+    }
+
+    public let cooldownOptions = SettingsOption.cooldowns
+
     public func refresh() async {
         rexAvailable = await coordinator.isAvailable()
     }
@@ -162,6 +175,8 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
     public var rexEnabled: Bool
     public var notificationsEnabled: Bool
     public var launchAtLogin: Bool
+    public var cooldownSeconds = 300
+    public let cooldownOptions = SettingsOption.cooldowns
     public var errorMessage: String?
     public let text = AppSettingsText.standard
     public let accountText: String
@@ -186,4 +201,44 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
 
     public func refresh() async {}
     public func save() async {}
+}
+
+extension SettingsOption {
+    public static let cooldowns: [SettingsOption] = [
+        SettingsOption(
+            value: 0,
+            title: String(
+                localized: "Settings.App.Cooldown.None",
+                defaultValue: "No rest"
+            )
+        ),
+        SettingsOption(
+            value: 60,
+            title: String(
+                localized: "Settings.App.Cooldown.1",
+                defaultValue: "1 minute"
+            )
+        ),
+        SettingsOption(
+            value: 300,
+            title: String(
+                localized: "Settings.App.Cooldown.5",
+                defaultValue: "5 minutes"
+            )
+        ),
+        SettingsOption(
+            value: 900,
+            title: String(
+                localized: "Settings.App.Cooldown.15",
+                defaultValue: "15 minutes"
+            )
+        ),
+        SettingsOption(
+            value: 1800,
+            title: String(
+                localized: "Settings.App.Cooldown.30",
+                defaultValue: "30 minutes"
+            )
+        )
+    ]
 }
