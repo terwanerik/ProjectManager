@@ -30,19 +30,18 @@ public actor DefaultWorktreeService: WorktreeService {
             allowFailure: true
         )
         guard gitDir.status == 0 else { throw .notARepository }
-        try await git(["fetch", "origin"], in: clone)
+        try await git(["fetch", "--prune", "origin"], in: clone)
         if fileManager.fileExists(
             atPath: worktree.appending(path: ".git").path
         ) {
             return worktree
         }
         try createFolder(worktree.deletingLastPathComponent())
-        try await git(
-            [
-                "worktree", "add", "-B", branch, worktree.path,
-                "origin/\(repository.defaultBranch)"
-            ],
-            in: clone
+        try await addWorktree(
+            at: worktree,
+            branch: branch,
+            defaultBranch: repository.defaultBranch,
+            clone: clone
         )
         return worktree
     }
@@ -122,6 +121,45 @@ public actor DefaultWorktreeService: WorktreeService {
     }
 
     // MARK: Helpers
+
+    private func addWorktree(
+        at worktree: URL,
+        branch: String,
+        defaultBranch: String,
+        clone: URL
+    ) async throws(WorktreeError) {
+        // Start from the remote branch so a re-prepare keeps the pull
+        // request's commits.
+        let probe = try await git(
+            [
+                "rev-parse", "--verify", "--quiet",
+                "refs/remotes/origin/\(branch)"
+            ],
+            in: clone,
+            allowFailure: true
+        )
+        if probe.status == 0 {
+            try await git(
+                [
+                    "worktree", "add", "-B", branch, worktree.path,
+                    "origin/\(branch)"
+                ],
+                in: clone
+            )
+            try await git(
+                ["branch", "--set-upstream-to=origin/\(branch)", branch],
+                in: clone
+            )
+        } else {
+            try await git(
+                [
+                    "worktree", "add", "--no-track", "-B", branch,
+                    worktree.path, "origin/\(defaultBranch)"
+                ],
+                in: clone
+            )
+        }
+    }
 
     private func hasCommits(
         in directory: URL,
