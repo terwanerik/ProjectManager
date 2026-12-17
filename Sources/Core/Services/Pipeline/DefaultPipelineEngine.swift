@@ -101,8 +101,12 @@ nonisolated private struct PipelinePass {
         }
     }
 
+    /// A stalled issue (In progress, but no agent and no pull request) goes
+    /// first: it was already started.
     private mutating func startCode() {
-        for issue in snapshot.issues where issue.status == .todo {
+        let stalled = snapshot.issues.filter { $0.status == .inProgress }
+        let todo = snapshot.issues.filter { $0.status == .todo }
+        for issue in stalled + todo {
             guard
                 isAllowed(issue),
                 issue.isReady,
@@ -124,7 +128,9 @@ nonisolated private struct PipelinePass {
                 continue
             }
             guard canStart else { continue }
-            actions.append(.setStatus(issue: issue.number, .inProgress))
+            if issue.status != .inProgress {
+                actions.append(.setStatus(issue: issue.number, .inProgress))
+            }
             start(.code, issue: issue.number, task: .code(brief: nil))
             return
         }

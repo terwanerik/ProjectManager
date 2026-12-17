@@ -324,13 +324,17 @@ extension PipelineDriver {
     }
 
     private func resume(_ run: AgentRun) async {
+        let notResumable = "The run could not be resumed."
         guard
             let repository = workspace.repositories.first(
                 where: { $0.id == run.repositoryID }
-            ),
-            let path = run.worktreePath
+            )
         else {
-            await markFailed(run.id, "The run could not be resumed.")
+            await markFailed(run.id, notResumable)
+            return
+        }
+        guard let path = run.worktreePath else {
+            await failResume(run, notResumable, in: repository)
             return
         }
         let worktree = URL(filePath: path)
@@ -348,8 +352,23 @@ extension PipelineDriver {
             launch(request, task: nil, repository: repository)
         } catch {
             logger.error("Resume failed: \(error.localizedDescription)")
-            await markFailed(run.id, error.localizedDescription)
+            await failResume(
+                run,
+                error.localizedDescription,
+                in: repository
+            )
         }
+    }
+
+    /// Like `finish`: a Code run that failed gives its issue back to Todo.
+    private func failResume(
+        _ run: AgentRun,
+        _ text: String,
+        in repository: Repository
+    ) async {
+        await markFailed(run.id, text)
+        guard run.role == .code, let number = run.issueNumber else { return }
+        await resetStatus(of: number, in: repository)
     }
 
     private func gitDirectory(for repository: Repository) -> URL? {

@@ -163,7 +163,7 @@ struct PipelineDriverGateTests {
             defaultBranch: "main"
         )
         let rig = rig(
-            issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+            issues: [F.issue(1, status: .inReview, labels: ["ready"])],
             engine: DefaultPipelineEngine()
         )
         await run(rig)
@@ -174,7 +174,7 @@ struct PipelineDriverGateTests {
             title: "Title",
             body: "Body",
             author: "me",
-            status: .inProgress,
+            status: .inReview,
             labels: ["ready"],
             assignees: [],
             updatedAt: F.now
@@ -220,7 +220,7 @@ struct PipelineDriverGateTests {
 
     @Test func commentsArrivingAfterAnUnsyncedTickAreSeeded() async {
         let rig = rig(
-            issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+            issues: [F.issue(1, status: .inReview, labels: ["ready"])],
             engine: DefaultPipelineEngine()
         )
         rig.workspace.syncedRepositories = []
