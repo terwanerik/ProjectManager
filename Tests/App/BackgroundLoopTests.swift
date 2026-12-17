@@ -9,6 +9,7 @@ struct BackgroundLoopTests {
     private struct Rig {
         let loop: BackgroundLoop
         let workspace: Workspace
+        let github: MockGitHubService
         let actions: MockActionsService
         let runner: MockRunnerService
         let notifications: MockNotificationService
@@ -159,6 +160,7 @@ struct BackgroundLoopTests {
         return Rig(
             loop: loop,
             workspace: workspace,
+            github: github,
             actions: actions,
             runner: runner,
             notifications: notifications
@@ -359,5 +361,54 @@ struct BackgroundLoopTests {
         await task?.value
         #expect(rig.workspace.runnerStates[id] == .idle)
         #expect(rig.loop.runnerTask(for: id) == nil)
+    }
+
+    private var privatePlaceholder: Repository {
+        Repository(
+            id: privateRepository.id,
+            owner: privateRepository.owner,
+            name: privateRepository.name,
+            isPrivate: false,
+            defaultBranch: "main",
+            isPlaceholder: true
+        )
+    }
+
+    @Test func runnerIsEnsuredBeforeTheSync() async {
+        let rig = rig(repository: privateRepository, runnerState: .offline)
+        let gate = Gate()
+        await rig.github.setIssuesGate { await gate.wait() }
+        let id = privateRepository.id
+        let iteration = Task { await rig.loop.iterate(repositoryID: id) }
+        for _ in 0..<1000 where !(await gate.entered) {
+            await Task.yield()
+        }
+        #expect(await gate.entered)
+        await rig.loop.runnerTask(for: id)?.value
+        #expect(await ensureCalls(rig) == 1)
+
+        await gate.release()
+        await iteration.value
+    }
+
+    @Test func placeholderIsResolvedThenItsRunnerEnsured() async {
+        let rig = rig(
+            repository: privatePlaceholder,
+            runnerState: .offline
+        )
+        await rig.github.setRepositories([privateRepository])
+        await settle(rig, privateRepository.id)
+        #expect(rig.workspace.repositories == [privateRepository])
+        #expect(await ensureCalls(rig) == 1)
+    }
+
+    @Test func unresolvedPlaceholderSkipsTheRunner() async {
+        let rig = rig(
+            repository: privatePlaceholder,
+            runnerState: .offline
+        )
+        await settle(rig, privateRepository.id)
+        #expect(rig.workspace.repositories == [privatePlaceholder])
+        #expect(await ensureCalls(rig) == 0)
     }
 }
