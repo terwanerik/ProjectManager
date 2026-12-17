@@ -1,0 +1,9 @@
+{
+  "id" : "139ec053-22b7-4e78-8ba3-1fcf3e98bb3a",
+  "targets" : [
+    {
+      "id" : "0fb5999c-3d96-428b-a22a-fe724c4b4898",
+      "name" : "ProjectManager"
+    }
+  ]
+}
