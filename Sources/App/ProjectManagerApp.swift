@@ -1,11 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// SwiftUI has no quit hook; this delays termination until the runners
-/// have stopped.
+/// SwiftUI has no launch or quit hook that works without a window. This
+/// starts the app at launch and delays termination until the runners have
+/// stopped.
 @MainActor
 public final class QuitHandler: NSObject, NSApplicationDelegate {
+    public var onLaunch: (() async -> Void)?
     public var onQuit: (() async -> Void)?
+
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let onLaunch else { return }
+        Task { await onLaunch() }
+    }
 
     public func applicationShouldTerminate(
         _ sender: NSApplication
@@ -27,9 +34,10 @@ public struct ProjectManagerApp: App {
 
     public init() {
         let isDemo = ProcessInfo.processInfo.arguments.contains("--demo")
-        _environment = State(
-            initialValue: isDemo ? .demo() : .live()
-        )
+        let environment: AppEnvironment = isDemo ? .demo() : .live()
+        _environment = State(initialValue: environment)
+        quitHandler.onLaunch = { await environment.start() }
+        quitHandler.onQuit = { await environment.shutDown() }
     }
 
     public var body: some Scene {
@@ -37,9 +45,6 @@ public struct ProjectManagerApp: App {
             WindowRootView(environment: environment, target: target)
                 .frame(minWidth: 960, minHeight: 600)
                 .task {
-                    quitHandler.onQuit = { [environment] in
-                        await environment.shutDown()
-                    }
                     await environment.start()
                     if await environment.needsSetup() {
                         openWindow(id: "setup")

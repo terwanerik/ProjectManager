@@ -34,6 +34,23 @@ public final class GitHubSync {
         collaboratorLists[repositoryID] ?? []
     }
 
+    /// Loads a repository that startup could not, keeping its position.
+    /// Returns the placeholder if GitHub still fails.
+    public func resolvePlaceholder(
+        _ repository: Repository
+    ) async -> Repository {
+        do {
+            let loaded = try await github.repository(repository.id)
+            workspace.repositories = workspace.repositories.map {
+                $0.id == repository.id ? loaded : $0
+            }
+            return loaded
+        } catch {
+            logger.error("Repository failed: \(error.localizedDescription)")
+            return repository
+        }
+    }
+
     public func refresh(_ repository: Repository) async {
         do {
             try await refreshIssues(repository)
