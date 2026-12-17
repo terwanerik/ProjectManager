@@ -14,6 +14,7 @@ public final class GitHubSync {
     /// `updatedAt` of each issue when its comments last loaded fully.
     private var commentsFetchedFor: [String: [Int: Date]] = [:]
     private var tasks: [String: Task<Void, Never>] = [:]
+    private var isLoadingAccount = false
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "GitHubSync"
@@ -81,9 +82,7 @@ public final class GitHubSync {
                 }
             }
         }
-        if workspace.account == nil {
-            Task { await refreshAccount() }
-        }
+        Task { await refreshAccountIfNeeded() }
     }
 
     public func stop() {
@@ -91,15 +90,22 @@ public final class GitHubSync {
         tasks = [:]
     }
 
-    // MARK: Private
-
-    private func refreshAccount() async {
+    /// Loads the signed-in account, unless it is already set or a load is
+    /// running. The background loop calls this on every pass until it works.
+    /// With no tracked repositories no loop runs, so nothing retries; nothing
+    /// account-dependent shows then.
+    public func refreshAccountIfNeeded() async {
+        guard workspace.account == nil, !isLoadingAccount else { return }
+        isLoadingAccount = true
+        defer { isLoadingAccount = false }
         do {
             workspace.account = try await github.currentUser()
         } catch {
             logger.error("Account failed: \(error.localizedDescription)")
         }
     }
+
+    // MARK: Private
 
     private func refreshIssues(
         _ repository: Repository

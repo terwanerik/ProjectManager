@@ -195,11 +195,7 @@ public final class AppEnvironment {
         workspace.repositories = workspace.settings.repositories.map {
             Self.placeholder(for: $0.repositoryID)
         }
-        do {
-            workspace.account = try await github.currentUser()
-        } catch {
-            logger.error("Account failed: \(error.localizedDescription)")
-        }
+        await sync.refreshAccountIfNeeded()
         await loadRepositories()
         await driver.resumeInterrupted()
         loop.reconcile()
