@@ -194,7 +194,7 @@ public actor DefaultSetupService: SetupService {
             ),
             purpose: String(
                 localized: "Setup.GitHubAuth.Purpose",
-                defaultValue: "Needs repo and workflow access to manage issues and create workflow files."
+                defaultValue: "Needs repo access to manage issues and pull requests."
             ),
             isRequired: true,
             status: outcome.status,

@@ -4,30 +4,26 @@ import SwiftUI
 nonisolated public struct NeedsYouContent: Sendable, Hashable {
     public let title: String
     public let prompt: String
-    /// Empty for approvals.
     public let options: [String]
     public let primaryTitle: String
     public let secondaryTitle: String
-    public let isApproval: Bool
 
     public init(
         title: String,
         prompt: String,
         options: [String],
         primaryTitle: String,
-        secondaryTitle: String,
-        isApproval: Bool
+        secondaryTitle: String
     ) {
         self.title = title
         self.prompt = prompt
         self.options = options
         self.primaryTitle = primaryTitle
         self.secondaryTitle = secondaryTitle
-        self.isApproval = isApproval
     }
 }
 
-/// The only attention-tinted block: a blocked question or an approval.
+/// The only attention-tinted block: a blocked question.
 public struct NeedsYouView: View {
     private let content: NeedsYouContent
     private let selection: Binding<String?>
@@ -99,17 +95,7 @@ private let answerSample = NeedsYouContent(
         "Keep the format and round on read"
     ],
     primaryTitle: "Send answer",
-    secondaryTitle: "Reply on GitHub",
-    isApproval: false
-)
-
-private let approvalSample = NeedsYouContent(
-    title: "Build needs your approval",
-    prompt: "Pull request #61 changes a workflow file.",
-    options: [],
-    primaryTitle: "Approve",
-    secondaryTitle: "Reject",
-    isApproval: true
+    secondaryTitle: "Reply on GitHub"
 )
 
 private let longSample = NeedsYouContent(
@@ -123,24 +109,12 @@ private let longSample = NeedsYouContent(
         "Short"
     ],
     primaryTitle: "Send answer",
-    secondaryTitle: "Reply on GitHub",
-    isApproval: false
+    secondaryTitle: "Reply on GitHub"
 )
 
 #Preview("Answer") {
     NeedsYouView(
         content: answerSample,
-        selection: .constant(nil),
-        onPrimary: {},
-        onSecondary: {}
-    )
-    .frame(width: 320)
-    .padding(Padding.m)
-}
-
-#Preview("Approval") {
-    NeedsYouView(
-        content: approvalSample,
         selection: .constant(nil),
         onPrimary: {},
         onSecondary: {}

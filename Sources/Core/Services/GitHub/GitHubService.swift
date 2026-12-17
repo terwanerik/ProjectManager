@@ -48,12 +48,6 @@ nonisolated public protocol GitHubService: Sendable {
         body: String,
         in repository: Repository
     ) async throws(GitHubError) -> Issue
-    func setReadyForReview(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError)
-    func convertToDraft(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError)
     func defaultBranch(
         of repository: Repository
     ) async throws(GitHubError) -> BranchHead

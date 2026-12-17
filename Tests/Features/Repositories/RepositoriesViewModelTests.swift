@@ -22,13 +22,11 @@ struct RepositoriesViewModelTests {
     private func make(
         store: MockSettingsStore = MockSettingsStore(),
         local: MockLocalRepositoryService = MockLocalRepositoryService(),
-        github: MockGitHubService? = nil,
-        runner: MockRunnerService = MockRunnerService()
+        github: MockGitHubService? = nil
     ) -> (DefaultRepositoriesViewModel, Workspace) {
         let workspace = Workspace(
             account: "me",
-            repositories: [tracked],
-            runnerStates: [tracked.id: .idle]
+            repositories: [tracked]
         )
         return (
             DefaultRepositoriesViewModel(
@@ -38,7 +36,6 @@ struct RepositoriesViewModelTests {
                     repositories: [tracked, other]
                 ),
                 localRepositories: local,
-                runner: runner,
                 coordinator: MockCoordinatorService()
             ),
             workspace
@@ -77,7 +74,6 @@ struct RepositoriesViewModelTests {
         #expect(row?.openIssues == 2)
         #expect(row?.questions == 1)
         #expect(row?.runningAgents == 0)
-        #expect(row?.runner == "Idle")
     }
 
     private func folder(
@@ -198,8 +194,7 @@ struct RepositoriesViewModelTests {
 
     @Test func confirmRemovalDropsTheRepositoryAndItsState() async {
         let store = MockSettingsStore()
-        let runner = MockRunnerService()
-        let (viewModel, workspace) = make(store: store, runner: runner)
+        let (viewModel, workspace) = make(store: store)
         workspace.settings.repositories = [
             .defaults(for: tracked.id),
             .defaults(for: other.id)
@@ -213,14 +208,12 @@ struct RepositoriesViewModelTests {
 
         #expect(workspace.repositories.isEmpty)
         #expect(workspace.issues[tracked.id] == nil)
-        #expect(workspace.runnerStates[tracked.id] == nil)
         #expect(workspace.syncErrors[tracked.id] == nil)
         #expect(workspace.syncedRepositories.isEmpty)
         #expect(workspace.settings.repositories.map(\.repositoryID)
             == [other.id])
         let saved = await store.settings.repositories.map(\.repositoryID)
         #expect(saved == [other.id])
-        #expect(await runner.calls.contains("stop \(tracked.id)"))
         #expect(viewModel.repositoryPendingRemoval == nil)
         #expect(!viewModel.isConfirmingRemoval)
     }
@@ -228,12 +221,10 @@ struct RepositoriesViewModelTests {
     @Test func removalSaveFailureKeepsTheRepository() async {
         let store = MockSettingsStore()
         await store.setError(.writeFailed("boom"))
-        let runner = MockRunnerService()
-        let (viewModel, workspace) = make(store: store, runner: runner)
+        let (viewModel, workspace) = make(store: store)
         viewModel.requestRemoval(of: tracked)
         await viewModel.confirmRemoval()
         #expect(viewModel.errorMessage != nil)
         #expect(workspace.repositories == [tracked])
-        #expect(await runner.calls.isEmpty)
     }
 }

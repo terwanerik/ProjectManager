@@ -13,9 +13,6 @@ public final class Workspace {
     public var comments: [String: [Int: [Comment]]]
     public var runs: [AgentRun]
     public var logs: [UUID: [LogEntry]]
-    public var workflowRuns: [String: [WorkflowRun]]
-    public var workflows: [String: [WorkflowFile]]
-    public var runnerStates: [String: RunnerState]
     public var settings: AppSettings
     public var settingsProposal: AppSettings?
     public var coordinator: [String: [CoordinatorMessage]]
@@ -36,9 +33,6 @@ public final class Workspace {
         comments: [String: [Int: [Comment]]] = [:],
         runs: [AgentRun] = [],
         logs: [UUID: [LogEntry]] = [:],
-        workflowRuns: [String: [WorkflowRun]] = [:],
-        workflows: [String: [WorkflowFile]] = [:],
-        runnerStates: [String: RunnerState] = [:],
         settings: AppSettings = .defaults,
         settingsProposal: AppSettings? = nil,
         coordinator: [String: [CoordinatorMessage]] = [:],
@@ -56,9 +50,6 @@ public final class Workspace {
         self.comments = comments
         self.runs = runs
         self.logs = logs
-        self.workflowRuns = workflowRuns
-        self.workflows = workflows
-        self.runnerStates = runnerStates
         self.settings = settings
         self.settingsProposal = settingsProposal
         self.coordinator = coordinator
@@ -101,7 +92,11 @@ public final class Workspace {
             let latest = issueRuns
                 .filter { $0.role == role }
                 .max { $0.startedAt < $1.startedAt }
-            if let latest { states[role] = Self.stageState(of: latest.state) }
+            if let latest {
+                states[role] = Self.stageState(of: latest.state)
+            } else if role == .build || role == .test {
+                states[role] = codeStageMarker(role, issueRuns)
+            }
         }
         if issue.isReady && states[.triage] == nil { states[.triage] = .done }
         let isRunning = issueRuns.contains { $0.state == .running }
@@ -110,6 +105,18 @@ public final class Workspace {
             states[latest?.role ?? .triage] = .blocked
         }
         return RelayProgress(states: states)
+    }
+
+    /// Build and Test run as subagents of Code; Code prints their stage.
+    private func codeStageMarker(
+        _ role: AgentRole,
+        _ issueRuns: [AgentRun]
+    ) -> StageState? {
+        guard
+            let code = issueRuns.filter({ $0.role == .code })
+                .max(by: { $0.startedAt < $1.startedAt })
+        else { return nil }
+        return StageMarker.state(for: role, in: logs[code.sessionID] ?? [])
     }
 
     public func activeRuns(in repositoryID: String) -> [AgentRun] {

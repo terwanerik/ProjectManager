@@ -257,47 +257,6 @@ struct BoardViewModelTests {
         #expect(await github.commentLists[repo.id]?[1]?.first?.body == "First")
     }
 
-    @Test func approvalIsStoredInApprovedChanges() async {
-        let store = MockSettingsStore()
-        let (viewModel, workspace, _) = make(
-            issues: [issue(1, .inReview)],
-            questions: [question(1, kind: .approval(prNumber: 7, sha: "abc"))],
-            store: store
-        )
-        viewModel.select(1)
-        await viewModel.approve()
-        let saved = await store.settings.settings(for: repo.id)
-        #expect(saved.approvedChanges == ["7@abc"])
-        #expect(
-            workspace.settings.settings(for: repo.id).approvedChanges
-                == ["7@abc"]
-        )
-        #expect(workspace.questions.isEmpty)
-    }
-
-    @Test func rejectRemovesApproval() async {
-        let store = MockSettingsStore(
-            settings: AppSettings(
-                repositories: [
-                    RepositorySettings(
-                        repositoryID: repo.id,
-                        approvedChanges: ["7@abc"]
-                    )
-                ]
-            )
-        )
-        let (viewModel, workspace, _) = make(
-            issues: [issue(1, .inReview)],
-            questions: [question(1, kind: .approval(prNumber: 7, sha: "abc"))],
-            store: store
-        )
-        workspace.settings = await store.settings
-        viewModel.select(1)
-        await viewModel.reject()
-        let saved = await store.settings.settings(for: repo.id)
-        #expect(saved.approvedChanges.isEmpty)
-    }
-
     @Test func newIssueIsCreatedAndMovedToTarget() async {
         let (viewModel, workspace, github) = make(issues: [])
         viewModel.beginNewIssue(in: .todo)

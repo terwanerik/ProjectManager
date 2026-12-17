@@ -52,7 +52,6 @@ public struct RepositoryCard: View {
                                 ? Palette.attention : Palette.ink
                         )
                 }
-                LabeledContent(text.runner) { Text(row.runner) }
             }
             .font(.pmCallout)
             .padding(Padding.s)
@@ -102,7 +101,6 @@ private func previewRow(
         openIssues: 12,
         runningAgents: 1,
         questions: questions,
-        runner: "Idle",
         isLoading: isLoading
     )
 }

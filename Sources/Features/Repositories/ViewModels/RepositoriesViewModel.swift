@@ -44,7 +44,6 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
     private let settingsStore: any SettingsStore
     private let github: any GitHubService
     private let localRepositories: any LocalRepositoryService
-    private let runner: any RunnerService
     private let coordinator: any CoordinatorService
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
@@ -56,14 +55,12 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
         settingsStore: any SettingsStore,
         github: any GitHubService,
         localRepositories: any LocalRepositoryService,
-        runner: any RunnerService,
         coordinator: any CoordinatorService
     ) {
         self.workspace = workspace
         self.settingsStore = settingsStore
         self.github = github
         self.localRepositories = localRepositories
-        self.runner = runner
         self.coordinator = coordinator
     }
 
@@ -98,7 +95,6 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
                 runningAgents: workspace.activeRuns(in: repository.id).count,
                 questions: workspace.questions
                     .filter { $0.repositoryID == repository.id }.count,
-                runner: runnerText(workspace.runnerStates[repository.id]),
                 isLoading: !workspace.syncedRepositories
                     .contains(repository.id) && issues.isEmpty
             )
@@ -193,45 +189,11 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
         workspace.issues[id] = nil
         workspace.pullRequests[id] = nil
         workspace.comments[id] = nil
-        workspace.workflowRuns[id] = nil
-        workspace.workflows[id] = nil
-        workspace.runnerStates[id] = nil
         workspace.coordinator[id] = nil
         workspace.history[id] = nil
         workspace.syncErrors[id] = nil
         workspace.syncedRepositories.remove(id)
         workspace.questions.removeAll { $0.repositoryID == id }
-        await runner.stop(for: repository)
-    }
-
-    private func runnerText(_ state: RunnerState?) -> String {
-        switch state ?? .notInstalled {
-        case .notInstalled:
-            String(
-                localized: "Repositories.Runner.NotInstalled",
-                defaultValue: "Not installed"
-            )
-        case .offline:
-            String(
-                localized: "Repositories.Runner.Offline",
-                defaultValue: "Offline"
-            )
-        case .idle:
-            String(
-                localized: "Repositories.Runner.Idle",
-                defaultValue: "Idle"
-            )
-        case .busy:
-            String(
-                localized: "Repositories.Runner.Busy",
-                defaultValue: "Busy"
-            )
-        case .failed:
-            String(
-                localized: "Repositories.Runner.Failed",
-                defaultValue: "Failed"
-            )
-        }
     }
 }
 

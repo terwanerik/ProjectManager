@@ -249,7 +249,6 @@ struct DefaultGitHubServiceTests {
         #expect(pr.issueNumber == 4)
         #expect(pr.changedFiles
             == ["a.swift", ".github/<more files than listed>"])
-        #expect(WorkflowChangeGuard.requiresApproval(pr.changedFiles))
         #expect(pr.state == .open)
     }
 

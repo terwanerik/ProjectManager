@@ -40,9 +40,6 @@ public enum DemoData {
             comments: comments(),
             runs: runs(),
             logs: logs(),
-            workflowRuns: workflowRuns(),
-            workflows: workflows(),
-            runnerStates: [tabBook.id: .idle, commons.id: .offline],
             settings: AppSettings(
                 repositories: [
                     demoSettings(for: tabBook),

@@ -75,47 +75,6 @@ extension DemoData {
         ]
     }
 
-    public static func workflows() -> [String: [WorkflowFile]] {
-        [
-            tabBook.id: [
-                WorkflowFile(
-                    path: ".github/workflows/pm-build.yml",
-                    name: "Build",
-                    isManaged: true
-                ),
-                WorkflowFile(
-                    path: ".github/workflows/pm-test.yml",
-                    name: "Test",
-                    isManaged: true
-                ),
-                WorkflowFile(
-                    path: ".github/workflows/pm-publish.yml",
-                    name: "Publish",
-                    isManaged: true
-                )
-            ]
-        ]
-    }
-
-    public static func workflowRuns() -> [String: [WorkflowRun]] {
-        [
-            tabBook.id: [
-                workflowRun(1285, "Test", .test, "issue/138-album-art", pr: 58,
-                            status: .inProgress, conclusion: nil, minutes: 6.5),
-                workflowRun(1284, "Build", .build, "issue/142-autoscroll",
-                            pr: 61, conclusion: .failure, minutes: 185),
-                workflowRun(1283, "Build", .build, "issue/138-album-art",
-                            pr: 58, conclusion: .success, minutes: 50),
-                workflowRun(1281, "Test", .test, "issue/140-transpose", pr: 59,
-                            conclusion: .success, minutes: 400),
-                workflowRun(1280, "Build", .build, "issue/140-transpose",
-                            pr: 59, conclusion: .success, minutes: 420),
-                workflowRun(1270, "Publish", nil, "main", pr: nil,
-                            conclusion: .success, minutes: 3_000)
-            ]
-        ]
-    }
-
     private static func run(
         _ number: UInt8,
         _ role: AgentRole,
@@ -162,31 +121,5 @@ extension DemoData {
                 text: line.2
             )
         }
-    }
-
-    private static func workflowRun(
-        _ id: Int,
-        _ name: String,
-        _ role: AgentRole?,
-        _ branch: String,
-        pr: Int?,
-        status: WorkflowRunStatus = .completed,
-        conclusion: WorkflowConclusion?,
-        minutes: Double
-    ) -> WorkflowRun {
-        WorkflowRun(
-            id: id,
-            repositoryID: tabBook.id,
-            workflowName: name,
-            workflowPath: ".github/workflows/pm-\(name.lowercased()).yml",
-            role: role,
-            headBranch: branch,
-            headSHA: "a1b2c3d\(id)",
-            status: status,
-            conclusion: conclusion,
-            url: githubURL("\(tabBook.id)/actions/runs/\(id)"),
-            createdAt: ago(minutes: minutes),
-            pullRequestNumber: pr
-        )
     }
 }

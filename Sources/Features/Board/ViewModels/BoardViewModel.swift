@@ -38,8 +38,6 @@ public protocol BoardViewModel: AnyObject, Observable {
     func moveToTodo(_ number: Int)
     func sendAnswer() async
     func postComment() async
-    func approve() async
-    func reject() async
     func url(for number: Int) -> URL?
     func copyLink(of number: Int)
 }
@@ -293,14 +291,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
     }
 
-    public func approve() async {
-        await setApproval(true)
-    }
-
-    public func reject() async {
-        await setApproval(false)
-    }
-
     // MARK: GitHub links
 
     public func url(for number: Int) -> URL? {
@@ -454,20 +444,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
                 prompt: question.prompt,
                 options: question.options,
                 primaryTitle: text.sendAnswer,
-                secondaryTitle: text.replyOnGitHub,
-                isApproval: false
-            )
-        case .approval:
-            return NeedsYouContent(
-                title: String(
-                    localized: "Board.NeedsYou.ApprovalTitle",
-                    defaultValue: "\(role) needs your approval"
-                ),
-                prompt: question.prompt,
-                options: [],
-                primaryTitle: text.approve,
-                secondaryTitle: text.reject,
-                isApproval: true
+                secondaryTitle: text.replyOnGitHub
             )
         }
     }
@@ -478,37 +455,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
             return answerSelection
         }
         return question.options.first
-    }
-
-    /// Approve stores `"<pr>@<sha>"` in the repository's `approvedChanges`;
-    /// reject removes it. Either way the question is answered.
-    private func setApproval(_ approved: Bool) async {
-        guard
-            let number = selectedIssueNumber,
-            let issue = issue(number),
-            let question = workspace.question(for: issue),
-            case .approval(let prNumber, let sha) = question.kind
-        else { return }
-        let entry = "\(prNumber)@\(sha)"
-        var settings = workspace.settings
-        var repositorySettings = settings.settings(for: repository.id)
-        repositorySettings.approvedChanges.removeAll { $0 == entry }
-        if approved { repositorySettings.approvedChanges.append(entry) }
-        if let index = settings.repositories
-            .firstIndex(where: { $0.repositoryID == repository.id })
-        {
-            settings.repositories[index] = repositorySettings
-        } else {
-            settings.repositories.append(repositorySettings)
-        }
-        do {
-            try await settingsStore.save(settings)
-            workspace.settings = settings
-            workspace.questions.removeAll { $0.id == question.id }
-        } catch {
-            logger.error("Approval failed: \(error.localizedDescription)")
-            errorMessage = error.localizedDescription
-        }
     }
 }
 
@@ -560,8 +506,6 @@ public final class MockBoardViewModel: BoardViewModel {
     public func moveToTodo(_ number: Int) {}
     public func sendAnswer() async {}
     public func postComment() async {}
-    public func approve() async {}
-    public func reject() async {}
     public func url(for number: Int) -> URL? { nil }
     public func copyLink(of number: Int) {}
 }

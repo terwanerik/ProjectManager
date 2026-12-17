@@ -8,18 +8,15 @@ public final class AppEnvironment {
     public let github: any GitHubService
     public let tokens: any TokenProvider
     public let settingsStore: any SettingsStore
-    public let runner: any RunnerService
     public let pipeline: any PipelineEngine
     public let agentRunner: any AgentRunner
     public let runStore: any RunStore
     public let logStore: any LogStore
     public let worktrees: any WorktreeService
-    public let actions: any ActionsService
     public let coordinator: any CoordinatorService
     public let notifications: any NotificationService
     public let loginItem: any LoginItemService
     public let localRepositories: any LocalRepositoryService
-    public let workflowInstaller: any WorkflowInstaller
     public let setupService: any SetupService
     public let paths: AppPaths
     public let sync: GitHubSync
@@ -41,18 +38,15 @@ public final class AppEnvironment {
         github: any GitHubService,
         tokens: any TokenProvider,
         settingsStore: any SettingsStore,
-        runner: any RunnerService,
         pipeline: any PipelineEngine,
         agentRunner: any AgentRunner,
         runStore: any RunStore,
         logStore: any LogStore,
         worktrees: any WorktreeService,
-        actions: any ActionsService,
         coordinator: any CoordinatorService,
         notifications: any NotificationService,
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
-        workflowInstaller: any WorkflowInstaller,
         setupService: any SetupService,
         paths: AppPaths,
         sync: GitHubSync,
@@ -65,18 +59,15 @@ public final class AppEnvironment {
         self.github = github
         self.tokens = tokens
         self.settingsStore = settingsStore
-        self.runner = runner
         self.pipeline = pipeline
         self.agentRunner = agentRunner
         self.runStore = runStore
         self.logStore = logStore
         self.worktrees = worktrees
-        self.actions = actions
         self.coordinator = coordinator
         self.notifications = notifications
         self.loginItem = loginItem
         self.localRepositories = localRepositories
-        self.workflowInstaller = workflowInstaller
         self.setupService = setupService
         self.paths = paths
         self.sync = sync
@@ -102,23 +93,17 @@ public final class AppEnvironment {
                 settings: workspace.settings,
                 proposal: workspace.settingsProposal
             ),
-            runner: MockRunnerService(states: workspace.runnerStates),
             pipeline: MockPipelineEngine(),
             agentRunner: MockAgentRunner(),
             runStore: MockRunStore(runs: workspace.runs),
             logStore: MockLogStore(logs: workspace.logs),
             worktrees: MockWorktreeService(),
-            actions: MockActionsService(
-                workflows: workspace.workflows,
-                runs: workspace.workflowRuns
-            ),
             coordinator: MockCoordinatorService(
                 messages: workspace.coordinator
             ),
             notifications: MockNotificationService(),
             loginItem: MockLoginItemService(),
             localRepositories: MockLocalRepositoryService(),
-            workflowInstaller: MockWorkflowInstaller(),
             setupService: MockSetupService(),
             paths: .standard,
             locator: nil,
@@ -145,11 +130,6 @@ public final class AppEnvironment {
             github: github,
             tokens: tokens,
             settingsStore: settingsStore,
-            runner: DefaultRunnerService(
-                paths: paths,
-                processRunner: processRunner,
-                http: ActionsHTTP(tokenProvider: tokens)
-            ),
             pipeline: DefaultPipelineEngine(),
             agentRunner: DefaultAgentRunner(
                 runner: processRunner,
@@ -165,9 +145,6 @@ public final class AppEnvironment {
                 locator: locator,
                 paths: paths
             ),
-            actions: DefaultActionsService(
-                http: ActionsHTTP(tokenProvider: tokens)
-            ),
             coordinator: DefaultCoordinatorService(
                 runner: processRunner,
                 locator: locator,
@@ -180,7 +157,6 @@ public final class AppEnvironment {
                 runner: processRunner,
                 locator: locator
             ),
-            workflowInstaller: DefaultWorkflowInstaller(github: github),
             setupService: DefaultSetupService(
                 runner: processRunner,
                 locator: locator
@@ -231,13 +207,10 @@ public final class AppEnvironment {
         _ = await notifications.requestAuthorization()
     }
 
-    /// Quit: stops polling, then every tracked repository's runner.
+    /// Quit: stops polling.
     public func shutDown() async {
         guard isLive else { return }
         loop.stop()
-        for repository in workspace.repositories {
-            await runner.stop(for: repository)
-        }
     }
 
     private func loadSettings() async {
@@ -298,18 +271,15 @@ public final class AppEnvironment {
         github: any GitHubService,
         tokens: any TokenProvider,
         settingsStore: any SettingsStore,
-        runner: any RunnerService,
         pipeline: any PipelineEngine,
         agentRunner: any AgentRunner,
         runStore: any RunStore,
         logStore: any LogStore,
         worktrees: any WorktreeService,
-        actions: any ActionsService,
         coordinator: any CoordinatorService,
         notifications: any NotificationService,
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
-        workflowInstaller: any WorkflowInstaller,
         setupService: any SetupService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
@@ -319,7 +289,6 @@ public final class AppEnvironment {
         let driver = PipelineDriver(
             workspace: workspace,
             github: github,
-            actions: actions,
             runner: agentRunner,
             worktrees: worktrees,
             runStore: runStore,
@@ -337,18 +306,15 @@ public final class AppEnvironment {
             github: github,
             tokens: tokens,
             settingsStore: settingsStore,
-            runner: runner,
             pipeline: pipeline,
             agentRunner: agentRunner,
             runStore: runStore,
             logStore: logStore,
             worktrees: worktrees,
-            actions: actions,
             coordinator: coordinator,
             notifications: notifications,
             loginItem: loginItem,
             localRepositories: localRepositories,
-            workflowInstaller: workflowInstaller,
             setupService: setupService,
             paths: paths,
             sync: sync,
@@ -356,8 +322,6 @@ public final class AppEnvironment {
             loop: BackgroundLoop(
                 workspace: workspace,
                 sync: sync,
-                actions: actions,
-                runner: runner,
                 driver: driver,
                 notifications: notifications
             ),

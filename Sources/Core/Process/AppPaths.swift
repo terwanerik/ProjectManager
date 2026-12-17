@@ -20,16 +20,6 @@ nonisolated public struct AppPaths: Sendable {
         root.appending(path: "settings.proposed.json")
     }
 
-    /// Scripts the agent may run but can't edit; outside every worktree.
-    public var bin: URL {
-        root.appending(path: "bin", directoryHint: .isDirectory)
-    }
-
-    /// Downloaded archives shared by all repositories.
-    public var cache: URL {
-        root.appending(path: "cache", directoryHint: .isDirectory)
-    }
-
     /// The `.command` script that opens the Coordinator in Terminal.
     public func coordinatorScript(for repository: Repository) -> URL {
         root.appending(path: "coordinator", directoryHint: .isDirectory)
@@ -49,12 +39,11 @@ nonisolated public struct AppPaths: Sendable {
         folder("memory", repositoryID)
     }
 
-    public func runner(for repositoryID: String) -> URL {
-        folder("runner", repositoryID)
-    }
-
     /// "owner/name" becomes two path components.
-    private func folder(_ top: String, _ repositoryID: String) -> URL {
+    private func folder(
+        _ top: String,
+        _ repositoryID: String
+    ) -> URL {
         repositoryID.split(separator: "/").reduce(
             root.appending(path: top, directoryHint: .isDirectory)
         ) { $0.appending(path: String($1), directoryHint: .isDirectory) }

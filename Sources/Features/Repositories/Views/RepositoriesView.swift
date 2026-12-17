@@ -165,7 +165,6 @@ private func previewViewModel(
         settingsStore: MockSettingsStore(),
         github: MockGitHubService(),
         localRepositories: MockLocalRepositoryService(),
-        runner: MockRunnerService(),
         coordinator: MockCoordinatorService()
     )
 }

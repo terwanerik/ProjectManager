@@ -67,6 +67,23 @@ struct WorkspaceTests {
         #expect(progress.state(of: .test) == .running)
     }
 
+    @Test func buildAndTestProgressComeFromTheCodeRunsMarkers() {
+        let code = run(.code, .running, issue: 1, at: 1)
+        let entry = LogEntry(
+            id: 0,
+            date: nil,
+            kind: .assistant,
+            text: "PM-STAGE: build passed\nPM-STAGE: test running"
+        )
+        let workspace = Workspace(
+            runs: [code],
+            logs: [code.sessionID: [entry]]
+        )
+        let progress = workspace.progress(for: issue(1))
+        #expect(progress.state(of: .build) == .done)
+        #expect(progress.state(of: .test) == .running)
+    }
+
     @Test func blockedIssueBlocksLatestStage() {
         let item = issue(1, labels: ["ready", "blocked"])
         let workspace = Workspace(

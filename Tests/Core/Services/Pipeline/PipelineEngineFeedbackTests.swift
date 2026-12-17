@@ -26,7 +26,6 @@ struct PipelineEngineFeedbackTests {
         #expect(
             F.actions(snapshot([item]))
                 == [
-                    .convertToDraft(pullRequest: 5),
                     .setStatus(issue: 1, .inProgress),
                     .startAgent(
                         .code,
@@ -66,30 +65,6 @@ struct PipelineEngineFeedbackTests {
     @Test func processedFeedbackIsIgnored() {
         #expect(
             F.actions(snapshot([F.comment(10)], processed: [10])).isEmpty
-        )
-    }
-
-    @Test func feedbackOnGreenDraftDoesNotMarkReady() {
-        let snapshot = F.snapshot(
-            issues: [F.issue(1, status: .inProgress)],
-            pullRequests: [
-                F.pullRequest(5, feedback: [F.comment(10, path: "A.swift")])
-            ],
-            workflowRuns: [
-                F.workflowRun(1, .build),
-                F.workflowRun(2, .test)
-            ]
-        )
-        let actions = F.actions(snapshot)
-        #expect(!actions.contains(.setReadyForReview(pullRequest: 5)))
-        #expect(
-            actions.contains(
-                .startAgent(
-                    .code,
-                    issue: 1,
-                    task: .prFeedback(pullRequest: 5, commentIDs: [10])
-                )
-            )
         )
     }
 }

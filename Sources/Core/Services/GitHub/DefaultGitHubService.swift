@@ -207,26 +207,6 @@ public actor DefaultGitHubService: GitHubService {
         )
     }
 
-    public func setReadyForReview(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError) {
-        _ = try await graphQL(
-            EmptyMutationDTO.self,
-            GitHubQueries.readyForReview,
-            ["id": pullRequest.nodeID]
-        )
-    }
-
-    public func convertToDraft(
-        _ pullRequest: PullRequest
-    ) async throws(GitHubError) {
-        _ = try await graphQL(
-            EmptyMutationDTO.self,
-            GitHubQueries.convertToDraft,
-            ["id": pullRequest.nodeID]
-        )
-    }
-
     public func defaultBranch(
         of repository: Repository
     ) async throws(GitHubError) -> BranchHead {

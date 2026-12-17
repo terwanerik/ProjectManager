@@ -10,7 +10,6 @@ struct PipelineDriverDecisionTests {
         let driver: PipelineDriver
         let workspace: Workspace
         let github: MockGitHubService
-        let actions: MockActionsService
     }
 
     private func rig(
@@ -18,7 +17,6 @@ struct PipelineDriverDecisionTests {
         pullRequests: [PullRequest] = [],
         issues: [ProjectManager.Issue] = [F.issue(1, status: .inProgress)],
         questions: [Question] = [],
-        settings: [RepositorySettings] = [],
         engine: any PipelineEngine = MockPipelineEngine()
     ) -> Rig {
         let id = F.repository.id
@@ -27,7 +25,7 @@ struct PipelineDriverDecisionTests {
             issues: [id: issues],
             pullRequests: [id: pullRequests],
             settings: AppSettings(
-                repositories: F.settingsWithFolder(settings)
+                repositories: F.settingsWithFolder([])
             ),
             questions: questions,
             syncedRepositories: [id]
@@ -36,7 +34,6 @@ struct PipelineDriverDecisionTests {
             pullRequests: [id: pullRequests],
             collaborators: [id: ["me"]]
         )
-        let actions = MockActionsService()
         let runner = MockAgentRunner(
             events: [
                 .started(sessionID: UUID()),
@@ -55,7 +52,6 @@ struct PipelineDriverDecisionTests {
         let driver = PipelineDriver(
             workspace: workspace,
             github: github,
-            actions: actions,
             runner: runner,
             worktrees: MockWorktreeService(),
             runStore: MockRunStore(),
@@ -66,8 +62,7 @@ struct PipelineDriverDecisionTests {
         return Rig(
             driver: driver,
             workspace: workspace,
-            github: github,
-            actions: actions
+            github: github
         )
     }
 
@@ -127,44 +122,15 @@ struct PipelineDriverDecisionTests {
         #expect(roles(rig) == [.triage, .comment])
     }
 
-    @Test func codeDecisionConvertsTheReadyPullRequestToDraft() async {
-        let pullRequest = F.pullRequest(5, isDraft: false)
+    @Test func codeDecisionStartsTheCodeAgent() async {
         let rig = rig(
             reply: "Change the title.\nPM-DECISION: code",
-            pullRequests: [pullRequest],
+            pullRequests: [F.pullRequest(5, isDraft: false)],
             engine: triageComment
         )
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
         #expect(roles(rig) == [.triage, .code])
-        #expect(await rig.github.calls.contains("convertToDraft #5"))
-        let stored = rig.workspace.pullRequests[F.repository.id]?.first
-        #expect(stored?.isDraft == true)
-    }
-
-    @Test func testDecisionDispatchesTheTestWorkflow() async {
-        let rig = rig(
-            reply: "Run it again.\nPM-DECISION: test",
-            pullRequests: [F.pullRequest(5)],
-            engine: triageComment
-        )
-        await rig.driver.tick(F.repository)
-        await rig.driver.waitForRuns()
-        #expect(roles(rig) == [.triage])
-        let calls = await rig.actions.calls
-        #expect(calls.contains { $0.contains("pm-test.yml pm/issue-1") })
-    }
-
-    @Test func buildDecisionDispatchesTheBuildWorkflow() async {
-        let rig = rig(
-            reply: "PM-DECISION: build",
-            pullRequests: [F.pullRequest(5)],
-            engine: triageComment
-        )
-        await rig.driver.tick(F.repository)
-        await rig.driver.waitForRuns()
-        let calls = await rig.actions.calls
-        #expect(calls.contains { $0.contains("pm-build.yml") })
     }
 
     @Test func unknownDecisionDoesNothing() async {
@@ -176,7 +142,6 @@ struct PipelineDriverDecisionTests {
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
         #expect(roles(rig) == [.triage])
-        #expect(await rig.actions.calls.isEmpty)
     }
 
     @Test func missingDecisionDoesNothing() async {
@@ -219,18 +184,5 @@ struct PipelineDriverDecisionTests {
         )
         await rig.driver.tick(F.repository)
         #expect(rig.workspace.questions.count == 1)
-    }
-
-    @Test func approvedChangeDropsItsQuestion() async {
-        var settings = RepositorySettings.defaults(for: F.repository.id)
-        settings.approvedChanges = ["5@sha1"]
-        let approved = question(5, .approval(prNumber: 5, sha: "sha1"))
-        let pending = question(6, .approval(prNumber: 6, sha: "sha1"))
-        let rig = rig(
-            questions: [approved, pending],
-            settings: [settings]
-        )
-        await rig.driver.tick(F.repository)
-        #expect(rig.workspace.questions == [pending])
     }
 }

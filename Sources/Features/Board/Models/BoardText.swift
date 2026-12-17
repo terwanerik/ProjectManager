@@ -109,14 +109,6 @@ public struct BoardText {
         localized: "Board.NeedsYou.ReplyOnGitHub",
         defaultValue: "Reply on GitHub"
     )
-    public var approve = String(
-        localized: "Board.NeedsYou.Approve",
-        defaultValue: "Approve"
-    )
-    public var reject = String(
-        localized: "Board.NeedsYou.Reject",
-        defaultValue: "Reject"
-    )
     public var history = String(
         localized: "Board.Inspector.History",
         defaultValue: "History"

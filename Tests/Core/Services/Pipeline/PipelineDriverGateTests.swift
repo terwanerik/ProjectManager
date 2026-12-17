@@ -34,7 +34,6 @@ struct PipelineDriverGateTests {
     private struct Rig {
         let driver: PipelineDriver
         let workspace: Workspace
-        let actions: MockActionsService
     }
 
     private static func outcome(
@@ -77,7 +76,6 @@ struct PipelineDriverGateTests {
             pullRequests: [id: pullRequests],
             collaborators: [id: ["me"], "o/s": ["me"]]
         )
-        let actions = MockActionsService()
         let runner = ScriptedRunner(outcome: outcome) {
             onStart?(workspace)
         }
@@ -86,7 +84,6 @@ struct PipelineDriverGateTests {
         let driver = PipelineDriver(
             workspace: workspace,
             github: github,
-            actions: actions,
             runner: runner,
             worktrees: MockWorktreeService(),
             runStore: MockRunStore(),
@@ -94,7 +91,7 @@ struct PipelineDriverGateTests {
             writeSettings: { $0.appending(path: "settings.json") },
             engine: engine
         )
-        return Rig(driver: driver, workspace: workspace, actions: actions)
+        return Rig(driver: driver, workspace: workspace)
     }
 
     private func triage(_ comment: Int = 10) -> MockPipelineEngine {
@@ -120,47 +117,6 @@ struct PipelineDriverGateTests {
     private func run(_ rig: Rig) async {
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
-    }
-
-    private var workflowPR: PullRequest {
-        F.pullRequest(5, files: [".github/workflows/x.yml"])
-    }
-
-    // MARK: Approval gate
-
-    @Test func buildDecisionNeedingApprovalAsksAndDoesNotDispatch() async {
-        let rig = rig(
-            pullRequests: [workflowPR],
-            outcome: Self.outcome("PM-DECISION: build"),
-            engine: triage()
-        )
-        await run(rig)
-        let calls = await rig.actions.calls
-        #expect(!calls.contains { $0.contains("pm-build.yml") })
-        #expect(
-            rig.workspace.questions.map(\.kind)
-                == [.approval(prNumber: 5, sha: "sha1")]
-        )
-        let issue = rig.workspace.issues[F.repository.id]?.first
-        #expect(issue?.isBlocked == true)
-    }
-
-    @Test func approvedWorkflowChangeIsDispatched() async {
-        let rig = rig(
-            pullRequests: [workflowPR],
-            settings: [
-                RepositorySettings(
-                    repositoryID: F.repository.id,
-                    approvedChanges: ["5@sha1"]
-                )
-            ],
-            outcome: Self.outcome("PM-DECISION: test"),
-            engine: triage()
-        )
-        await run(rig)
-        let calls = await rig.actions.calls
-        #expect(calls.contains { $0.contains("pm-test.yml") })
-        #expect(rig.workspace.questions.isEmpty)
     }
 
     // MARK: Seeding

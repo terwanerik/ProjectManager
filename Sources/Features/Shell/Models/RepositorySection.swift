@@ -1,10 +1,9 @@
 import Foundation
 
-/// A sidebar entry of a repository window; ⌘1 to ⌘5 select by order.
+/// A sidebar entry of a repository window; ⌘1 to ⌘4 select by order.
 public enum RepositorySection: String, CaseIterable, Hashable, Identifiable {
     case board
     case agents
-    case actions
     case coordinator
     case settings
 
@@ -14,7 +13,6 @@ public enum RepositorySection: String, CaseIterable, Hashable, Identifiable {
         switch self {
         case .board: .board
         case .agents: .agents
-        case .actions: .actions
         case .coordinator: .coordinator
         case .settings: .settings
         }
@@ -26,8 +24,6 @@ public enum RepositorySection: String, CaseIterable, Hashable, Identifiable {
             String(localized: "Shell.Section.Board", defaultValue: "Board")
         case .agents:
             String(localized: "Shell.Section.Agents", defaultValue: "Agents")
-        case .actions:
-            String(localized: "Shell.Section.Actions", defaultValue: "Actions")
         case .coordinator:
             String(
                 localized: "Shell.Section.Coordinator",

@@ -7,7 +7,7 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
     public let role: AgentRole
     public var model: ModelChoice
     public var state: RunState
-    public let sessionID: UUID
+    public var sessionID: UUID
     public var attempt: Int
     public let startedAt: Date
     public var endedAt: Date?

@@ -31,7 +31,6 @@ public struct WindowRootView: View {
                     viewModel: DefaultShellViewModel(
                         workspace: environment.workspace,
                         repository: repository,
-                        runner: environment.runner,
                         board: FeatureViews.makeBoardViewModel(
                             environment: environment,
                             repository: repository
@@ -63,11 +62,6 @@ public struct WindowRootView: View {
             FeatureViews.board(viewModel: shell.board)
         case .agents:
             FeatureViews.agents(
-                environment: environment,
-                repository: repository
-            )
-        case .actions:
-            FeatureViews.actions(
                 environment: environment,
                 repository: repository
             )

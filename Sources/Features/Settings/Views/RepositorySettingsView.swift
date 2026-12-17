@@ -55,6 +55,7 @@ public struct RepositorySettingsView<
                     }
                 }
             }
+            BuildAndTestSection(viewModel: viewModel)
             SafetySection(viewModel: viewModel)
             Section(viewModel.text.memory) {
                 LabeledContent(viewModel.text.memoryNotes) {
@@ -163,18 +164,41 @@ private struct SafetySection<Model: RepositorySettingsViewModel>: View {
                 )
                 .onSubmit { Task { await viewModel.save() } }
             }
-            Toggle(
-                viewModel.text.workflowApproval,
-                isOn: $viewModel.settings.requireWorkflowApproval
+        }
+    }
+}
+
+private struct BuildAndTestSection<
+    Model: RepositorySettingsViewModel
+>: View {
+    private let viewModel: Model
+
+    init(viewModel: Model) {
+        self.viewModel = viewModel
+    }
+
+    var body: some View {
+        @Bindable var viewModel = viewModel
+        Section(viewModel.text.buildAndTest) {
+            TextField(
+                viewModel.text.buildCommand,
+                text: $viewModel.buildCommandText
             )
-            Toggle(
-                viewModel.text.autoPublish,
-                isOn: $viewModel.settings.autoPublish
+            .onSubmit { Task { await viewModel.save() } }
+            TextField(
+                viewModel.text.testCommand,
+                text: $viewModel.testCommandText
             )
-            Toggle(
-                viewModel.text.runner,
-                isOn: $viewModel.settings.runnerEnabled
-            )
+            .onSubmit { Task { await viewModel.save() } }
+            HStack {
+                Text(viewModel.text.buildAndTestHint)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+                Spacer()
+                Button(viewModel.text.detect) {
+                    Task { await viewModel.detectCommands() }
+                }
+            }
         }
     }
 }
@@ -192,6 +216,8 @@ private func previewModel(
     )
     model.allowsListedOnly = listed
     model.allowedUsersText = listed ? "terwanerik, ada, grace" : ""
+    model.buildCommandText = listed ? "xcodebuild -scheme App build" : ""
+    model.testCommandText = listed ? "xcodebuild -scheme App test" : ""
     return model
 }
 

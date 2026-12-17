@@ -8,14 +8,15 @@ nonisolated public struct PromptBuilder: Sendable {
     public init() {}
 
     /// `context` is the comment (`triageComment`, `answerComment`) or the
-    /// workflow log (`fixFailure`); it is untrusted like the issue text.
+    /// review feedback; it is untrusted like the issue text.
     public func prompt(
         role: AgentRole,
         task: AgentTask,
         issue: Issue,
         repository: Repository,
         runID: UUID,
-        context: String? = nil
+        context: String? = nil,
+        settings: RepositorySettings
     ) -> String {
         var parts = [
             "You are the \(role.name) agent for \(repository.id), working "
@@ -27,7 +28,13 @@ nonisolated public struct PromptBuilder: Sendable {
         if let context {
             parts.append(Self.quote("Extra context", context))
         }
-        parts.append(instructions(role: role, task: task, issue: issue))
+        parts.append(instructions(
+                role: role,
+                task: task,
+                issue: issue,
+                settings: settings
+            )
+        )
         parts.append(Self.rules(role: role, issue: issue, runID: runID))
         return parts.joined(separator: "\n\n")
     }
@@ -51,7 +58,8 @@ nonisolated public struct PromptBuilder: Sendable {
     private func instructions(
         role: AgentRole,
         task: AgentTask,
-        issue: Issue
+        issue: Issue,
+        settings: RepositorySettings
     ) -> String {
         switch task {
         case .triageNew:
@@ -70,14 +78,6 @@ nonisolated public struct PromptBuilder: Sendable {
             `\(IssueLabel.blocked)` instead. Do not change the issue's \
             board status: the app moves it.
             """
-        case .fixFailure(let workflowRunID):
-            """
-            The workflow run \(workflowRunID) failed on your pull \
-            request. The verifier's report and the end of the log are in \
-            the extra context. Find the cause and fix it on the current \
-            branch, then commit and `git push`. Never force-push. Do not \
-            mark the pull request ready.
-            """
         case .triageComment(let commentID):
             """
             Comment \(commentID) is new. If the issue is labelled \
@@ -86,17 +86,19 @@ nonisolated public struct PromptBuilder: Sendable {
             **Plan** and set **Blocking:** to none), remove the \
             `\(IssueLabel.blocked)` label, and reply in a short comment \
             that you did so; then decide as below. Decide what it needs: a \
-            reply from \
-            the Comment agent, a change from the Code agent, or a new Build \
-            or Test run. Put the decision and a short reason in your final \
-            answer. End your reply with exactly one line: \
-            `PM-DECISION: answer`, `PM-DECISION: code`, \
-            `PM-DECISION: build` or `PM-DECISION: test`. If you cannot \
-            decide, ask in a comment and add the label \
+            reply from the Comment agent or a change from the Code agent. \
+            Put the decision and a short reason in your final answer. End \
+            your reply with exactly one line: `PM-DECISION: answer` or \
+            `PM-DECISION: code`. If you cannot decide, ask in a comment \
+            and add the label \
             `\(IssueLabel.blocked)`.
             """
         case .code(let brief):
-            Self.codeInstructions(brief: brief, issue: issue.number)
+            Self.codeInstructions(
+                brief: brief,
+                issue: issue.number,
+                settings: settings
+            )
         case .answerComment(let commentID):
             """
             Answer comment \(commentID) in a new comment. Be short and \
@@ -113,15 +115,54 @@ nonisolated public struct PromptBuilder: Sendable {
             `gh pr comment \(pullRequest)`. For each item marked with a \
             file path that you addressed, end your final answer with a \
             line `PM-REPLY <comment id>: <one or two sentences on what you \
-            changed>`; the app posts these as thread replies. Do not mark \
-            the pull request ready.
+            changed>`; the app posts these as thread replies. Before you \
+            push, verify locally exactly as for new work: \
+            \(Self.verification(settings: settings))
             """
         }
     }
 
+    private static func commands(
+        _ settings: RepositorySettings
+    ) -> (build: String, test: String) {
+        (
+            settings.buildCommand
+                ?? "the build command from the repository's CLAUDE.md",
+            settings.testCommand
+                ?? "the test command from the repository's CLAUDE.md"
+        )
+    }
+
+    /// Shared by new work and review feedback.
+    private static func verification(settings: RepositorySettings) -> String {
+        let (build, test) = commands(settings)
+        let buildModel = settings.model(for: .build).rawValue
+        let testModel = settings.model(for: .test).rawValue
+        return """
+            Spawn a Build subagent with the Agent tool \
+            (model: \(buildModel)) and give it exactly this job: run \
+            `\(build)` once from the repository root, edit nothing, fix \
+            nothing, and report PASS or FAIL with every `error:` line and \
+            its file:line. When it passes, spawn a Test subagent \
+            (model: \(testModel)) the same way for `\(test)`, reporting \
+            PASS or FAIL with every failing test and its file:line. Fix \
+            whatever they report and spawn them again, until both pass. \
+            You may also have a Test subagent run other build or test \
+            commands from the repository's CLAUDE.md, for example the \
+            test plan that records snapshot reference images. Review new \
+            or changed reference images yourself and commit the ones that \
+            are intended with your change. Each time a subagent starts or \
+            reports, print one line on its own: `PM-STAGE: build running`, \
+            `PM-STAGE: build passed`, `PM-STAGE: build failed`, \
+            `PM-STAGE: test running`, `PM-STAGE: test passed` or \
+            `PM-STAGE: test failed`.
+            """
+    }
+
     private static func codeInstructions(
         brief: String?,
-        issue: Int
+        issue: Int,
+        settings: RepositorySettings
     ) -> String {
         var text = """
             Implement this issue on the current branch:
@@ -130,24 +171,24 @@ nonisolated public struct PromptBuilder: Sendable {
             (`gh issue view \(issue) --comments`) and the `## Analysis` in \
             the body; follow it.
             3. Follow the repository's CLAUDE.md and other agent \
-            instructions fully, except: build and run tests only through \
-            `"$PM_XCODEBUILD"` (run it without arguments to see its \
-            usage), for example to record snapshot reference images that \
-            must be committed. Direct xcodebuild is blocked. The Build and \
-            Test workflows still verify the pull request after you push, \
-            so open the draft pull request as usual.
+            instructions fully.
             4. Work on the current branch. If a pull request for this \
-            branch already exists, continue it instead of starting over.
-            5. Commit in small steps, then `git push -u origin HEAD`. \
-            Never force-push. If the branch conflicts with `origin/main`, \
-            merge `origin/main` into it and resolve the conflicts.
-            6. Open a draft pull request (or keep the existing one) whose \
-            body contains `Closes #\(issue)` and a short summary. Do not \
-            mark it ready: the app does that when the workflows pass. \
-            Comment on the issue with the pull request link.
-            7. If you are blocked, push what you have, open the draft pull \
-            request anyway, ask your question in an issue comment and add \
-            the label `\(IssueLabel.blocked)`.
+            branch already exists, continue it instead of starting over. \
+            Commit in small steps.
+            5. Verify locally before you push. \
+            \(verification(settings: settings))
+            6. Then `git push -u origin HEAD`. Never force-push. If the \
+            branch conflicts with `origin/main`, merge `origin/main` into \
+            it, resolve the conflicts and verify again.
+            7. Open a pull request that is ready for review, not a draft \
+            (or keep the existing one and run `gh pr ready` on it). Its \
+            body contains `Closes #\(issue)`, a short summary and what \
+            Build and Test reported. Comment on the issue with the pull \
+            request link.
+            8. If you are blocked, or Build or Test still fail and you \
+            cannot fix them, push what you have, open the pull request as \
+            a draft, ask your question in an issue comment and add the \
+            label `\(IssueLabel.blocked)`.
             """
         if let brief {
             text += "\n\n" + quote("Brief from Triage", brief)
@@ -172,8 +213,6 @@ nonisolated public struct PromptBuilder: Sendable {
             Backlog issue for it. Search the open issues first to avoid \
             duplicates. End its body with "Filed by \(role.name) from \
             #\(issue.number)".
-            - Build and test only through $PM_XCODEBUILD, never with \
-            xcodebuild directly.
             - Never resolve review threads; the reviewer does that.
             """
     }

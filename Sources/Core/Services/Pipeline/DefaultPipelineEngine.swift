@@ -44,13 +44,12 @@ nonisolated private struct PipelinePass {
         guard !snapshot.settings.isPaused else { return }
         triageUntriagedIssues()
         startCode()
+        moveToReview()
         for pullRequest in snapshot.pullRequests
         where pullRequest.state == .open {
-            if processFeedback(of: pullRequest) { continue }
-            evaluate(pullRequest)
+            _ = processFeedback(of: pullRequest)
         }
         processComments()
-        filePublishFailures()
     }
 
     // MARK: Rule 1
@@ -87,12 +86,15 @@ nonisolated private struct PipelinePass {
     private mutating func triageUntriagedIssues() {
         for issue in snapshot.issues
         where issue.status == .backlog || issue.status == .todo {
+            let triages = runs(.triage, for: issue.number)
             guard
                 canStart,
                 isAllowed(issue),
                 !issue.isReady,
                 !busy.contains(issue.number),
-                runs(.triage, for: issue.number).isEmpty
+                // A failed triage (e.g. the agent never started) is retried.
+                triages.allSatisfy({ $0.state == .failed }),
+                triages.count < snapshot.settings.attemptLimit
             else { continue }
             start(.triage, issue: issue.number, task: .triageNew)
         }
@@ -127,6 +129,20 @@ nonisolated private struct PipelinePass {
         }
     }
 
+    /// An issue with an open pull request and no active run is In review.
+    private mutating func moveToReview() {
+        for issue in snapshot.issues
+        where issue.status == .todo || issue.status == .inProgress {
+            guard
+                !busy.contains(issue.number),
+                snapshot.pullRequests.contains(where: {
+                    $0.issueNumber == issue.number && $0.state == .open
+                })
+            else { continue }
+            actions.append(.setStatus(issue: issue.number, .inReview))
+        }
+    }
+
     private mutating func askAndBlock(
         _ issue: Issue,
         id: Int,
@@ -149,145 +165,6 @@ nonisolated private struct PipelinePass {
             )
         )
         actions.append(.addLabel(issue: issue.number, IssueLabel.blocked))
-    }
-
-    // MARK: Rules 5 to 7
-
-    private func workflowRuns(
-        _ role: AgentRole,
-        for pullRequest: PullRequest
-    ) -> [WorkflowRun] {
-        snapshot.workflowRuns.filter {
-            $0.repositoryID == snapshot.repository.id
-                && $0.role == role
-                && $0.headSHA == pullRequest.headSHA
-                && ($0.pullRequestNumber ?? pullRequest.number)
-                    == pullRequest.number
-        }
-    }
-
-    private func succeeded(_ runs: [WorkflowRun]) -> Bool {
-        runs.contains { $0.status == .completed && $0.conclusion == .success }
-    }
-
-    private mutating func evaluate(_ pullRequest: PullRequest) {
-        guard
-            pullRequest.isDraft,
-            let number = pullRequest.issueNumber,
-            let issue = snapshot.issues.first(where: { $0.number == number })
-        else { return }
-        let builds = workflowRuns(.build, for: pullRequest)
-        let tests = workflowRuns(.test, for: pullRequest)
-        if succeeded(builds) && succeeded(tests) {
-            actions.append(.setReadyForReview(pullRequest: pullRequest.number))
-            return
-        }
-        let failed = (builds + tests)
-            .filter { $0.status == .completed && $0.conclusion == .failure }
-            .max { $0.createdAt < $1.createdAt }
-        if let failed {
-            handleFailure(failed, issue: issue)
-            return
-        }
-        guard !busy.contains(number) else { return }
-        if builds.isEmpty && pullRequest.checks == .none {
-            dispatchBuild(for: pullRequest, issue: issue)
-        } else if succeeded(builds) && tests.isEmpty {
-            actions.append(
-                .dispatchWorkflow(.test, pullRequest: pullRequest.number)
-            )
-        }
-    }
-
-    private mutating func dispatchBuild(
-        for pullRequest: PullRequest,
-        issue: Issue
-    ) {
-        let settings = snapshot.settings
-        let needsApproval = WorkflowApproval.isRequired(
-            pullRequest,
-            settings: settings
-        )
-        guard !WorkflowApproval.isDispatchAllowed(
-            pullRequest,
-            settings: settings
-        ) else {
-            // Approving does not clear the label, so do it here.
-            if needsApproval && issue.isBlocked {
-                actions.append(
-                    .removeLabel(issue: issue.number, IssueLabel.blocked)
-                )
-            }
-            actions.append(
-                .dispatchWorkflow(.build, pullRequest: pullRequest.number)
-            )
-            return
-        }
-        guard !issue.isBlocked else { return }
-        askAndBlock(
-            issue,
-            id: pullRequest.number,
-            role: .build,
-            prompt: PipelineText.approval(pullRequest: pullRequest.number),
-            kind: .approval(
-                prNumber: pullRequest.number,
-                sha: pullRequest.headSHA
-            ),
-            options: PipelineText.approvalOptions
-        )
-    }
-
-    private mutating func handleFailure(_ failed: WorkflowRun, issue: Issue) {
-        guard !issue.isBlocked, !busy.contains(issue.number) else { return }
-        let handled = runs(.code, for: issue.number).contains {
-            $0.startedAt >= failed.createdAt
-        }
-        guard !handled else { return }
-        if runs(.code, for: issue.number).count
-            < snapshot.settings.attemptLimit
-        {
-            guard canStart else { return }
-            start(
-                .code,
-                issue: issue.number,
-                task: .fixFailure(workflowRunID: failed.id)
-            )
-        } else {
-            askAndBlock(
-                issue,
-                id: failed.id,
-                role: .triage,
-                prompt: PipelineText.attemptLimit(issue: issue.number)
-            )
-        }
-    }
-
-    // MARK: Publish
-
-    private mutating func filePublishFailures() {
-        guard snapshot.settings.autoPublish else { return }
-        for run in snapshot.workflowRuns
-        where run.repositoryID == snapshot.repository.id
-            && ActionsMapping.isPublish(
-                ActionsMapping.fileName(of: run.workflowPath)
-            )
-            && run.status == .completed
-            && run.conclusion == .failure
-            // shortcut: run ids share the processed-id set with comment
-            // ids; a collision is unlikely, split the set if one shows up.
-            && !snapshot.processedCommentIDs.contains(run.id)
-        {
-            actions.append(
-                .fileIssue(
-                    title: PipelineText.publishFailedTitle(
-                        sha: String(run.headSHA.prefix(7))
-                    ),
-                    body: PipelineText.publishFailedBody(url: run.url),
-                    sourceRunID: run.id
-                )
-            )
-            actions.append(.markProcessed(commentID: run.id))
-        }
     }
 
     // MARK: Review feedback
@@ -321,9 +198,6 @@ nonisolated private struct PipelinePass {
             !issue.isBlocked
         else { return false }
         guard canStart else { return true }
-        if !pullRequest.isDraft {
-            actions.append(.convertToDraft(pullRequest: pullRequest.number))
-        }
         if issue.status != .inProgress {
             actions.append(.setStatus(issue: number, .inProgress))
         }
@@ -364,62 +238,12 @@ nonisolated private struct PipelinePass {
 }
 
 nonisolated public enum PipelineText {
-    public static let approvalOptions = [
-        String(localized: "Pipeline.Question.Approve", defaultValue: "Approve"),
-        String(localized: "Pipeline.Question.Reject", defaultValue: "Reject")
-    ]
-
-    public static func approval(pullRequest: Int) -> String {
-        String(
-            localized: "Pipeline.Question.Approval",
-            defaultValue: """
-                Pull request #\(pullRequest) changes workflow or build \
-                scripts. Run the build anyway?
-                """
-        )
-    }
-
     public static func attemptLimit(issue: Int) -> String {
         String(
             localized: "Pipeline.Question.AttemptLimit",
             defaultValue: """
                 #\(issue) did not get past the attempt limit. How should \
                 it continue?
-                """
-        )
-    }
-}
-
-nonisolated extension PipelineText {
-    public static func publishFailedTitle(sha: String) -> String {
-        String(
-            localized: "Pipeline.Publish.FailedTitle",
-            defaultValue: "Publish failed on \(sha)"
-        )
-    }
-
-    public static func publishFailedBody(url: URL) -> String {
-        String(
-            localized: "Pipeline.Publish.FailedBody",
-            defaultValue: "\(url.absoluteString)\n\nFiled by Publish."
-        )
-    }
-
-    public static func fixFailureComment(
-        role: String,
-        url: URL,
-        log: String
-    ) -> String {
-        String(
-            localized: "Pipeline.Failure.Comment",
-            defaultValue: """
-                \(role) failed: \(url.absoluteString)
-
-                ```
-                \(log)
-                ```
-
-                The Code agent is fixing it.
                 """
         )
     }

@@ -40,7 +40,6 @@ struct DefaultAgentRunnerTests {
         _ process: any ProcessRunner,
         folder: URL,
         locator: any ExecutableLocator = MockExecutableLocator(),
-        buildScript: URL? = nil,
         tokens: (any TokenProvider)? = nil,
         logs: any LogStore = MockLogStore(),
         startGrace: Duration = .seconds(60)
@@ -48,8 +47,6 @@ struct DefaultAgentRunnerTests {
         DefaultAgentRunner(
             runner: process,
             locator: locator,
-            guardScript: folder.appending(path: "agent-path-guard.sh"),
-            buildScript: buildScript,
             paths: AppPaths(root: folder),
             tokens: tokens,
             logs: logs,
@@ -59,6 +56,32 @@ struct DefaultAgentRunnerTests {
     }
 
     private nonisolated static let agentsKey = "claude agents --json --all"
+    private nonisolated static let launchStdout = """
+    backgrounded · ab12cd34 · pm-bgtest
+      claude agents             list sessions
+      claude attach ab12cd34    open in this terminal
+      claude logs ab12cd34      show recent output
+      claude stop ab12cd34      stop this session
+    """
+    /// The UUID `claude --bg` picked, which is not the one in the request.
+    private nonisolated static let realSessionID = UUID()
+
+    private func launchKey(_ request: AgentRunRequest) -> String {
+        (["claude"] + DefaultAgentRunner.arguments(for: request))
+            .joined(separator: " ")
+    }
+
+    private func process(for request: AgentRunRequest) -> MockProcessRunner {
+        MockProcessRunner(
+            outputs: [
+                launchKey(request): ProcessOutput(
+                    status: 0,
+                    stdout: Self.launchStdout,
+                    stderr: "warning: --bg manages the session id"
+                )
+            ]
+        )
+    }
 
     private func agentsJSON(
         _ request: AgentRunRequest,
@@ -67,7 +90,7 @@ struct DefaultAgentRunnerTests {
         let value = state.map { "\"\($0)\"" } ?? "null"
         return """
         [{"id":"ab12cd34","sessionId":
-        "\(request.run.sessionID.uuidString.lowercased())",
+        "\(Self.realSessionID.uuidString.lowercased())",
         "state":\(value)}]
         """
     }
@@ -87,12 +110,11 @@ struct DefaultAgentRunnerTests {
 
     @Test func argumentsForANewRun() {
         let request = request(in: URL(filePath: "/tmp/x"))
-        let sessionID = request.run.sessionID.uuidString.lowercased()
         #expect(DefaultAgentRunner.arguments(for: request) == [
             "--bg", "Do the thing",
             "--model", "claude-opus-5-5",
             "--settings", "/tmp/x/settings.json",
-            "--session-id", sessionID,
+            "--setting-sources", "project,local",
             "--permission-mode", "dontAsk",
             "--name", "o/n#7 \(request.run.role.name)"
         ])
@@ -101,7 +123,9 @@ struct DefaultAgentRunnerTests {
     @Test func resumeUsesResumeFlag() {
         let request = request(in: URL(filePath: "/tmp/x"), resume: true)
         let arguments = DefaultAgentRunner.arguments(for: request)
+        let sessionID = request.run.sessionID.uuidString.lowercased()
         #expect(arguments.contains("--resume"))
+        #expect(arguments.contains(sessionID))
         #expect(!arguments.contains("--session-id"))
     }
 
@@ -114,8 +138,7 @@ struct DefaultAgentRunnerTests {
     @Test func environmentWithATokenSetsPathAndGHToken() {
         let environment = DefaultAgentRunner.environment(
             token: "abc",
-            home: "/Users/x",
-            buildScript: nil
+            home: "/Users/x"
         )
         let path = environment["PATH"] ?? ""
         #expect(path.hasPrefix("/Users/x/.local/bin"))
@@ -123,50 +146,10 @@ struct DefaultAgentRunnerTests {
         #expect(environment["GH_TOKEN"] == "abc")
     }
 
-    @Test func environmentNamesTheBuildScript() {
-        let environment = DefaultAgentRunner.environment(
-            token: nil,
-            home: "/Users/x",
-            buildScript: "/b/agent-xcodebuild.sh"
-        )
-        #expect(environment["PM_XCODEBUILD"] == "/b/agent-xcodebuild.sh")
-    }
-
-    @Test func startCopiesTheBuildScriptIntoTheBinFolder() async throws {
-        let folder = tempFolder()
-        defer { try? FileManager.default.removeItem(at: folder) }
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true
-        )
-        let source = folder.appending(path: "source.sh")
-        try "#!/bin/zsh\n".write(to: source, atomically: true, encoding: .utf8)
-        let first = request(in: folder)
-        let process = MockProcessRunner()
-        await process.setSequence(
-            [output(agentsJSON(first, state: "done"))],
-            for: Self.agentsKey
-        )
-        let runner = runner(process, folder: folder, buildScript: source)
-        _ = await finish(runner, first)
-        let copy = folder.appending(path: "bin/agent-xcodebuild.sh")
-        let attributes = try FileManager.default.attributesOfItem(
-            atPath: copy.path
-        )
-        #expect(attributes[.posixPermissions] as? Int == 0o755)
-        let settings = try String(
-            contentsOf: first.settingsFile,
-            encoding: .utf8
-        )
-        #expect(settings.contains("excludedCommands"))
-        #expect(settings.contains(copy.path))
-    }
-
     @Test func environmentWithoutATokenHasNoGHToken() {
         let environment = DefaultAgentRunner.environment(
             token: nil,
-            home: "/Users/x",
-            buildScript: nil
+            home: "/Users/x"
         )
         #expect(environment["PATH"] != nil)
         #expect(environment["GH_TOKEN"] == nil)
@@ -176,36 +159,55 @@ struct DefaultAgentRunnerTests {
         let id = UUID()
         let lower = id.uuidString.lowercased()
         func json(_ state: String) -> String {
-            #"[{"id":"zzzzzzzz","sessionId":"other","state":"done"},"#
+            #"[{"id":"zzzzzzzz","sessionId":"\#(UUID())","state":"done"},"#
                 + #"{"id":"ab12cd34","sessionId":"\#(lower)","#
                 + #""state":\#(state)}]"#
         }
         let done = DefaultAgentRunner.sessionState(
             in: json(#""done""#),
-            sessionID: id
+            shortID: "ab12cd34"
         )
-        #expect(done == BackgroundSession(id: "ab12cd34", state: .done))
+        #expect(
+            done == BackgroundSession(
+                id: "ab12cd34",
+                sessionID: id,
+                state: .done
+            )
+        )
         #expect(
             DefaultAgentRunner.sessionState(
                 in: json(#""blocked""#),
-                sessionID: id
-            )?.state == .waiting
+                shortID: "ab12cd34"
+            )?.state == .done
         )
         #expect(
             DefaultAgentRunner.sessionState(
                 in: json(#""stopped""#),
-                sessionID: id
+                shortID: "ab12cd34"
             )?.state == .stopped
         )
         #expect(
-            DefaultAgentRunner.sessionState(in: json("null"), sessionID: id)?
-                .state == .running
+            DefaultAgentRunner.sessionState(
+                in: json("null"),
+                shortID: "ab12cd34"
+            )?.state == .running
         )
         #expect(
-            DefaultAgentRunner.sessionState(in: "[]", sessionID: id) == nil
+            DefaultAgentRunner.sessionState(in: "[]", shortID: "ab12cd34")
+                == nil
         )
         #expect(
-            DefaultAgentRunner.sessionState(in: "nope", sessionID: id) == nil
+            DefaultAgentRunner.sessionState(in: "nope", shortID: "ab12cd34")
+                == nil
+        )
+    }
+
+    @Test func sessionStateIgnoresOtherIDs() {
+        let json = #"[{"id":"zzzzzzzz","sessionId":"\#(UUID())","#
+            + #""state":"done"}]"#
+        #expect(
+            DefaultAgentRunner.sessionState(in: json, shortID: "ab12cd34")
+                == nil
         )
     }
 
@@ -213,12 +215,45 @@ struct DefaultAgentRunnerTests {
         let id = UUID()
         let lower = id.uuidString.lowercased()
         let json = #"[{"kind":"interactive","name":"x","pid":1,"#
-            + #""sessionId":"5c31","startedAt":1,"status":"idle","#
+            + #""sessionId":"\#(UUID())","startedAt":1,"status":"idle","#
             + #""cwd":"/a","state":null},"#
             + #"{"id":"ab12cd34","sessionId":"\#(lower)","state":"done"}]"#
         #expect(
-            DefaultAgentRunner.sessionState(in: json, sessionID: id)
-                == BackgroundSession(id: "ab12cd34", state: .done)
+            DefaultAgentRunner.sessionState(in: json, shortID: "ab12cd34")
+                == BackgroundSession(
+                    id: "ab12cd34",
+                    sessionID: id,
+                    state: .done
+                )
+        )
+        let onlyInteractive = #"[{"kind":"interactive","pid":1,"#
+            + #""sessionId":"\#(lower)","state":null}]"#
+        #expect(
+            DefaultAgentRunner.sessionState(
+                in: onlyInteractive,
+                shortID: "ab12cd34"
+            ) == nil
+        )
+    }
+
+    @Test func shortIDIsReadFromTheLaunchOutput() {
+        let sample = """
+        backgrounded · 0753b9cc · pm-bgtest
+          claude agents             list sessions
+          claude attach 0753b9cc    open in this terminal
+          claude logs 0753b9cc      show recent output
+          claude stop 0753b9cc      stop this session
+        """
+        #expect(
+            DefaultAgentRunner.shortID(inLaunchOutput: sample) == "0753b9cc"
+        )
+    }
+
+    @Test func shortIDIsNilWithoutTheBackgroundedLine() {
+        #expect(DefaultAgentRunner.shortID(inLaunchOutput: "") == nil)
+        #expect(
+            DefaultAgentRunner.shortID(inLaunchOutput: "something else")
+                == nil
         )
     }
 
@@ -226,7 +261,7 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: request)
         await process.setOutput(
             output(agentsJSON(request, state: "done")),
             for: Self.agentsKey
@@ -246,7 +281,7 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: request)
         await process.setOutput(
             output(agentsJSON(request, state: "done")),
             for: Self.agentsKey
@@ -259,10 +294,10 @@ struct DefaultAgentRunnerTests {
         let runner = runner(
             process,
             folder: folder,
-            logs: MockLogStore(logs: [request.run.sessionID: entries])
+            logs: MockLogStore(logs: [Self.realSessionID: entries])
         )
         let events = await finish(runner, request)
-        #expect(events.first == .started(sessionID: request.run.sessionID))
+        #expect(events.first == .started(sessionID: Self.realSessionID))
         let logs = events.compactMap { event -> LogEntry? in
             if case .log(let entry) = event { entry } else { nil }
         }
@@ -280,11 +315,11 @@ struct DefaultAgentRunnerTests {
         )
     }
 
-    @Test func waitingStopsTheSessionAndFails() async {
+    @Test func blockedSessionFinishesTheRun() async {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: request)
         await process.setOutput(
             output(agentsJSON(request, state: "blocked")),
             for: Self.agentsKey
@@ -295,15 +330,15 @@ struct DefaultAgentRunnerTests {
             Testing.Issue.record("No finished event")
             return
         }
-        #expect(outcome.exitCode == 1)
-        #expect(await process.calls.contains("claude stop ab12cd34"))
+        #expect(outcome.exitCode == 0)
+        #expect(!(await process.calls.contains("claude stop ab12cd34")))
     }
 
     @Test func stoppedSessionExitsWithOne() async {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: request)
         await process.setOutput(
             output(agentsJSON(request, state: "stopped")),
             for: Self.agentsKey
@@ -321,7 +356,7 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: request)
         await process.setSequence([
             output(agentsJSON(request, state: nil)),
             output(agentsJSON(request, state: nil)),
@@ -341,7 +376,7 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder, timeLimit: .milliseconds(30))
-        let process = MockProcessRunner()
+        let process = process(for: request)
         // Running well past the 30 ms limit, so the watchdog fires first.
         let running = output(agentsJSON(request, state: nil))
         await process.setSequence(
@@ -363,13 +398,10 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let request = request(in: folder)
-        let process = MockProcessRunner()
-        let launchKey = (
-            ["claude"] + DefaultAgentRunner.arguments(for: request)
-        ).joined(separator: " ")
+        let process = process(for: request)
         await process.setOutput(
             ProcessOutput(status: 1, stdout: "", stderr: "boom"),
-            for: launchKey
+            for: launchKey(request)
         )
         let events = await finish(runner(process, folder: folder), request)
         guard case .finished(let outcome) = events.last else {
@@ -385,21 +417,38 @@ struct DefaultAgentRunnerTests {
     @Test func aSessionThatNeverAppearsFails() async {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
-        let process = MockProcessRunner(
-            outputs: [Self.agentsKey: output("[]")]
-        )
+        let request = request(in: folder)
+        let process = process(for: request)
+        await process.setOutput(output("[]"), for: Self.agentsKey)
         let runner = runner(
             process,
             folder: folder,
             startGrace: .milliseconds(50)
         )
-        let events = await finish(runner, request(in: folder))
+        let events = await finish(runner, request)
         guard case .finished(let outcome) = events.last else {
             Testing.Issue.record("No finished event")
             return
         }
         #expect(outcome.exitCode == -1)
         #expect(outcome.resultText.contains("session not found"))
+    }
+
+    @Test func launchWithoutShortIDFails() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let request = request(in: folder)
+        let process = MockProcessRunner(
+            outputs: [launchKey(request): output("something else")]
+        )
+        let events = await finish(runner(process, folder: folder), request)
+        guard case .finished(let outcome) = events.last else {
+            Testing.Issue.record("No finished event")
+            return
+        }
+        #expect(outcome.exitCode == -1)
+        #expect(outcome.resultText.contains("did not report"))
+        #expect(!(await process.calls.contains(Self.agentsKey)))
     }
 
     @Test func missingClaudeFailsTheRun() async {
@@ -423,7 +472,7 @@ struct DefaultAgentRunnerTests {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let first = request(in: folder)
-        let process = MockProcessRunner()
+        let process = process(for: first)
         let running = output(agentsJSON(first, state: nil))
         await process.setSequence([running], for: Self.agentsKey)
         let runner = runner(process, folder: folder, startGrace: .seconds(5))

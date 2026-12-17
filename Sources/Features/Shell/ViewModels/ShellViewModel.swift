@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import OSLog
 
 @MainActor
 public protocol ShellViewModel: AnyObject, Observable {
@@ -18,15 +17,10 @@ public protocol ShellViewModel: AnyObject, Observable {
     var hasAccount: Bool { get }
     var needsAttention: Bool { get }
     var isPaused: Bool { get }
-    var runnerFooter: RunnerFooter { get }
-    /// "Restarting runner…" while a restart is under way, otherwise nil.
-    var runnerProgressText: String? { get }
     /// Offline or rate-limit line under the title; nil when online.
     var connectionText: String? { get }
     var commands: ShellCommands { get }
 
-    var footerTitle: String { get }
-    var restartTitle: String { get }
     var newIssueTitle: String { get }
     var pauseTitle: String { get }
     var inspectorTitle: String { get }
@@ -40,28 +34,19 @@ public protocol ShellViewModel: AnyObject, Observable {
     func title(for section: RepositorySection) -> String
     /// Questions on the board, active runs on agents; 0 hides the badge.
     func badge(for section: RepositorySection) -> Int
-    /// ⌘1 to ⌘5; nil outside 1...5.
+    /// ⌘1 to ⌘4; nil outside 1...4.
     func section(forShortcut number: Int) -> RepositorySection?
     func newIssue()
     func togglePause()
     func toggleInspector()
-    func restartRunner() async
 }
 
 @Observable
 public final class DefaultShellViewModel: ShellViewModel {
     public let board: DefaultBoardViewModel
-    private let logger = Logger(
-        subsystem: Bundle.main.bundleIdentifier ?? "App",
-        category: "ShellViewModel"
-    )
     private let workspace: Workspace
     private let repository: Repository
-    private let runner: any RunnerService
-    private let statePollInterval: Duration
-    private let statePollLimit: Int
 
-    public private(set) var runnerProgressText: String?
     public var selection: RepositorySection? = .board
     public var isSearchPresented = false
     public var isSignInHelpShown = false
@@ -70,17 +55,11 @@ public final class DefaultShellViewModel: ShellViewModel {
     public init(
         workspace: Workspace,
         repository: Repository,
-        runner: any RunnerService,
-        board: DefaultBoardViewModel,
-        statePollInterval: Duration = .seconds(1),
-        statePollLimit: Int = 30
+        board: DefaultBoardViewModel
     ) {
-        self.statePollInterval = statePollInterval
-        self.statePollLimit = statePollLimit
         self.board = board
         self.workspace = workspace
         self.repository = repository
-        self.runner = runner
     }
 
     public var repositoryName: String { repository.name }
@@ -91,48 +70,6 @@ public final class DefaultShellViewModel: ShellViewModel {
 
     public var needsAttention: Bool {
         workspace.questions.contains { $0.repositoryID == repository.id }
-    }
-
-    public var runnerFooter: RunnerFooter {
-        let state = workspace.runnerStates[repository.id] ?? .notInstalled
-        switch state {
-        case .idle, .busy:
-            return RunnerFooter(
-                text: String(
-                    localized: "Shell.Runner.Online",
-                    defaultValue: "Runner online"
-                ),
-                isOnline: true,
-                canRestart: false
-            )
-        case .offline:
-            return RunnerFooter(
-                text: String(
-                    localized: "Shell.Runner.Offline",
-                    defaultValue: "Runner offline"
-                ),
-                isOnline: false,
-                canRestart: true
-            )
-        case .failed:
-            return RunnerFooter(
-                text: String(
-                    localized: "Shell.Runner.Failed",
-                    defaultValue: "Runner failed"
-                ),
-                isOnline: false,
-                canRestart: true
-            )
-        case .notInstalled:
-            return RunnerFooter(
-                text: String(
-                    localized: "Shell.Runner.NotInstalled",
-                    defaultValue: "Runner not installed"
-                ),
-                isOnline: false,
-                canRestart: false
-            )
-        }
     }
 
     public var connectionText: String? {
@@ -178,12 +115,6 @@ public final class DefaultShellViewModel: ShellViewModel {
         return number
     }
 
-    public var footerTitle: String {
-        String(localized: "Shell.Footer.Title", defaultValue: "This Mac")
-    }
-    public var restartTitle: String {
-        String(localized: "Shell.Footer.Restart", defaultValue: "Restart")
-    }
     public var newIssueTitle: String {
         String(localized: "Shell.Toolbar.NewIssue", defaultValue: "New issue")
     }
@@ -246,7 +177,7 @@ public final class DefaultShellViewModel: ShellViewModel {
                 .count
         case .agents:
             workspace.activeRuns(in: repository.id).count
-        case .actions, .coordinator, .settings:
+        case .coordinator, .settings:
             0
         }
     }
@@ -269,31 +200,6 @@ public final class DefaultShellViewModel: ShellViewModel {
     public func toggleInspector() {
         board.isInspectorPresented.toggle()
     }
-
-    public func restartRunner() async {
-        runnerProgressText = String(
-            localized: "Shell.Runner.Restarting",
-            defaultValue: "Restarting runner…"
-        )
-        defer { runnerProgressText = nil }
-        do {
-            try await runner.restart(for: repository)
-        } catch {
-            logger.error(
-                "Runner restart failed: \(error.localizedDescription)"
-            )
-            errorMessage = error.localizedDescription
-            workspace.runnerStates[repository.id] =
-                await runner.state(for: repository)
-            return
-        }
-        await workspace.pollRunnerState(
-            for: repository,
-            using: runner,
-            interval: statePollInterval,
-            limit: statePollLimit
-        )
-    }
 }
 
 @Observable
@@ -309,15 +215,8 @@ public final class MockShellViewModel: ShellViewModel {
     public var hasAccount = true
     public var needsAttention = false
     public var isPaused = false
-    public var runnerFooter = RunnerFooter(
-        text: "Runner online",
-        isOnline: true,
-        canRestart: false
-    )
-    public var runnerProgressText: String?
     public var connectionText: String?
     public var badges: [RepositorySection: Int] = [:]
-    public private(set) var restartCount = 0
 
     public var commands: ShellCommands {
         ShellCommands(
@@ -329,8 +228,6 @@ public final class MockShellViewModel: ShellViewModel {
         )
     }
 
-    public let footerTitle = "This Mac"
-    public let restartTitle = "Restart"
     public let newIssueTitle = "New issue"
     public var pauseTitle: String {
         isPaused ? "Resume agents" : "Pause agents"
@@ -368,5 +265,4 @@ public final class MockShellViewModel: ShellViewModel {
     public func newIssue() { board.isNewIssuePresented = true }
     public func togglePause() { isPaused.toggle() }
     public func toggleInspector() { board.isInspectorPresented.toggle() }
-    public func restartRunner() async { restartCount += 1 }
 }
