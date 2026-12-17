@@ -102,6 +102,7 @@ public final class BackgroundLoop {
             guard repository.id == repositoryID else { return reconcile() }
             guard isTracked(repository) else { return }
         }
+        await sync.refreshAccountIfNeeded()
         await sync.refresh(repository)
         guard isTracked(repository) else { return }
         let isPaused = workspace.isPaused

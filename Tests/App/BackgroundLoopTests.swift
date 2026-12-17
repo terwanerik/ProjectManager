@@ -204,4 +204,21 @@ struct BackgroundLoopTests {
         await rig.loop.iterate(repositoryID: placeholder.id)
         #expect(rig.workspace.repositories == [F.repository])
     }
+
+    @Test func failedAccountLoadIsRetriedOnTheNextPass() async {
+        let rig = rig()
+        await rig.github.setError(.offline)
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        #expect(rig.workspace.account == nil)
+        await rig.github.setError(nil)
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        #expect(rig.workspace.account == "terwanerik")
+    }
+
+    @Test func loadedAccountIsNotFetchedAgain() async {
+        let rig = rig()
+        rig.workspace.account = "me"
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        #expect(await !rig.github.calls.contains("currentUser"))
+    }
 }
