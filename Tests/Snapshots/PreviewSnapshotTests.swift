@@ -27,13 +27,17 @@ nonisolated private let snapshotsEnabled =
 enum PreviewSnapshotFiles {
 	static let all: [String] = [
 		"ActionsView",
+		"AddRepositoryCard",
 		"AgentBadge",
 		"AgentRow",
 		"AgentsView",
 		"AppSettingsView",
 		"BoardColumnView",
 		"BoardView",
+		"ClaudeSettingsPane",
 		"CoordinatorView",
+		"GeneralSettingsPane",
+		"GitHubSettingsPane",
 		"Glyph",
 		"IssueCard",
 		"IssueInspectorView",
@@ -44,8 +48,10 @@ enum PreviewSnapshotFiles {
 		"NeedsYouView",
 		"RelayTrack",
 		"RepositoriesView",
+		"RepositoryCard",
 		"RepositorySettingsView",
 		"RepositoryWindowView",
+		"RexSettingsPane",
 		"SetupView",
 	]
 }
@@ -95,6 +101,10 @@ struct ScreenSnapshotTests {
 		try await verify("ActionsView")
 	}
 
+	@Test func addRepositoryCard() async throws {
+		try await verify("AddRepositoryCard")
+	}
+
 	@Test func agentRow() async throws {
 		try await verify("AgentRow")
 	}
@@ -111,8 +121,20 @@ struct ScreenSnapshotTests {
 		try await verify("BoardView")
 	}
 
+	@Test func claudeSettingsPane() async throws {
+		try await verify("ClaudeSettingsPane")
+	}
+
 	@Test func coordinatorView() async throws {
 		try await verify("CoordinatorView")
+	}
+
+	@Test func generalSettingsPane() async throws {
+		try await verify("GeneralSettingsPane")
+	}
+
+	@Test func gitHubSettingsPane() async throws {
+		try await verify("GitHubSettingsPane")
 	}
 
 	@Test func issueInspectorView() async throws {
@@ -131,12 +153,20 @@ struct ScreenSnapshotTests {
 		try await verify("RepositoriesView")
 	}
 
+	@Test func repositoryCard() async throws {
+		try await verify("RepositoryCard")
+	}
+
 	@Test func repositorySettingsView() async throws {
 		try await verify("RepositorySettingsView")
 	}
 
 	@Test func repositoryWindowView() async throws {
 		try await verify("RepositoryWindowView")
+	}
+
+	@Test func rexSettingsPane() async throws {
+		try await verify("RexSettingsPane")
 	}
 
 	@Test func setupView() async throws {

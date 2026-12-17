@@ -1,46 +1,44 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Tracked repositories, and a way to add one from a local folder.
+/// Tracked repositories as a grid of cards, and the app settings in the
+/// sidebar.
 public struct RepositoriesView<Model: RepositoriesViewModel>: View {
     @State private var viewModel: Model
     private let onOpen: (Repository) -> Void
+    private let onLaunchAtLoginChange: (Bool) -> Void
 
     public init(
         viewModel: Model,
-        onOpen: @escaping (Repository) -> Void
+        onOpen: @escaping (Repository) -> Void,
+        onLaunchAtLoginChange: @escaping (Bool) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onOpen = onOpen
+        self.onLaunchAtLoginChange = onLaunchAtLoginChange
     }
 
     public var body: some View {
         @Bindable var viewModel = viewModel
-        return VStack(alignment: .leading, spacing: Padding.m) {
-            VStack(alignment: .leading, spacing: Padding.xxs) {
-                Text(viewModel.text.title).font(.pmTitle)
-                Text(viewModel.subtitle)
-                    .font(.pmCallout)
-                    .foregroundStyle(Palette.ink2)
+        return NavigationSplitView {
+            List(selection: $viewModel.selection) {
+                ForEach(HomeSection.allCases) { section in
+                    Label(section.title, image: section.glyph.assetName)
+                        .tag(section)
+                }
             }
-            if viewModel.rows.isEmpty {
-                addSection
-            } else {
-                TrackedTable(
-                    rows: viewModel.rows,
-                    text: viewModel.text,
-                    onOpen: onOpen,
-                    onRemove: { viewModel.requestRemoval(of: $0) }
+        } detail: {
+            switch viewModel.selection ?? .repositories {
+            case .repositories:
+                RepositoryGrid(viewModel: viewModel, onOpen: onOpen)
+            case let section:
+                SettingsDetail(
+                    section: section,
+                    viewModel: viewModel.makeAppSettingsViewModel(),
+                    onLaunchAtLoginChange: onLaunchAtLoginChange
                 )
-                addSection
             }
         }
-        .padding(Padding.l)
-        .frame(
-            maxWidth: .infinity,
-            maxHeight: .infinity,
-            alignment: .topLeading
-        )
         .alert(
             viewModel.text.errorTitle,
             isPresented: Binding(
@@ -79,106 +77,82 @@ public struct RepositoriesView<Model: RepositoriesViewModel>: View {
             }
         }
     }
-
-    private var addSection: some View {
-        AddSection(
-            text: viewModel.text,
-            isAdding: viewModel.isAddingFolder,
-            onChoose: { viewModel.chooseFolder() }
-        )
-    }
 }
 
-private struct TrackedTable: View {
-    let rows: [RepositoryRowContent]
-    let text: RepositoriesText
+private struct RepositoryGrid<Model: RepositoriesViewModel>: View {
+    let viewModel: Model
     let onOpen: (Repository) -> Void
-    let onRemove: (Repository) -> Void
 
     var body: some View {
-        Table(rows) {
-            TableColumn(text.nameColumn) { row in
+        ScrollView {
+            VStack(alignment: .leading, spacing: Padding.m) {
                 VStack(alignment: .leading, spacing: Padding.xxs) {
-                    Text(row.repository.name).font(.pmHeadline)
-                    Text(row.repository.id)
-                        .font(.pmCaption)
+                    Text(viewModel.text.title).font(.pmTitle)
+                    Text(viewModel.subtitle)
+                        .font(.pmCallout)
                         .foregroundStyle(Palette.ink2)
                 }
-            }
-            TableColumn(text.openIssuesColumn) { row in
-                if row.isLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text(row.openIssues, format: .number).font(.pmHeadline)
-                }
-            }
-            TableColumn(text.agentsColumn) { row in
-                Text(row.runningAgents, format: .number).font(.pmHeadline)
-            }
-            TableColumn(text.questionsColumn) { row in
-                Text(row.questions, format: .number)
-                    .font(.pmHeadline)
-                    .foregroundStyle(
-                        row.questions > 0 ? Palette.attention : Palette.ink
+                LazyVGrid(
+                    columns: [
+                        GridItem(
+                            .adaptive(minimum: 240),
+                            spacing: Padding.m
+                        )
+                    ],
+                    spacing: Padding.m
+                ) {
+                    ForEach(viewModel.rows) { row in
+                        RepositoryCard(
+                            row: row,
+                            text: viewModel.text,
+                            onOpen: { onOpen(row.repository) },
+                            onRemove: {
+                                viewModel.requestRemoval(of: row.repository)
+                            }
+                        )
+                    }
+                    AddRepositoryCard(
+                        text: viewModel.text,
+                        isAdding: viewModel.isAddingFolder,
+                        onChoose: { viewModel.chooseFolder() }
                     )
+                }
             }
-            TableColumn(text.runnerColumn) { row in
-                Text(row.runner)
-                    .font(.pmCallout)
-                    .foregroundStyle(Palette.ink2)
-            }
-            TableColumn("") { row in
-                Button(text.open) { onOpen(row.repository) }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            }
+            .padding(Padding.l)
         }
-        .contextMenu(
-            forSelectionType: RepositoryRowContent.ID.self,
-            menu: { ids in
-                if let repository = repository(in: ids) {
-                    Button(text.open) { onOpen(repository) }
-                    Button(text.removeMenuItem) { onRemove(repository) }
-                }
-            },
-            primaryAction: { ids in
-                if let repository = repository(in: ids) {
-                    onOpen(repository)
-                }
-            }
-        )
-    }
-
-    private func repository(
-        in ids: Set<RepositoryRowContent.ID>
-    ) -> Repository? {
-        guard let id = ids.first else { return nil }
-        return rows.first { $0.id == id }?.repository
     }
 }
 
-private struct AddSection: View {
-    let text: RepositoriesText
-    let isAdding: Bool
-    let onChoose: () -> Void
+private struct SettingsDetail<Model: AppSettingsViewModel>: View {
+    let section: HomeSection
+    @State private var viewModel: Model
+    let onLaunchAtLoginChange: (Bool) -> Void
+
+    init(
+        section: HomeSection,
+        viewModel: Model,
+        onLaunchAtLoginChange: @escaping (Bool) -> Void
+    ) {
+        self.section = section
+        _viewModel = State(initialValue: viewModel)
+        self.onLaunchAtLoginChange = onLaunchAtLoginChange
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Padding.xs) {
-            Text(text.addSection).font(.pmHeadline)
-            Text(text.addExplanation)
-                .font(.pmCallout)
-                .foregroundStyle(Palette.ink2)
-            HStack(spacing: Padding.xs) {
-                Button(text.chooseFolder, action: onChoose)
-                    .disabled(isAdding)
-                if isAdding {
-                    ProgressView().controlSize(.small)
-                }
+        Group {
+            switch section {
+            case .repositories: EmptyView()
+            case .general: GeneralSettingsPane(viewModel: viewModel)
+            case .github: GitHubSettingsPane(viewModel: viewModel)
+            case .claude: ClaudeSettingsPane(viewModel: viewModel)
+            case .rex: RexSettingsPane(viewModel: viewModel)
             }
-            Text(text.footnote)
-                .font(.pmCaption)
-                .foregroundStyle(Palette.ink2)
         }
+        .navigationTitle(section.title)
+        .savesAppSettings(
+            viewModel,
+            onLaunchAtLoginChange: onLaunchAtLoginChange
+        )
     }
 }
 
@@ -191,7 +165,8 @@ private func previewViewModel(
         settingsStore: MockSettingsStore(),
         github: MockGitHubService(),
         localRepositories: MockLocalRepositoryService(),
-        runner: MockRunnerService()
+        runner: MockRunnerService(),
+        coordinator: MockCoordinatorService()
     )
 }
 
@@ -237,4 +212,11 @@ private func previewViewModel(
     )
     .preferredColorScheme(.dark)
     .shottyLayout(.screen)
+}
+
+#Preview("General settings") {
+    let model = previewViewModel(DemoData.workspace())
+    model.selection = .general
+    return RepositoriesView(viewModel: model, onOpen: { _ in })
+        .shottyLayout(.screen)
 }

@@ -4,6 +4,9 @@ import OSLog
 
 @MainActor
 public protocol RepositoriesViewModel: AnyObject, Observable {
+    associatedtype SettingsModel: AppSettingsViewModel
+
+    var selection: HomeSection? { get set }
     var text: RepositoriesText { get }
     var errorMessage: String? { get set }
     var subtitle: String { get }
@@ -14,6 +17,8 @@ public protocol RepositoriesViewModel: AnyObject, Observable {
     var isConfirmingRemoval: Bool { get set }
     var removalTitle: String { get }
 
+    /// The app settings shown by the sidebar's settings sections.
+    func makeAppSettingsViewModel() -> SettingsModel
     func chooseFolder()
     /// Links the git folder to its GitHub repository and tracks it. Returns
     /// the repository, so the caller can open its window.
@@ -28,6 +33,7 @@ public protocol RepositoriesViewModel: AnyObject, Observable {
 @Observable
 public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
     public let text = RepositoriesText()
+    public var selection: HomeSection? = .repositories
     public var errorMessage: String?
     public var isFolderPickerPresented = false
     public private(set) var isAddingFolder = false
@@ -39,6 +45,7 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
     private let github: any GitHubService
     private let localRepositories: any LocalRepositoryService
     private let runner: any RunnerService
+    private let coordinator: any CoordinatorService
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "RepositoriesViewModel"
@@ -49,13 +56,23 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
         settingsStore: any SettingsStore,
         github: any GitHubService,
         localRepositories: any LocalRepositoryService,
-        runner: any RunnerService
+        runner: any RunnerService,
+        coordinator: any CoordinatorService
     ) {
         self.workspace = workspace
         self.settingsStore = settingsStore
         self.github = github
         self.localRepositories = localRepositories
         self.runner = runner
+        self.coordinator = coordinator
+    }
+
+    public func makeAppSettingsViewModel() -> DefaultAppSettingsViewModel {
+        DefaultAppSettingsViewModel(
+            workspace: workspace,
+            settingsStore: settingsStore,
+            coordinator: coordinator
+        )
     }
 
     public var subtitle: String {
@@ -222,6 +239,7 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
 @Observable
 public final class MockRepositoriesViewModel: RepositoriesViewModel {
     public var text = RepositoriesText()
+    public var selection: HomeSection? = .repositories
     public var errorMessage: String?
     public var subtitle: String
     public var rows: [RepositoryRowContent]
@@ -241,6 +259,9 @@ public final class MockRepositoriesViewModel: RepositoriesViewModel {
         self.isAddingFolder = isAddingFolder
     }
 
+    public func makeAppSettingsViewModel() -> MockAppSettingsViewModel {
+        MockAppSettingsViewModel()
+    }
     public func chooseFolder() { isFolderPickerPresented = true }
     public func addFolder(_ url: URL) async -> Repository? { nil }
     public func folderPickerFailed(_ error: any Error) {}

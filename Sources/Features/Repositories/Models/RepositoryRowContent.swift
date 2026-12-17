@@ -1,6 +1,6 @@
 import Foundation
 
-/// One tracked repository in the table.
+/// One tracked repository in the grid.
 nonisolated public struct RepositoryRowContent: Sendable, Hashable,
     Identifiable
 {

@@ -6,28 +6,24 @@ public struct RepositoriesText {
         localized: "Repositories.Header.Title",
         defaultValue: "Repositories"
     )
-    public var nameColumn = String(
-        localized: "Repositories.Table.Name",
-        defaultValue: "Tracked"
-    )
-    public var openIssuesColumn = String(
-        localized: "Repositories.Table.OpenIssues",
+    public var openIssues = String(
+        localized: "Repositories.Card.OpenIssues",
         defaultValue: "Open issues"
     )
-    public var agentsColumn = String(
-        localized: "Repositories.Table.Agents",
+    public var agents = String(
+        localized: "Repositories.Card.Agents",
         defaultValue: "Running agents"
     )
-    public var questionsColumn = String(
-        localized: "Repositories.Table.Questions",
+    public var questions = String(
+        localized: "Repositories.Card.Questions",
         defaultValue: "Questions"
     )
-    public var runnerColumn = String(
-        localized: "Repositories.Table.Runner",
+    public var runner = String(
+        localized: "Repositories.Card.Runner",
         defaultValue: "Runner"
     )
     public var open = String(
-        localized: "Repositories.Table.Open",
+        localized: "Repositories.Card.Open",
         defaultValue: "Open"
     )
     public var removeMenuItem = String(
@@ -60,10 +56,6 @@ public struct RepositoriesText {
     public var chooseFolder = String(
         localized: "Repositories.Add.ChooseFolder",
         defaultValue: "Choose Folder…"
-    )
-    public var footnote = String(
-        localized: "Repositories.Add.Footnote",
-        defaultValue: "Board columns are GitHub issue statuses."
     )
     public var errorTitle = String(
         localized: "Repositories.Error.Title",

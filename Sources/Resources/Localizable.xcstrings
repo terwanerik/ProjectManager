@@ -2245,23 +2245,67 @@
       },
       "extractionState": "manual"
     },
-    "Repositories.Add.Footnote": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Board columns are GitHub issue statuses."
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
     "Repositories.Add.Title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add a repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Card.Agents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running agents"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Card.Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Card.OpenIssues": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Card.Questions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Repositories.Card.Runner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner"
           }
         }
       },
@@ -2465,67 +2509,56 @@
       },
       "extractionState": "manual"
     },
-    "Repositories.Table.Agents": {
+    "Repositories.Sidebar.Claude": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running agents"
+            "value": "Claude"
           }
         }
       },
       "extractionState": "manual"
     },
-    "Repositories.Table.Name": {
+    "Repositories.Sidebar.General": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tracked"
+            "value": "General"
           }
         }
       },
       "extractionState": "manual"
     },
-    "Repositories.Table.Open": {
+    "Repositories.Sidebar.GitHub": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open"
+            "value": "GitHub"
           }
         }
       },
       "extractionState": "manual"
     },
-    "Repositories.Table.OpenIssues": {
+    "Repositories.Sidebar.Repositories": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open issues"
+            "value": "Repositories"
           }
         }
       },
       "extractionState": "manual"
     },
-    "Repositories.Table.Questions": {
+    "Repositories.Sidebar.Rex": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questions"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Repositories.Table.Runner": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Runner"
+            "value": "Rex"
           }
         }
       },
@@ -2570,6 +2603,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Find automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest after a successful run"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown.1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 minute"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown.15": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown.30": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown.5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.App.Cooldown.None": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rest"
           }
         }
       },
@@ -2933,6 +3032,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "5 minutes"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.Poll.Seconds30": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 seconds"
           }
         }
       },
