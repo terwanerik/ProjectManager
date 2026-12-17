@@ -108,8 +108,9 @@ public final class BackgroundLoop {
             || workspace.settings(for: repository.id).isPaused
         if repository.isPlaceholder {
             logger.info("Skipping pipeline: repository not loaded yet")
-        } else if !isPaused {
-            await driver.tick(repository)
+        } else {
+            // Paused repositories still clean up after merged pull requests.
+            await driver.tick(repository, cleanUpOnly: isPaused)
         }
         await notifyNewQuestions()
         await notifications.setBadge(workspace.questionCount)

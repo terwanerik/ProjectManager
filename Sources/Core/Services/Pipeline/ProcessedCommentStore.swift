@@ -1,7 +1,8 @@
 import Foundation
 import OSLog
 
-/// Remembers which comments the pipeline has seen (`processed.json`).
+/// Remembers which comments the pipeline has seen and which merged pull
+/// requests it cleaned up after (`processed.json`).
 public actor ProcessedCommentStore {
     private let url: URL
     private let logger = Logger(
@@ -19,15 +20,24 @@ public actor ProcessedCommentStore {
         public let comments: Set<Int>
         public let seededRepositories: Set<String>?
 
-        public init(comments: Set<Int>, seededRepositories: Set<String>?) {
+        /// Cleaned up pull requests, as "owner/name#5".
+        public let cleaned: Set<String>
+
+        public init(
+            comments: Set<Int>,
+            seededRepositories: Set<String>?,
+            cleaned: Set<String> = []
+        ) {
             self.comments = comments
             self.seededRepositories = seededRepositories
+            self.cleaned = cleaned
         }
     }
 
     private struct File: Codable {
         let processed: [Int]
         let seeded: [String]?
+        let cleaned: [String]?
     }
 
     /// Nil when the file does not exist yet (first launch).
@@ -42,7 +52,8 @@ public actor ProcessedCommentStore {
                 let file = try decoder.decode(File.self, from: data)
                 return Stored(
                     comments: Set(file.processed),
-                    seededRepositories: file.seeded.map(Set.init)
+                    seededRepositories: file.seeded.map(Set.init),
+                    cleaned: Set(file.cleaned ?? [])
                 )
             } catch {
                 logger.debug("Not the current format, reading the old one")
@@ -56,7 +67,11 @@ public actor ProcessedCommentStore {
         }
     }
 
-    public func save(_ ids: Set<Int>, seededRepositories: Set<String>) {
+    public func save(
+        _ ids: Set<Int>,
+        seededRepositories: Set<String>,
+        cleaned: Set<String> = []
+    ) {
         do {
             try FileManager.default.createDirectory(
                 at: url.deletingLastPathComponent(),
@@ -64,7 +79,8 @@ public actor ProcessedCommentStore {
             )
             let file = File(
                 processed: ids.sorted(),
-                seeded: seededRepositories.sorted()
+                seeded: seededRepositories.sorted(),
+                cleaned: cleaned.sorted()
             )
             try JSONEncoder().encode(file).write(to: url, options: .atomic)
         } catch {
