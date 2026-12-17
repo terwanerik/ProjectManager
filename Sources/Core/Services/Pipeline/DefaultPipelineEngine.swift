@@ -41,6 +41,8 @@ nonisolated private struct PipelinePass {
 
     mutating func evaluate() {
         stopTimedOutRuns()
+        // Also while paused: it starts no agent.
+        cleanUpMerged()
         guard !snapshot.settings.isPaused else { return }
         triageUntriagedIssues()
         startCode()
@@ -61,6 +63,27 @@ nonisolated private struct PipelinePass {
             if snapshot.now.timeIntervalSince(start) > limit {
                 actions.append(.stopRun(run.id))
             }
+        }
+    }
+
+    // MARK: Cleanup
+
+    private mutating func cleanUpMerged() {
+        for pullRequest in snapshot.pullRequests
+        where pullRequest.state == .merged {
+            guard
+                let issue = pullRequest.issueNumber,
+                !busy.contains(issue),
+                !snapshot.cleanedPullRequests.contains(pullRequest.number)
+            else { continue }
+            actions.append(
+                .cleanUp(
+                    issue: issue,
+                    pullRequest: pullRequest.number,
+                    branch: pullRequest.headBranch,
+                    mergedHead: pullRequest.headSHA
+                )
+            )
         }
     }
 

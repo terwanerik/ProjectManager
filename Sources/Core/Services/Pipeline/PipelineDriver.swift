@@ -23,6 +23,8 @@ public final class PipelineDriver {
 
     private var processed: Set<Int>?
     private var seeded: Set<String> = []
+    /// Merged pull requests already cleaned up, as "owner/name#5".
+    private var cleaned: Set<String> = []
     private var inFlight: Set<String> = []
     private var ticking: Set<String> = []
     /// Repositories whose finished run may still start its follow-up.
@@ -64,7 +66,12 @@ public final class PipelineDriver {
 
     // MARK: Tick
 
-    public func tick(_ repository: Repository) async {
+    /// `cleanUpOnly` (while paused) only removes what merged pull requests
+    /// left behind.
+    public func tick(
+        _ repository: Repository,
+        cleanUpOnly: Bool = false
+    ) async {
         // Seeding needs the comments loaded, or old ones would look new.
         guard workspace.syncedRepositories.contains(repository.id) else {
             logger.debug("Skipping \(repository.id): not synced yet")
@@ -77,10 +84,13 @@ public final class PipelineDriver {
         guard !deciding.contains(repository.id) else { return }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
-        pruneQuestions(in: repository)
+        if !cleanUpOnly { pruneQuestions(in: repository) }
         let processedIDs = await loadProcessed(for: repository)
         let snapshot = await makeSnapshot(repository, processed: processedIDs)
         for action in engine.actions(for: snapshot) {
+            if cleanUpOnly {
+                guard case .cleanUp = action else { continue }
+            }
             await execute(action, in: repository)
         }
     }
@@ -103,6 +113,7 @@ public final class PipelineDriver {
         if processed == nil {
             if let stored = await processedStore.load() {
                 processed = stored.comments
+                cleaned = stored.cleaned
                 // Older files: every repository known now was seeded.
                 seeded = stored.seededRepositories
                     ?? Set(workspace.repositories.map(\.id))
@@ -132,7 +143,8 @@ public final class PipelineDriver {
     private func persist() async {
         await processedStore.save(
             processed ?? [],
-            seededRepositories: seeded
+            seededRepositories: seeded,
+            cleaned: cleaned
         )
     }
 
@@ -150,9 +162,30 @@ public final class PipelineDriver {
             runs: workspace.runs.filter { $0.repositoryID == repository.id },
             allowedUsers: await allowedUsers(settings, repository),
             processedCommentIDs: processed,
+            cleanedPullRequests: cleanedPullRequests(in: repository),
             now: now(),
             cooldown: TimeInterval(workspace.settings.cooldownSeconds)
         )
+    }
+
+    private func cleanedPullRequests(
+        in repository: Repository
+    ) -> Set<Int> {
+        let numbers = (workspace.pullRequests[repository.id] ?? [])
+            .map(\.number)
+        return Set(
+            numbers.filter {
+                cleaned.contains(cleanedKey($0, in: repository))
+            }
+        )
+    }
+
+    /// Pull request numbers are only unique within a repository.
+    private func cleanedKey(
+        _ number: Int,
+        in repository: Repository
+    ) -> String {
+        "\(repository.id)#\(number)"
     }
 
     private func allowedUsers(
@@ -214,10 +247,46 @@ public final class PipelineDriver {
             case .markProcessed(let id):
                 processed?.insert(id)
                 await persist()
+            case .cleanUp(let number, let pullRequest, let branch, let head):
+                await cleanUp(
+                    repository,
+                    issue: number,
+                    pullRequest: pullRequest,
+                    branch: branch,
+                    mergedHead: head
+                )
             }
         } catch {
             logger.error("Action failed: \(error.localizedDescription)")
         }
+    }
+
+    private func cleanUp(
+        _ repository: Repository,
+        issue number: Int,
+        pullRequest: Int,
+        branch: String,
+        mergedHead: String
+    ) async {
+        guard
+            let localPath = workspace.settings(for: repository.id).localPath
+        else { return }
+        do throws(WorktreeError) {
+            try await worktrees.cleanUp(
+                repository,
+                clone: URL(filePath: localPath),
+                issue: number,
+                branch: branch,
+                mergedHead: mergedHead
+            )
+        } catch {
+            logger.error("Cleanup failed: \(error.localizedDescription)")
+            // Work is never discarded, so asking again changes nothing.
+            // Anything else is retried on the next tick.
+            guard error == .unpushedWork || error == .notFound else { return }
+        }
+        cleaned.insert(cleanedKey(pullRequest, in: repository))
+        await persist()
     }
 
     private func issue(_ number: Int, in repository: Repository) -> Issue? {
