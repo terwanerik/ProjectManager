@@ -3,13 +3,25 @@ import Foundation
 nonisolated public struct AppPaths: Sendable {
     public let root: URL
 
-    public init(root: URL) {
+    public let derivedData: URL
+
+    /// `derivedData` defaults to a folder under `root`, so tests never
+    /// touch Xcode's real one.
+    public init(root: URL, derivedData: URL? = nil) {
         self.root = root
+        self.derivedData = derivedData ?? root.appending(
+            path: "DerivedData",
+            directoryHint: .isDirectory
+        )
     }
 
     public static let standard = AppPaths(
         root: URL.applicationSupportDirectory.appending(
             path: "Project Manager",
+            directoryHint: .isDirectory
+        ),
+        derivedData: URL.libraryDirectory.appending(
+            path: "Developer/Xcode/DerivedData",
             directoryHint: .isDirectory
         )
     )
@@ -33,6 +45,12 @@ nonisolated public struct AppPaths: Sendable {
     public func worktree(for repositoryID: String, issue: Int) -> URL {
         folder("worktrees", repositoryID)
             .appending(path: String(issue), directoryHint: .isDirectory)
+    }
+
+    /// The sandbox settings file that sits beside a worktree.
+    public func settingsFile(forWorktree worktree: URL) -> URL {
+        worktree.deletingLastPathComponent()
+            .appending(path: "\(worktree.lastPathComponent).settings.json")
     }
 
     public func memory(for repositoryID: String) -> URL {

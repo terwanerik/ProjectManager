@@ -54,6 +54,20 @@ public actor MockWorktreeService: WorktreeService {
         unpushed.remove(url)
     }
 
+    public func cleanUp(
+        _ repository: Repository,
+        clone: URL,
+        issue: Int,
+        branch: String,
+        mergedHead: String
+    ) async throws(WorktreeError) {
+        calls.append(
+            "cleanUp \(repository.id)#\(issue) \(branch) "
+                + "\(mergedHead) \(clone.path)"
+        )
+        if let error { throw error }
+    }
+
     public func worktrees() async throws(WorktreeError) -> [URL] {
         calls.append("worktrees")
         if let error { throw error }
