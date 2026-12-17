@@ -130,11 +130,12 @@ struct RelayProgress
 enum RunState: String  // queued, running, succeeded, failed, needsInput,
                        // stopped
   var isActive: Bool   // queued, running
+enum StopReason: String  // user, timeLimit
 struct AgentRun: Identifiable
   id: UUID, repositoryID: String, issueNumber: Int?, role: AgentRole,
   model: ModelChoice, state: RunState, sessionID: UUID, attempt: Int,
   startedAt: Date, endedAt: Date?, worktreePath: String?, branch: String?,
-  summary: String
+  summary: String, stopReason: StopReason?, resumedAt: Date?
 enum LogKind: String  // user, assistant, tool, toolResult, system, error
 struct LogEntry: Identifiable
   id: Int (line index), date: Date?, kind: LogKind, text: String

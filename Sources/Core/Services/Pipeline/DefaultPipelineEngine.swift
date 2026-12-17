@@ -57,7 +57,8 @@ nonisolated private struct PipelinePass {
     private mutating func stopTimedOutRuns() {
         let limit = Double(snapshot.settings.timeLimitMinutes * 60)
         for run in runs where run.state.isActive {
-            if snapshot.now.timeIntervalSince(run.startedAt) > limit {
+            let start = run.resumedAt ?? run.startedAt
+            if snapshot.now.timeIntervalSince(start) > limit {
                 actions.append(.stopRun(run.id))
             }
         }

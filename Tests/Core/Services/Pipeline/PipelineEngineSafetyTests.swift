@@ -17,6 +17,18 @@ struct PipelineEngineSafetyTests {
         #expect(actions == [.stopRun(old.id)])
     }
 
+    @Test func resumedRunGetsAFreshTimeWindow() {
+        var run = F.run(.code, .running, age: Self.limit + 3600)
+        run.resumedAt = F.now.addingTimeInterval(-60)
+        #expect(F.actions(F.snapshot(runs: [run])).isEmpty)
+    }
+
+    @Test func resumedRunPastTheTimeLimitIsStopped() {
+        var run = F.run(.code, .running, age: 2 * Self.limit)
+        run.resumedAt = F.now.addingTimeInterval(-Self.limit - 60)
+        #expect(F.actions(F.snapshot(runs: [run])) == [.stopRun(run.id)])
+    }
+
     @Test func finishedRunsAreNeverStopped() {
         let old = F.run(.code, .succeeded, age: 5 * 3600)
         #expect(F.actions(F.snapshot(runs: [old])).isEmpty)

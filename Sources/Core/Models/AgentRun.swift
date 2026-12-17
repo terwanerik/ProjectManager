@@ -14,6 +14,9 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
     public var worktreePath: String?
     public var branch: String?
     public var summary: String
+    public var stopReason: StopReason?
+    /// Set when a run is picked up again; restarts the time limit.
+    public var resumedAt: Date?
 
     public init(
         id: UUID,
@@ -28,7 +31,9 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
         endedAt: Date? = nil,
         worktreePath: String? = nil,
         branch: String? = nil,
-        summary: String
+        summary: String,
+        stopReason: StopReason? = nil,
+        resumedAt: Date? = nil
     ) {
         self.id = id
         self.repositoryID = repositoryID
@@ -43,5 +48,7 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
         self.worktreePath = worktreePath
         self.branch = branch
         self.summary = summary
+        self.stopReason = stopReason
+        self.resumedAt = resumedAt
     }
 }
