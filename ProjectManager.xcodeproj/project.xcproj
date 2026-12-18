@@ -116,7 +116,7 @@
       ],
       "package-product-members": [
         {
-          "package": "Commons",
+          "package": "commons",
           "product-name": "Shotty",
           "build-phase": { "build-phase": "frameworks" },
         },
