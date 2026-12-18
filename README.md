@@ -31,6 +31,23 @@ A macOS app that runs Claude Code agents on your GitHub issues: triage, code and
 xcodebuild -project ProjectManager.xcodeproj -scheme ProjectManager -destination 'platform=macOS' build
 ```
 
+## Releasing
+
+1. Tag `vX.Y.Z` and push the tag.
+2. Xcode Cloud builds, notarizes and staples the app. Its pre-build script sets the version from the tag and the build number from Xcode Cloud.
+3. The `Release` GitHub workflow waits for that build, wraps the app in a DMG, signs it for Sparkle and creates the GitHub release with the DMG and `appcast.xml`.
+4. Installed apps update through Sparkle, which reads the appcast from the latest release.
+
+To rerun a failed release, start the `Release` workflow by hand and enter the tag.
+
+One-time setup:
+
+- In App Store Connect, create an API key with the Developer role. Add these repository secrets: `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_PRIVATE_KEY` (the contents of the `.p8` file).
+- Run Sparkle's `generate_keys`. Add the private key as the secret `SPARKLE_PRIVATE_KEY`, and put the public key in `Sources/Project/Info.plist` as `SUPublicEDKey`.
+- Add the repository variable `XCODE_CLOUD_PRODUCT_ID` (the product ID of the Xcode Cloud workflow).
+
+To redraw the DMG background, run `swift scripts/release/render-dmg-background.swift` from the repository root.
+
 ## License
 
-TBD
+MIT, see LICENSE.
