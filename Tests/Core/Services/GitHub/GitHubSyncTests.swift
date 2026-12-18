@@ -254,7 +254,7 @@ struct GitHubSyncTests {
         #expect(workspace.account == nil)
         await github.setError(nil)
         await sync.refreshAccountIfNeeded()
-        #expect(workspace.account == "terwanerik")
+        #expect(workspace.account == "sam-rivera")
     }
 
     @Test func accountIsNotReloadedOnceSet() async {
@@ -282,6 +282,6 @@ struct GitHubSyncTests {
         await gate.open()
         await first.value
         #expect(await github.calls == ["currentUser"])
-        #expect(workspace.account == "terwanerik")
+        #expect(workspace.account == "sam-rivera")
     }
 }

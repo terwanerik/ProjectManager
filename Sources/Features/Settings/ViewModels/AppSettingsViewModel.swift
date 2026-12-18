@@ -205,7 +205,7 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
     ) {
         isSignedIn = signedIn
         accountText = signedIn
-            ? "Signed in with gh as terwanerik"
+            ? "Signed in with gh as sam-rivera"
             : "Run gh auth login in Terminal"
         rexStatusText = rexRunning ? "Rex is running" : "Rex is not running"
         self.claudePath = claudePath

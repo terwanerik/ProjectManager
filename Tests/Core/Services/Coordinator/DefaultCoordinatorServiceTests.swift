@@ -4,9 +4,9 @@ import Testing
 
 struct DefaultCoordinatorServiceTests {
     private let repository = Repository(
-        id: "o/TabBook",
+        id: "o/Fieldnote",
         owner: "o",
-        name: "TabBook",
+        name: "Fieldnote",
         isPrivate: false,
         defaultBranch: "main"
     )
@@ -48,7 +48,7 @@ struct DefaultCoordinatorServiceTests {
         #expect(calls.count == 2)
         let new = try #require(calls.last)
         #expect(new.hasPrefix(
-            "rex new pm-tabbook --json --cwd /tmp/clone -- /usr/bin/claude"
+            "rex new pm-fieldnote --json --cwd /tmp/clone -- /usr/bin/claude"
         ))
         #expect(new.contains("--model claude-opus-5-5"))
         #expect(new.contains("--session-id "))
@@ -76,7 +76,7 @@ struct DefaultCoordinatorServiceTests {
             for: repository,
             clone: clone
         )
-        #expect(url == root.appending(path: "coordinator/o-TabBook.command"))
+        #expect(url == root.appending(path: "coordinator/o-Fieldnote.command"))
         let mode = try FileManager.default.attributesOfItem(
             atPath: url.path
         )[.posixPermissions] as? Int
@@ -101,7 +101,7 @@ struct DefaultCoordinatorServiceTests {
             outputs: [
                 "rex ls": ProcessOutput(
                     status: 0,
-                    stdout: "pm-tabbook  running\n",
+                    stdout: "pm-fieldnote  running\n",
                     stderr: ""
                 )
             ]
@@ -118,8 +118,8 @@ struct DefaultCoordinatorServiceTests {
         try await makeService(runner: runner).send("hello", to: repository)
         #expect(
             await runner.calls == [
-                "rex send -s pm-tabbook hello",
-                "rex send-key -s pm-tabbook enter"
+                "rex send -s pm-fieldnote hello",
+                "rex send-key -s pm-fieldnote enter"
             ]
         )
     }

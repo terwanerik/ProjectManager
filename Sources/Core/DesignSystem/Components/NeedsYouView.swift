@@ -88,10 +88,10 @@ public struct NeedsYouView: View {
 
 private let answerSample = NeedsYouContent(
     title: "Code has a question",
-    prompt: "Fixing the drift changes the saved tempo format. "
+    prompt: "Fixing the jump changes the saved note format. "
         + "Which do you want?",
     options: [
-        "Migrate saved tempos (recommended)",
+        "Migrate saved notes (recommended)",
         "Keep the format and round on read"
     ],
     primaryTitle: "Send answer",

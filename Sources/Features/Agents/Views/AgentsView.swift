@@ -78,7 +78,7 @@ private func demoViewModel(
     }
     return MockAgentsViewModel(
         workspace: workspace,
-        repository: DemoData.tabBook,
+        repository: DemoData.fieldnote,
         selectedRunID: selected.map(DemoData.uuid)
     )
 }

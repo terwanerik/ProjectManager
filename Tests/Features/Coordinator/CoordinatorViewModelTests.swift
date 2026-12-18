@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct CoordinatorViewModelTests {
-    private let repository = DemoData.tabBook
+    private let repository = DemoData.fieldnote
 
     private func makeModel(
         workspace: Workspace = Workspace(),

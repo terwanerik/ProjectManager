@@ -145,10 +145,10 @@ struct WorkspaceTests {
         let workspace = DemoData.workspace()
         #expect(workspace.questionCount == 1)
         let blocked = workspace.issues(
-            in: DemoData.tabBook.id,
+            in: DemoData.fieldnote.id,
             status: .inProgress
         ).first { $0.number == 142 }
         #expect(blocked.flatMap { workspace.question(for: $0) } != nil)
-        #expect(workspace.activeRuns(in: DemoData.tabBook.id).count == 3)
+        #expect(workspace.activeRuns(in: DemoData.fieldnote.id).count == 3)
     }
 }

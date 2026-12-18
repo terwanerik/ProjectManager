@@ -212,7 +212,7 @@ struct BackgroundLoopTests {
         #expect(rig.workspace.account == nil)
         await rig.github.setError(nil)
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.account == "terwanerik")
+        #expect(rig.workspace.account == "sam-rivera")
     }
 
     @Test func loadedAccountIsNotFetchedAgain() async {

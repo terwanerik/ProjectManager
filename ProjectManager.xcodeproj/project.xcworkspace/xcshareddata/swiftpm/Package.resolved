@@ -4,7 +4,7 @@
     {
       "identity" : "commons",
       "kind" : "remoteSourceControl",
-      "location" : "git@github.com:terwanerik/Commons.git",
+      "location" : "https://github.com/terwanerik/commons",
       "state" : {
         "revision" : "ce020b2ee28b0c9587d070b3937695b6770216e8",
         "version" : "0.2.4"

@@ -3,25 +3,25 @@ import Foundation
 extension DemoData {
     public static let codeQuestion = Question(
         id: 9001,
-        repositoryID: tabBook.id,
+        repositoryID: fieldnote.id,
         issueNumber: 142,
         role: .code,
-        prompt: "Fixing the drift changes the saved tempo format. "
+        prompt: "Fixing the jump changes the saved note format. "
             + "Which do you want?",
         options: [
-            "Migrate saved tempos (recommended)",
+            "Migrate saved notes (recommended)",
             "Keep the format and round on read"
         ],
         kind: .answer
     )
 
     public static func issues() -> [String: [Issue]] {
-        let tab = tabBook
+        let tab = fieldnote
         return [
             tab.id: [
-                issue(151, "Export a tab as PDF", in: tab, status: .backlog,
+                issue(151, "Export a note as PDF", in: tab, status: .backlog,
                       labels: ["enhancement", "ready"], minutesAgo: 20),
-                issue(152, "Metronome drifts after a long pause", in: tab,
+                issue(152, "Autosave stalls after a long pause", in: tab,
                       status: .backlog, labels: ["bug"], minutesAgo: 3),
                 issue(149, "Document the legacy import format", in: tab,
                       status: .backlog, labels: ["documentation", "ready"],
@@ -30,58 +30,59 @@ extension DemoData {
                       minutesAgo: 95),
                 issue(147, "Search loses focus on iPad", in: tab,
                       status: .todo, labels: ["bug", "ready"], minutesAgo: 60),
-                issue(144, "Sort albums by year", in: tab, status: .todo,
+                issue(144, "Sort notes by edit date", in: tab, status: .todo,
                       labels: ["enhancement", "ready"], minutesAgo: 240),
-                issue(142, "Autoscroll drifts from the click", in: tab,
+                issue(142, "Cursor jumps after paste in long notes", in: tab,
                       status: .inProgress,
                       labels: ["bug", "ready", "blocked"],
                       pullRequest: 61, minutesAgo: 9),
-                issue(138, "Cache album art for offline use", in: tab,
+                issue(138, "Cache attachments for offline use", in: tab,
                       status: .inProgress, labels: ["enhancement", "ready"],
                       pullRequest: 58, minutesAgo: 12),
-                issue(140, "Remember transpose per tab", in: tab,
+                issue(140, "Remember sort order per folder", in: tab,
                       status: .inReview, labels: ["enhancement", "ready"],
                       pullRequest: 59, minutesAgo: 180),
-                issue(136, "Show the key when there is no capo", in: tab,
+                issue(136, "Show a hint when the folder is empty", in: tab,
                       status: .done, labels: ["enhancement", "ready"],
                       pullRequest: 55, minutesAgo: 2_000),
-                issue(131, "Library path binding crashes", in: tab,
+                issue(131, "Folder path binding crashes", in: tab,
                       status: .done, labels: ["bug", "ready"],
                       pullRequest: 52, minutesAgo: 4_000)
             ],
-            commons.id: [
-                issue(12, "Snapshot diff ignores the alpha channel",
-                      in: commons, status: .todo,
+            fieldnoteSync.id: [
+                issue(12, "Sync ignores deletions made offline",
+                      in: fieldnoteSync, status: .todo,
                       labels: ["bug", "ready", "blocked"], minutesAgo: 300),
-                issue(9, "Name references per color scheme", in: commons,
-                      status: .backlog, labels: ["enhancement"],
-                      minutesAgo: 1_500)
+                issue(9, "Version the sync protocol headers",
+                      in: fieldnoteSync, status: .backlog,
+                      labels: ["enhancement"], minutesAgo: 1_500)
             ]
         ]
     }
 
     public static func pullRequests() -> [String: [PullRequest]] {
         [
-            tabBook.id: [
+            fieldnote.id: [
                 pullRequest(
-                    61, "Fix autoscroll drift", issue: 142, draft: true,
-                    checks: .failing, branch: "issue/142-autoscroll"
+                    61, "Fix cursor jump on paste", issue: 142, draft: true,
+                    checks: .failing, branch: "pm/issue-142"
                 ),
                 pullRequest(
-                    58, "Cache album art", issue: 138, draft: true,
-                    checks: .pending, branch: "issue/138-album-art"
+                    58, "Cache attachments", issue: 138, draft: true,
+                    checks: .pending, branch: "pm/issue-138"
                 ),
                 pullRequest(
-                    59, "Remember transpose per tab", issue: 140, draft: false,
-                    checks: .passing, branch: "issue/140-transpose"
+                    59, "Remember sort order per folder", issue: 140,
+                    draft: false, checks: .passing, branch: "pm/issue-140"
                 ),
                 pullRequest(
-                    55, "Show the key without a capo", issue: 136, draft: false,
-                    checks: .passing, branch: "issue/136-key", state: .merged
+                    55, "Show a hint for empty folders", issue: 136,
+                    draft: false, checks: .passing, branch: "pm/issue-136",
+                    state: .merged
                 ),
                 pullRequest(
-                    52, "Fix library path binding", issue: 131, draft: false,
-                    checks: .passing, branch: "issue/131-library",
+                    52, "Fix folder path binding", issue: 131, draft: false,
+                    checks: .passing, branch: "pm/issue-131",
                     state: .merged
                 )
             ]
@@ -92,12 +93,12 @@ extension DemoData {
         let question = AgentMarker(role: .code, runID: uuid(5))
             .stamp(codeQuestion.prompt)
         return [
-            tabBook.id: [
+            fieldnote.id: [
                 142: [
                     Comment(
                         id: 9001,
                         issueNumber: 142,
-                        author: "terwanerik",
+                        author: "sam-rivera",
                         body: question,
                         createdAt: ago(minutes: 9)
                     )
@@ -115,7 +116,7 @@ extension DemoData {
             (.code, "Asked you a question", 9)
         ]
         return [
-            tabBook.id: [
+            fieldnote.id: [
                 142: events.enumerated().map { index, event in
                     HistoryEvent(
                         id: "142-\(index)",
@@ -144,7 +145,7 @@ extension DemoData {
             repositoryID: repository.id,
             title: title,
             body: body,
-            author: "terwanerik",
+            author: "sam-rivera",
             status: status,
             labels: labels,
             assignees: [],
@@ -165,7 +166,7 @@ extension DemoData {
         PullRequest(
             number: number,
             nodeID: "PR_\(number)",
-            repositoryID: tabBook.id,
+            repositoryID: fieldnote.id,
             title: title,
             headBranch: branch,
             headSHA: "a1b2c3d\(number)",

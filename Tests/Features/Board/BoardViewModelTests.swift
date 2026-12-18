@@ -166,10 +166,10 @@ struct BoardViewModelTests {
 
     @Test func searchFiltersByTitleAndNumber() {
         let (viewModel, _, _) = make(issues: [
-            issue(12, .backlog, title: "Autoscroll drifts"),
-            issue(34, .todo, title: "Sort albums")
+            issue(12, .backlog, title: "Cursor jumps"),
+            issue(34, .todo, title: "Sort notes")
         ])
-        viewModel.searchText = "scroll"
+        viewModel.searchText = "cursor"
         #expect(viewModel.columns.flatMap(\.cards).map(\.number) == [12])
         viewModel.searchText = "#34"
         #expect(viewModel.columns.flatMap(\.cards).map(\.number) == [34])

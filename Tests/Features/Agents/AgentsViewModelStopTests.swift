@@ -7,7 +7,7 @@ struct AgentsViewModelStopTests {
     private func run(_ state: RunState) -> AgentRun {
         AgentRun(
             id: DemoData.uuid(200),
-            repositoryID: DemoData.tabBook.id,
+            repositoryID: DemoData.fieldnote.id,
             issueNumber: 1,
             role: .code,
             model: .sonnet,
@@ -26,7 +26,7 @@ struct AgentsViewModelStopTests {
         let workspace = Workspace(runs: [run(state)])
         let viewModel = DefaultAgentsViewModel(
             workspace: workspace,
-            repository: DemoData.tabBook,
+            repository: DemoData.fieldnote,
             runner: runner,
             worktrees: MockWorktreeService(),
             logStore: MockLogStore(),

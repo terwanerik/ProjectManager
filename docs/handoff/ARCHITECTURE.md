@@ -307,5 +307,5 @@ ViewModels read. Fields: `account: String?`, `connection: ConnectionState`,
 `syncErrors: [String: String]`.
 Derived: `issues(in:status:)`, `progress(for: Issue) -> RelayProgress`,
 `activeRuns(in:)`, `questionCount`, `question(for: Issue)`.
-`DemoData.workspace()` returns the screenshot sample (TabBook + Commons,
+`DemoData.workspace()` returns the screenshot sample (Fieldnote + fieldnote-sync,
 issues #131–#152, runs, coordinator transcript).

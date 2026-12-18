@@ -109,8 +109,8 @@ private struct Placeholder: View {
         addLabel: "Add issue",
         onAdd: {}
     ) {
-        Placeholder(text: "Export a tab as PDF")
-        Placeholder(text: "Metronome drifts after a long pause")
+        Placeholder(text: "Export a note as PDF")
+        Placeholder(text: "Autosave stalls after a long pause")
     }
     .frame(width: 240, height: 240)
     .padding(Padding.m)
@@ -137,7 +137,7 @@ private struct Placeholder: View {
         subtitle: "Waits for you",
         addLabel: "Add issue"
     ) {
-        Placeholder(text: "Remember transpose per tab")
+        Placeholder(text: "Remember sort order per folder")
     }
     .frame(width: 240, height: 200)
     .padding(Padding.m)

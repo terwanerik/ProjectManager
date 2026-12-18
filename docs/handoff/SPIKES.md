@@ -71,9 +71,9 @@ All read-only against real services (2026-12-16).
 - Not run: the build rules forbid touching runner registrations.
 
 ## Other findings
-- `gh auth status`: logged in as `terwanerik` (keyring); `gh auth token`
+- `gh auth status`: logged in as `you` (keyring); `gh auth token`
   is the v1 token source.
-- Collaborators of this repo: `terwanerik`.
+- Collaborators of this repo: `you`.
 - Commons (Shotty) is reachable; latest tag `0.2.3`.
 - The Claude plan's 5-hour window was at 83 % during this spike; the build
   itself may hit it.

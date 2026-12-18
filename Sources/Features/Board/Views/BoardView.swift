@@ -274,7 +274,7 @@ private struct NewIssueSheet<Model: BoardViewModel>: View {
 #Preview("Empty") {
     BoardView(
         viewModel: BoardPreviewSupport.viewModel(
-            workspace: Workspace(repositories: [DemoData.tabBook])
+            workspace: Workspace(repositories: [DemoData.fieldnote])
         )
     )
     .shottyLayout(.screen)

@@ -220,7 +220,7 @@ private struct Samples: View {
             IssueCard(
                 content: sample(
                     142,
-                    "Autoscroll drifts from the click",
+                    "Cursor jumps after paste in long notes",
                     progress: running,
                     footer: .role(.build, running: true),
                     pullRequest: IssueCardPullRequest(
@@ -232,7 +232,7 @@ private struct Samples: View {
             IssueCard(
                 content: sample(
                     143,
-                    "Autoscroll drifts from the click",
+                    "Cursor jumps after paste in long notes",
                     progress: blocked,
                     footer: .needs("Needs your answer")
                 ),
@@ -241,7 +241,7 @@ private struct Samples: View {
             IssueCard(
                 content: sample(
                     144,
-                    "Sort albums by year",
+                    "Sort notes by edit date",
                     footer: .note("Queued"),
                     typeName: nil
                 )

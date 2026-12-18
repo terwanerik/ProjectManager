@@ -190,13 +190,14 @@ Folders: `Sources/Core/Services/GitHub/` (new files only),
 Folders: `Sources/Core/Services/Agents/` (new files only),
 `Sources/Features/Agents/`, `Sources/Resources/AgentScripts/`,
 `Tests/Core/Services/Agents/`, `Tests/Features/Agents/`.
-Screenshots: ScreenAgents-*. Reference: TabBook's
-`/Users/erik/Developer/iOS/TabBook/scripts/issue-agent-settings.json` and
+Screenshots: ScreenAgents-*. Reference: the earlier
+single-repository script's
+`~/Developer/<repo>/scripts/issue-agent-settings.json` and
 `agent-path-guard.sh` (read them; the sandbox key names there are the
 verified ones).
 - `SandboxSettings` (nonisolated struct): builds the per-run settings JSON
-  (TabBook's sandbox block: denyRead `~/`, allowRead git/gh config, `~/.ssh`
-  public parts only via TabBook list, credentials deny for gnupg private
+  (the earlier script's sandbox block: denyRead `~/`, allowRead git/gh config, `~/.ssh`
+  public parts only via an allow list, credentials deny for gnupg private
   keys; allowWrite only caches and the worktree; network GitHub domains,
   strictAllowlist) + `permissions.deny`: `Bash(gh pr merge*)`, `Bash(gh issue
   close*)`, `Bash(gh issue edit* --add-assignee*)`, `Bash(gh pr edit*
@@ -236,7 +237,7 @@ verified ones).
   path with "/" and "." replaced by "-">/<session>.jsonl` (injectable root);
   `follow` polls the file every second for new lines.
 - `DefaultRunStore` (actor): JSON at `AppPaths.runs`, atomic writes.
-- `AgentScripts/agent-path-guard.sh`: copy TabBook's, wording "the agent".
+- `AgentScripts/agent-path-guard.sh`: copy the earlier script's, wording "the agent".
 - Agents feature: `AgentsView` = `List` of `AgentRow` (glyph, role name in
   role colour, issue + title, model, elapsed, state glyph: turning ring
   `ProgressView().controlSize(.small)` for running, check/cross/question) +

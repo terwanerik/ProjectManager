@@ -92,11 +92,11 @@ private func sampleRows() -> (runs: [MenuBarRow], questions: [MenuBarRow]) {
                 role: .code,
                 isRunning: true,
                 heading: "Code · #142",
-                detail: "TabBook · fixing build errors",
+                detail: "Fieldnote · fixing build errors",
                 caption: "Opus 5.5",
                 startedAt: .now,
                 isQuestion: false,
-                repositoryID: "terwanerik/TabBook"
+                repositoryID: "northwind-labs/Fieldnote"
             )
         ],
         [
@@ -106,10 +106,10 @@ private func sampleRows() -> (runs: [MenuBarRow], questions: [MenuBarRow]) {
                 isRunning: false,
                 heading: "Code · #142",
                 detail: "Has a question for you",
-                caption: "TabBook",
+                caption: "Fieldnote",
                 startedAt: nil,
                 isQuestion: true,
-                repositoryID: "terwanerik/TabBook"
+                repositoryID: "northwind-labs/Fieldnote"
             )
         ]
     )

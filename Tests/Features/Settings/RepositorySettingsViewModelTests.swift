@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct RepositorySettingsViewModelTests {
-    private let repository = DemoData.tabBook
+    private let repository = DemoData.fieldnote
 
     private func makeModel(
         store: MockSettingsStore = MockSettingsStore(),
@@ -45,16 +45,18 @@ struct RepositorySettingsViewModelTests {
             store: store,
             local: MockLocalRepositoryService(
                 result: LocalRepository(
-                    root: URL(filePath: "/work/tabbook"),
+                    root: URL(filePath: "/Users/sam/Developer/Fieldnote"),
                     gitHubID: repository.id.uppercased()
                 )
             )
         )
-        await model.setLocalFolder(URL(filePath: "/work/tabbook"))
+        await model.setLocalFolder(
+            URL(filePath: "/Users/sam/Developer/Fieldnote")
+        )
         #expect(model.errorMessage == nil)
-        #expect(model.settings.localPath == "/work/tabbook")
+        #expect(model.settings.localPath == "/Users/sam/Developer/Fieldnote")
         let saved = await store.settings.settings(for: repository.id)
-        #expect(saved.localPath == "/work/tabbook")
+        #expect(saved.localPath == "/Users/sam/Developer/Fieldnote")
     }
 
     @Test func savesChangedSettingsThroughTheStore() async {
@@ -120,7 +122,7 @@ struct RepositorySettingsViewModelTests {
             VerifyCommands(build: " make build ", test: "make test")
         )
         let model = makeModel(store: store, local: local)
-        model.settings.localPath = "/work/tabbook"
+        model.settings.localPath = "/Users/sam/Developer/Fieldnote"
         await model.detectCommands()
         #expect(model.errorMessage == nil)
         #expect(model.buildCommandText == "make build")
@@ -135,7 +137,7 @@ struct RepositorySettingsViewModelTests {
         let local = MockLocalRepositoryService()
         await local.setDetectError(.noBuildSystem)
         let model = makeModel(store: store, local: local)
-        model.settings.localPath = "/work/tabbook"
+        model.settings.localPath = "/Users/sam/Developer/Fieldnote"
         model.buildCommandText = "make"
         await model.detectCommands()
         #expect(model.errorMessage != nil)
