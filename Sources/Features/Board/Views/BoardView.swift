@@ -211,6 +211,14 @@ private struct CardMenu<Model: BoardViewModel>: View {
             }
         }
         if !Self.closedStatuses.contains(status) {
+            Button(viewModel.text.runTriage) {
+                viewModel.run(.triage, on: number)
+            }
+            .disabled(!viewModel.canRun(on: number))
+            Button(viewModel.text.runCode) {
+                viewModel.run(.code, on: number)
+            }
+            .disabled(!viewModel.canRun(on: number))
             Button(viewModel.text.close) {
                 Task { await viewModel.close(number, reason: .completed) }
             }

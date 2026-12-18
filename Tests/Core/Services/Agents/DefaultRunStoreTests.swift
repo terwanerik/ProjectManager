@@ -13,9 +13,13 @@ struct DefaultRunStoreTests {
     @Test func roundTrip() async throws {
         let url = tempURL()
         defer {
-            try? FileManager.default.removeItem(
-                at: url.deletingLastPathComponent()
-            )
+            do {
+                try FileManager.default.removeItem(
+                    at: url.deletingLastPathComponent()
+                )
+            } catch {
+                Testing.Issue.record(error)
+            }
         }
         let store = DefaultRunStore(url: url)
         let runs = DemoData.runs()
@@ -28,21 +32,31 @@ struct DefaultRunStoreTests {
         #expect(try await store.load() == [])
     }
 
-    @Test func corruptFileThrowsReadFailed() async throws {
+    @Test func corruptFileIsMovedAside() async throws {
         let url = tempURL()
+        let directory = url.deletingLastPathComponent()
         defer {
-            try? FileManager.default.removeItem(
-                at: url.deletingLastPathComponent()
-            )
+            do {
+                try FileManager.default.removeItem(at: directory)
+            } catch {
+                Testing.Issue.record(error)
+            }
         }
         try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(),
+            at: directory,
             withIntermediateDirectories: true
         )
         try "nope".write(to: url, atomically: true, encoding: .utf8)
         let store = DefaultRunStore(url: url)
-        await #expect(throws: RunStoreError.self) {
+        var backup: String?
+        do {
             _ = try await store.load()
+        } catch {
+            if case .unreadable(let path) = error { backup = path }
         }
+        let path = try #require(backup)
+        #expect(path.contains("runs.unreadable-"))
+        #expect(try String(contentsOfFile: path, encoding: .utf8) == "nope")
+        #expect(!FileManager.default.fileExists(atPath: url.path))
     }
 }

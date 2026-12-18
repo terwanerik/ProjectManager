@@ -14,6 +14,8 @@ public protocol ShellViewModel: AnyObject, Observable {
     var isSearchPresented: Bool { get set }
     var isSignInHelpShown: Bool { get set }
     var errorMessage: String? { get set }
+    /// Saved state that could not be read; nil once dismissed.
+    var storageWarning: String? { get set }
     var hasAccount: Bool { get }
     var needsAttention: Bool { get }
     var isPaused: Bool { get }
@@ -30,6 +32,7 @@ public protocol ShellViewModel: AnyObject, Observable {
     var signInButtonTitle: String { get }
     var signInHelp: String { get }
     var errorTitle: String { get }
+    var storageTitle: String { get }
 
     func title(for section: RepositorySection) -> String
     /// Questions on the board, active runs on agents; 0 hides the badge.
@@ -65,6 +68,10 @@ public final class DefaultShellViewModel: ShellViewModel {
     public var repositoryName: String { repository.name }
     public var repositoryID: String { repository.id }
     public var sections: [RepositorySection] { RepositorySection.allCases }
+    public var storageWarning: String? {
+        get { workspace.storageWarning }
+        set { workspace.storageWarning = newValue }
+    }
     public var hasAccount: Bool { workspace.account != nil }
     public var isPaused: Bool { workspace.isPaused }
 
@@ -169,6 +176,13 @@ public final class DefaultShellViewModel: ShellViewModel {
         String(localized: "Shell.Error.Title", defaultValue: "Something failed")
     }
 
+    public var storageTitle: String {
+        String(
+            localized: "Shell.Storage.Title",
+            defaultValue: "Some saved state could not be read"
+        )
+    }
+
     public func title(for section: RepositorySection) -> String {
         section.title
     }
@@ -215,6 +229,7 @@ public final class MockShellViewModel: ShellViewModel {
     public var isSearchPresented = false
     public var isSignInHelpShown = false
     public var errorMessage: String?
+    public var storageWarning: String?
     public var hasAccount = true
     public var needsAttention = false
     public var isPaused = false
@@ -243,6 +258,7 @@ public final class MockShellViewModel: ShellViewModel {
     public let signInButtonTitle = "How to sign in"
     public let signInHelp = "Run “gh auth login” in Terminal."
     public let errorTitle = "Something failed"
+    public let storageTitle = "Some saved state could not be read"
 
     public init(
         repositoryName: String = "TabBook",

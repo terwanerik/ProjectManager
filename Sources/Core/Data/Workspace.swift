@@ -23,6 +23,10 @@ public final class Workspace {
     public var syncedRepositories: Set<String>
     /// Repository id to the message of its last failed sync.
     public var syncErrors: [String: String]
+    /// Saved state that could not be read; shown once. Not persisted.
+    public var storageWarning: String?
+    /// Runs requested from a card menu, started by the driver. Not persisted.
+    public var manualStarts: [ManualStart] = []
 
     public init(
         account: String? = nil,

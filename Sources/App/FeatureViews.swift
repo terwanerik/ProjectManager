@@ -21,7 +21,10 @@ public enum FeatureViews {
             github: environment.github,
             settingsStore: environment.settingsStore,
             sync: environment.sync,
-            runner: environment.agentRunner
+            runner: environment.agentRunner,
+            wake: { [loop = environment.loop] id in
+                loop.wake(repositoryID: id)
+            }
         )
     }
 

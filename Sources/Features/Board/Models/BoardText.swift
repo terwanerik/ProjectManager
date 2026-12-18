@@ -62,6 +62,18 @@ public struct BoardText {
         localized: "Board.Card.CloseNotPlanned",
         defaultValue: "Close as won't fix"
     )
+    public var runTriage = String(
+        localized: "Board.Card.RunTriage",
+        defaultValue: "Run Triage"
+    )
+    public var runCode = String(
+        localized: "Board.Card.RunCode",
+        defaultValue: "Run Code"
+    )
+    public var pausedRun = String(
+        localized: "Board.Error.PausedRun",
+        defaultValue: "Resume the repository to run agents."
+    )
     public var stopAgent = String(
         localized: "Board.Card.StopAgent",
         defaultValue: "Stop agent"
