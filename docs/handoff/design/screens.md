@@ -30,6 +30,7 @@ Every toolbar action is also a menu command.
 | Pause agents | ⌘. |
 | Move issue to Todo | ⌘↩ |
 | Search | ⌘F |
+| Refresh | ⌘R |
 
 ## States to build
 

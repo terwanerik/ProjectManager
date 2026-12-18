@@ -18,6 +18,7 @@ nonisolated public enum GlyphName: String, CaseIterable, Sendable {
     case plus
     case pr
     case question
+    case refresh
     case repos
     case search
     case send

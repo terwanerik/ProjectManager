@@ -7,7 +7,8 @@ struct ShellViewModelTests {
     private let repository = DemoData.tabBook
 
     private func makeViewModel(
-        workspace: Workspace? = nil
+        workspace: Workspace? = nil,
+        sync: MockIssueSyncService? = nil
     ) -> DefaultShellViewModel {
         let workspace = workspace ?? DemoData.workspace()
         return DefaultShellViewModel(
@@ -17,7 +18,8 @@ struct ShellViewModelTests {
                 workspace: workspace,
                 repository: repository,
                 github: MockGitHubService(),
-                settingsStore: MockSettingsStore()
+                settingsStore: MockSettingsStore(),
+                sync: sync ?? MockIssueSyncService()
             )
         )
     }
@@ -71,6 +73,17 @@ struct ShellViewModelTests {
         #expect(viewModel.board.isInspectorPresented)
         viewModel.commands.toggleInspector()
         #expect(!viewModel.board.isInspectorPresented)
+    }
+
+    @Test func refreshCommandSyncsTheBoard() async {
+        let sync = MockIssueSyncService()
+        let viewModel = makeViewModel(sync: sync)
+        viewModel.commands.refresh()
+        for _ in 0..<1000 where sync.refreshes.isEmpty {
+            await Task.yield()
+        }
+        #expect(sync.refreshes.map(\.0) == [repository.id])
+        #expect(sync.refreshes.map(\.1) == [true])
     }
 
     @Test func moveToTodoNeedsABacklogSelection() {

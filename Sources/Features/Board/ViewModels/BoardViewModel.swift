@@ -28,7 +28,10 @@ public protocol BoardViewModel: AnyObject, Observable {
     var isLoading: Bool { get }
     /// The last sync failure, formatted for display.
     var loadError: String? { get }
+    /// True while a manual refresh runs.
+    var isRefreshing: Bool { get }
 
+    func refresh() async
     func select(_ number: Int)
     func beginNewIssue(in status: IssueStatus)
     func submitNewIssue() async
@@ -57,6 +60,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
     public private(set) var isPostingComment = false
+    public private(set) var isRefreshing = false
 
     /// Only you move issues here; agents and GitHub own the other columns.
     private static let userStatuses: Set<IssueStatus> = [.backlog, .todo]
@@ -65,6 +69,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
     private let repository: Repository
     private let github: any GitHubService
     private let settingsStore: any SettingsStore
+    private let sync: any IssueSyncService
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "BoardViewModel"
@@ -77,12 +82,14 @@ public final class DefaultBoardViewModel: BoardViewModel {
         workspace: Workspace,
         repository: Repository,
         github: any GitHubService,
-        settingsStore: any SettingsStore
+        settingsStore: any SettingsStore,
+        sync: any IssueSyncService
     ) {
         self.workspace = workspace
         self.repository = repository
         self.github = github
         self.settingsStore = settingsStore
+        self.sync = sync
     }
 
     // MARK: Board
@@ -116,6 +123,13 @@ public final class DefaultBoardViewModel: BoardViewModel {
 
     public var canCreateIssue: Bool {
         !draftTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        await sync.refresh(repository, force: true)
     }
 
     public func select(_ number: Int) {
@@ -479,6 +493,8 @@ public final class MockBoardViewModel: BoardViewModel {
     public var canCreateIssue = false
     public var isLoading = false
     public var loadError: String?
+    public var isRefreshing = false
+    public private(set) var refreshCount = 0
     public var canPostComment: Bool {
         !commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && !isPostingComment
@@ -493,6 +509,7 @@ public final class MockBoardViewModel: BoardViewModel {
         self.inspector = inspector
     }
 
+    public func refresh() async { refreshCount += 1 }
     public func select(_ number: Int) { selectedIssueNumber = number }
     public func beginNewIssue(in status: IssueStatus) {}
     public func submitNewIssue() async {}
