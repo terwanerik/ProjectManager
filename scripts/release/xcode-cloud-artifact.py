@@ -83,10 +83,10 @@ def main():
 
     deadline = time.time() + TIMEOUT_SECONDS
     while True:
-        runs = get_json(f"/v1/ciProducts/{product}/buildRuns?sort=-number&limit=20")
+        runs = get_json(f"/v1/ciProducts/{product}/buildRuns?sort=-number&limit=20&include=sourceBranchOrTag")
         run = xcode_cloud.pick_build_run(runs, sha, tag)
         if run is None:
-            print(f"No Xcode Cloud run for {sha[:8]} yet.", flush=True)
+            print(f"No Xcode Cloud run for tag {tag} at {sha[:8]} yet.", flush=True)
         else:
             attrs = run["attributes"]
             progress = attrs.get("executionProgress")
