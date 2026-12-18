@@ -119,8 +119,8 @@
 
   var NAV = [["board", "Board"], ["agents", "Agents"], ["actions", "Actions"], ["coordinator", "Coordinator"], ["settings", "Settings"]];
   function Window(p) {
-    var tabs = [["home", "Repositories"], ["TabBook", "TabBook"], ["Commons", "Commons"]];
-    var active = p.tab || "TabBook";
+    var tabs = [["home", "Repositories"], ["Fieldnote", "Fieldnote"], ["fieldnote-sync", "fieldnote-sync"]];
+    var active = p.tab || "Fieldnote";
     var home = active === "home";
     return h("div", { className: "pm-window" },
       h("div", { className: "pm-body" },

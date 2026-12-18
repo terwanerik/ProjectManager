@@ -339,7 +339,9 @@ public final class MockAgentsViewModel: AgentsViewModel {
         selectedRow = run.map {
             AgentsPresentation.row($0, frozenNow: frozenNow)
         }
-        selectedPath = run?.worktreePath
+        selectedPath = run?.worktreePath.map {
+            $0.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+        }
         logLines = run.map {
             (logs[$0.sessionID] ?? []).map(AgentsPresentation.line)
         } ?? []
