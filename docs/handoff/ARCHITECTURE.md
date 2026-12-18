@@ -240,13 +240,14 @@ protocol AgentRunner
   func start(_: AgentRunRequest) async -> AsyncStream<AgentEvent>
   func stop(runID: UUID) async
 protocol WorktreeService
-  func prepare(_: Repository, issue: Int, branch: String)
+  func prepare(_: Repository, clone: URL, issue: Int, branch: String)
        async throws(WorktreeError) -> URL
   func hasUnpushedWork(at: URL) async throws(WorktreeError) -> Bool
   func remove(at: URL, discardingWork: Bool) async throws(WorktreeError)
        // throws .unpushedWork unless discardingWork
   func worktrees() async throws(WorktreeError) -> [URL]
-enum WorktreeError  // gitFailed(String), unpushedWork, notFound
+enum WorktreeError  // gitFailed(String), unpushedWork, notFound,
+                    // notARepository
 protocol LogStore
   func entries(sessionID: UUID, worktree: URL) async -> [LogEntry]
   func follow(sessionID: UUID, worktree: URL) async
@@ -308,9 +309,10 @@ protocol SettingsStore
 ```
 Files: `~/Library/Application Support/Project Manager/` holds `settings.json`,
 `settings.proposed.json` (the coordinator writes only this one), `runs.json`,
-`repos/<owner>/<name>` (clones), `worktrees/<repo>/<issue>`,
-`memory/<owner>/<name>`, `runner/<owner>/<name>`. `AppPaths` (Core) owns these
-URLs and takes a root URL so tests use a temp folder.
+`worktrees/<owner>/<name>/<issue>`, `memory/<owner>/<name>`,
+`coordinator/<owner>-<name>.command`. `AppPaths` (Core) owns these URLs and
+takes a root URL so tests use a temp folder. Clones are the user's own local
+folders, not under Application Support.
 
 ## Workspace (`Core/Data/Workspace.swift`)
 `@Observable @MainActor public final class Workspace`: the in-memory store the
