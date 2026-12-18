@@ -1,6 +1,6 @@
 # Project Manager
 
-A macOS app that runs Claude Code agents on your GitHub issues: triage, code and PR feedback, with Build and Test verification on a self-hosted runner. Agent comments on GitHub are marked with 🤖.
+A macOS app that runs Claude Code agents on your GitHub issues: triage, code and PR feedback, and the Code agent builds and tests every change locally before it opens a pull request. Agent comments on GitHub are marked with 🤖.
 
 ## Requirements
 
@@ -8,24 +8,22 @@ A macOS app that runs Claude Code agents on your GitHub issues: triage, code and
 - Homebrew (https://brew.sh), used by the install commands below
 - Xcode (to build projects and to build this app)
 - Command line tools: `xcode-select --install`
-- GitHub CLI: `brew install gh`, then `gh auth login --scopes repo,workflow` (the token needs the `workflow` scope to create workflow files; add it later with `gh auth refresh --scopes workflow`)
+- GitHub CLI: `brew install gh`, then `gh auth login --scopes repo`
 - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`, then `claude auth login` (a claude.ai login)
-- jq: `brew install jq` (the agent's path guard uses it)
 - Optional: Rex, to manage the Coordinator from the app (without it the Coordinator opens in Terminal)
 
 ## Getting started
 
 1. Open the app. The Set Up window checks everything above and shows how to fix what is missing. Reopen it any time from the app menu with Check Setup.
 2. Add a repository by choosing its local folder.
-3. On the repository's Actions screen, check the detected build and test commands and press Add workflows. The app opens a pull request with the workflows; merging it on GitHub is your approval. Private repositories then get a runner on this Mac automatically.
-4. Put an issue on the board. Triage analyses it, Code opens a draft pull request, and the Build and Test workflows verify it before the pull request is marked ready for review.
+3. Open the repository's settings and check the build and test commands (detected from the project; if left empty, the agent uses the commands in the repository's CLAUDE.md).
+4. Put an issue on the board. Triage analyses it, then Code implements it, runs Build and Test subagents until both pass, and opens a pull request ready for review. Review feedback on the pull request goes back to Code.
 
 ## Safety
 
-- Agents run in Claude Code's sandbox with a path guard.
+- Agents run with a fixed permission list: tools not on it are denied, and merge, close, assign, `gh api`, curl/wget, force-push and pushes to main/master are blocked.
 - Agents never merge, close or assign.
-- Workflow changes need your approval.
-- One runner per private repository; none for public ones.
+- Agents ignore your own Claude Code hooks and plugins, and each works in its own worktree.
 
 ## Building from source
 

@@ -1,5 +1,7 @@
 # Build Project Manager v1
 
+> Historical: this is a record of the v1 build. GitHub Actions, the self-hosted runner, the Actions screen, workflow templates, dispatch and publish were removed in 2ece9e5. See `ARCHITECTURE.md` for the current design.
+
 You are the orchestrator. Build the whole app in this repository in one run.
 
 ## Roles

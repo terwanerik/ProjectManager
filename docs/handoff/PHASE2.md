@@ -1,5 +1,7 @@
 # Phase 2 package briefs
 
+> Historical: this is a record of the v1 build. GitHub Actions, the self-hosted runner, the Actions screen, workflow templates, dispatch and publish were removed in 2ece9e5. See `ARCHITECTURE.md` for the current design.
+
 Each package is one coder. Read, in order: `CLAUDE.md`,
 `docs/handoff/ARCHITECTURE.md`, `docs/handoff/SPIKES.md`, the design docs in
 `docs/handoff/design/*.md`, and the screenshots named in your package. Read

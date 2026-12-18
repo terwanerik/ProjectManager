@@ -1,5 +1,7 @@
 # Project Manager: build report
 
+> Historical: this is a record of the v1 build. GitHub Actions, the self-hosted runner, the Actions screen, workflow templates, dispatch and publish were removed in 2ece9e5. See `ARCHITECTURE.md` for the current design.
+
 Branch `build/v1`, one commit per phase or package, nothing pushed. Read this
 with `BUILD.md`, `SPIKES.md` and `ARCHITECTURE.md` in this folder.
 

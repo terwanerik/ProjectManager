@@ -1,5 +1,7 @@
 # Phase 0 spikes
 
+> Historical: this is a record of the v1 build. GitHub Actions, the self-hosted runner, the Actions screen, workflow templates, dispatch and publish were removed in 2ece9e5. See `ARCHITECTURE.md` for the current design.
+
 All read-only against real services (2026-12-16).
 
 ## 1. Issue status API — works (GraphQL)
