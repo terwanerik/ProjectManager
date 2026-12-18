@@ -62,6 +62,15 @@ public struct RepositoryWindowView<Model: ShellViewModel, Detail: View>:
             actions: {},
             message: { Text(viewModel.errorMessage ?? "") }
         )
+        .alert(
+            viewModel.storageTitle,
+            isPresented: Binding(
+                get: { viewModel.storageWarning != nil },
+                set: { if !$0 { viewModel.storageWarning = nil } }
+            ),
+            actions: {},
+            message: { Text(viewModel.storageWarning ?? "") }
+        )
         .background(
             WindowTabbing(
                 title: viewModel.repositoryName,

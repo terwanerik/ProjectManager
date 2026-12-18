@@ -40,30 +40,35 @@ public actor ProcessedCommentStore {
         let cleaned: [String]?
     }
 
-    /// Nil when the file does not exist yet (first launch).
-    public func load() -> Stored? {
+    public func load() -> ProcessedLoad {
         guard FileManager.default.fileExists(atPath: url.path) else {
-            return nil
+            return .missing
         }
         do {
             let data = try Data(contentsOf: url)
             let decoder = JSONDecoder()
             do {
                 let file = try decoder.decode(File.self, from: data)
-                return Stored(
-                    comments: Set(file.processed),
-                    seededRepositories: file.seeded.map(Set.init),
-                    cleaned: Set(file.cleaned ?? [])
+                return .loaded(
+                    Stored(
+                        comments: Set(file.processed),
+                        seededRepositories: file.seeded.map(Set.init),
+                        cleaned: Set(file.cleaned ?? [])
+                    )
                 )
             } catch {
                 logger.debug("Not the current format, reading the old one")
             }
             // The first format was a bare array of ids.
             let ids = try decoder.decode([Int].self, from: data)
-            return Stored(comments: Set(ids), seededRepositories: nil)
+            return .loaded(
+                Stored(comments: Set(ids), seededRepositories: nil)
+            )
         } catch {
             logger.error("Load failed: \(error.localizedDescription)")
-            return nil
+            return .unreadable(
+                backup: UnreadableFile.moveAside(url, now: Date())
+            )
         }
     }
 

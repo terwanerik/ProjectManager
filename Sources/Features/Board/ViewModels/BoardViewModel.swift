@@ -49,6 +49,10 @@ public protocol BoardViewModel: AnyObject, Observable {
     func close(_ number: Int, reason: IssueCloseReason) async
     func canStopAgent(on number: Int) -> Bool
     func stopAgent(on number: Int) async
+    /// Queues a Triage or Code run; refused while paused.
+    func run(_ role: AgentRole, on number: Int)
+    /// True for an open issue without an active run.
+    func canRun(on number: Int) -> Bool
     func sendAnswer() async
     func postComment() async
     func url(for number: Int) -> URL?
@@ -74,6 +78,9 @@ public final class DefaultBoardViewModel: BoardViewModel {
 
     /// Only you move issues here; agents and GitHub own the other columns.
     private static let userStatuses: Set<IssueStatus> = [.backlog, .todo]
+    private static let closedStatuses: Set<IssueStatus> = [
+        .done, .notPlanned, .duplicate
+    ]
 
     private let workspace: Workspace
     private let repository: Repository
@@ -81,6 +88,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
     private let settingsStore: any SettingsStore
     private let sync: any IssueSyncService
     private let runner: any AgentRunner
+    private let wake: (String) -> Void
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "BoardViewModel"
@@ -95,7 +103,8 @@ public final class DefaultBoardViewModel: BoardViewModel {
         github: any GitHubService,
         settingsStore: any SettingsStore,
         sync: any IssueSyncService,
-        runner: any AgentRunner
+        runner: any AgentRunner,
+        wake: @escaping (String) -> Void = { _ in }
     ) {
         self.workspace = workspace
         self.repository = repository
@@ -103,6 +112,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
         self.settingsStore = settingsStore
         self.sync = sync
         self.runner = runner
+        self.wake = wake
     }
 
     // MARK: Board
@@ -242,6 +252,31 @@ public final class DefaultBoardViewModel: BoardViewModel {
         guard let run = activeRun(on: number) else { return }
         workspace.markStoppedByUser(run.id, at: Date())
         await runner.stop(runID: run.id)
+    }
+
+    public func run(_ role: AgentRole, on number: Int) {
+        guard
+            !workspace.isPaused,
+            !workspace.settings(for: repository.id).isPaused
+        else {
+            errorMessage = text.pausedRun
+            return
+        }
+        let start = ManualStart(
+            repositoryID: repository.id,
+            issueNumber: number,
+            role: role
+        )
+        if !workspace.manualStarts.contains(start) {
+            workspace.manualStarts.append(start)
+        }
+        wake(repository.id)
+    }
+
+    public func canRun(on number: Int) -> Bool {
+        guard let issue = issue(number) else { return false }
+        return !Self.closedStatuses.contains(issue.status)
+            && activeRun(on: number) == nil
     }
 
     public func moveToTodo(_ number: Int) {
@@ -614,6 +649,8 @@ public final class MockBoardViewModel: BoardViewModel {
     public func close(_ number: Int, reason: IssueCloseReason) async {}
     public func canStopAgent(on number: Int) -> Bool { false }
     public func stopAgent(on number: Int) async {}
+    public func run(_ role: AgentRole, on number: Int) {}
+    public func canRun(on number: Int) -> Bool { true }
     public func sendAnswer() async {}
     public func postComment() async {}
     public func url(for number: Int) -> URL? { nil }

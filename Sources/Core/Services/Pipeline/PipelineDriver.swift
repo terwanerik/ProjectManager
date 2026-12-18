@@ -22,6 +22,9 @@ public final class PipelineDriver {
     )
 
     private var processed: Set<Int>?
+    /// False when runs.json is unreadable and could not be moved aside:
+    /// saving would overwrite it.
+    private var runsWritable = true
     private var seeded: Set<String> = []
     /// Merged pull requests already cleaned up, as "owner/name#5".
     private var cleaned: Set<String> = []
@@ -84,8 +87,13 @@ public final class PipelineDriver {
         guard !deciding.contains(repository.id) else { return }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
-        if !cleanUpOnly { pruneQuestions(in: repository) }
-        let processedIDs = await loadProcessed(for: repository)
+        if !cleanUpOnly {
+            pruneQuestions(in: repository)
+            await startManual(in: repository)
+        }
+        guard let processedIDs = await loadProcessed(for: repository) else {
+            return
+        }
         let snapshot = await makeSnapshot(repository, processed: processedIDs)
         for action in engine.actions(for: snapshot) {
             if cleanUpOnly {
@@ -110,24 +118,35 @@ public final class PipelineDriver {
     }
 
     /// Reads the processed file once; before that `processed` is `nil`.
+    /// It stays `nil` when the file is unreadable and cannot be moved.
     private func loadProcessedFile() async {
-        if processed == nil {
-            if let stored = await processedStore.load() {
-                processed = stored.comments
-                cleaned = stored.cleaned
-                // Older files: every repository known now was seeded.
-                seeded = stored.seededRepositories
-                    ?? Set(workspace.repositories.map(\.id))
-                if stored.seededRepositories == nil { await persist() }
-            } else {
-                processed = []
-            }
+        guard processed == nil else { return }
+        switch await processedStore.load() {
+        case .missing:
+            processed = []
+        case .loaded(let stored):
+            processed = stored.comments
+            cleaned = stored.cleaned
+            // Older files: every repository known now was seeded.
+            seeded = stored.seededRepositories
+                ?? Set(workspace.repositories.map(\.id))
+            if stored.seededRepositories == nil { await persist() }
+        case .unreadable(let backup):
+            warn(
+                backup.map { PipelineText.processedUnreadable(backup: $0) }
+                    ?? PipelineText.processedNotMoved
+            )
+            // Moved aside: start over like a first launch.
+            if backup != nil { processed = [] }
         }
     }
 
-    private func loadProcessed(for repository: Repository) async -> Set<Int> {
+    /// Nil when the processed file cannot be used yet.
+    private func loadProcessed(
+        for repository: Repository
+    ) async -> Set<Int>? {
         await loadProcessedFile()
-        var ids = processed ?? []
+        guard var ids = processed else { return nil }
         if !seeded.contains(repository.id) {
             // First tick of this repository: old comments are history.
             ids.formUnion(
@@ -145,9 +164,17 @@ public final class PipelineDriver {
         return ids
     }
 
+    private func warn(_ text: String) {
+        logger.error("Storage warning: \(text)")
+        workspace.storageWarning = [workspace.storageWarning, text]
+            .compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    /// Never writes before the file was read, or it would be overwritten.
     private func persist() async {
+        guard let processed else { return }
         await processedStore.save(
-            processed ?? [],
+            processed,
             seededRepositories: seeded,
             cleaned: cleaned
         )
@@ -368,6 +395,56 @@ public final class PipelineDriver {
 // MARK: Agent runs
 
 extension PipelineDriver {
+    /// Starts the oldest Triage or Code run you asked for from a card, once
+    /// nothing runs in the repository. Otherwise it stays queued; the end of
+    /// the active run wakes the loop.
+    private func startManual(in repository: Repository) async {
+        guard workspace.activeRuns(in: repository.id).isEmpty else { return }
+        guard
+            let index = workspace.manualStarts.firstIndex(
+                where: { $0.repositoryID == repository.id }
+            )
+        else { return }
+        let request = workspace.manualStarts.remove(at: index)
+        let number = request.issueNumber
+        guard let issue = issue(number, in: repository) else {
+            logger.info("Manual start dropped: #\(number) is gone")
+            return
+        }
+        guard
+            !workspace.isPaused,
+            !workspace.settings(for: repository.id).isPaused
+        else {
+            logger.info("Manual start dropped: paused")
+            return
+        }
+        switch request.role {
+        case .triage:
+            _ = await startRun(
+                repository,
+                .triage,
+                issue: number,
+                task: .triageNew
+            )
+        case .code:
+            if issue.status != .inProgress {
+                await execute(
+                    .setStatus(issue: number, .inProgress),
+                    in: repository
+                )
+            }
+            _ = await startRun(
+                repository,
+                .code,
+                issue: number,
+                task: .code(brief: nil, commentID: nil),
+                ignoresAttemptLimit: true
+            )
+        default:
+            assertionFailure("Only Triage and Code start by hand")
+        }
+    }
+
     /// Picks up runs that were active when the app quit.
     public func resumeInterrupted() async {
         // A failed resume gives comments back, which needs the file.
@@ -377,6 +454,13 @@ extension PipelineDriver {
             loaded = try await runStore.load()
         } catch {
             logger.error("Load runs failed: \(error.localizedDescription)")
+            if case .unreadable(let backup) = error {
+                warn(
+                    backup.map { PipelineText.runsUnreadable(backup: $0) }
+                        ?? PipelineText.runsNotMoved
+                )
+                if backup == nil { runsWritable = false }
+            }
             return
         }
         let known = Set(loaded.map(\.id))
@@ -465,7 +549,8 @@ extension PipelineDriver {
         _ repository: Repository,
         _ role: AgentRole,
         issue number: Int,
-        task: AgentTask
+        task: AgentTask,
+        ignoresAttemptLimit: Bool = false
     ) async -> Bool {
         guard let issue = issue(number, in: repository) else { return false }
         let settings = workspace.settings(for: repository.id)
@@ -503,7 +588,9 @@ extension PipelineDriver {
                 $0.issueNumber == number && $0.role == role
             }.count
         }
-        if role == .code && attempts >= settings.attemptLimit {
+        if role == .code && !ignoresAttemptLimit
+            && attempts >= settings.attemptLimit
+        {
             guard !issue.isBlocked else { return true }
             await ask(
                 issue,
@@ -947,6 +1034,10 @@ extension PipelineDriver {
     }
 
     private func saveRuns() async {
+        guard runsWritable else {
+            logger.error("Not saving runs: the run file is unreadable")
+            return
+        }
         do {
             try await runStore.save(workspace.runs)
         } catch {

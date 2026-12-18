@@ -1,8 +1,13 @@
 import Foundation
+import OSLog
 
 /// Run records as one JSON file, written atomically.
 public actor DefaultRunStore: RunStore {
     private let url: URL
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "DefaultRunStore"
+    )
 
     public init(url: URL) {
         self.url = url
@@ -16,7 +21,10 @@ public actor DefaultRunStore: RunStore {
             let data = try Data(contentsOf: url)
             return try JSONDecoder().decode([AgentRun].self, from: data)
         } catch {
-            throw .readFailed(error.localizedDescription)
+            logger.error("Load failed: \(error.localizedDescription)")
+            throw .unreadable(
+                backup: UnreadableFile.moveAside(url, now: Date())
+            )
         }
     }
 

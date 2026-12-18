@@ -527,9 +527,11 @@ struct PipelineDriverGateTests {
     // MARK: Resuming
 
     private func processedIDs(_ rig: Rig) async -> Set<Int>? {
-        await ProcessedCommentStore(
+        let load = await ProcessedCommentStore(
             url: rig.root.appending(path: "processed.json")
-        ).load()?.comments
+        ).load()
+        guard case .loaded(let stored) = load else { return nil }
+        return stored.comments
     }
 
     private func resumeRig(
