@@ -56,6 +56,10 @@ enum PipelineFixtures {
         isDraft: Bool = true,
         state: PullRequestState = .open,
         checks: CheckState = .none,
+        headBranch: String? = nil,
+        baseBranch: String = "main",
+        isFromFork: Bool = false,
+        mergeable: MergeableState = .unknown,
         feedback: [ProjectManager.Comment] = []
     ) -> PullRequest {
         PullRequest(
@@ -63,12 +67,15 @@ enum PipelineFixtures {
             nodeID: "pr\(number)",
             repositoryID: repository.id,
             title: "PR \(number)",
-            headBranch: "pm/issue-\(issue ?? 0)",
+            headBranch: headBranch ?? IssueBranch.name(for: issue ?? 0),
             headSHA: sha,
             isDraft: isDraft,
             state: state,
             checks: checks,
             issueNumber: issue,
+            baseBranch: baseBranch,
+            isFromFork: isFromFork,
+            mergeable: mergeable,
             feedback: feedback
         )
     }

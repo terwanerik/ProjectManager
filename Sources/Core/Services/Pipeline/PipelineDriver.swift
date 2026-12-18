@@ -515,7 +515,7 @@ extension PipelineDriver {
             return true
         }
         let runID = UUID()
-        let branch = "pm/issue-\(number)"
+        let branch = IssueBranch.name(for: number)
         var run = AgentRun(
             id: runID,
             repositoryID: repository.id,
@@ -618,7 +618,7 @@ extension PipelineDriver {
         case .triageComment(let id), .answerComment(let id):
             return workspace.comments[repository.id]?[issue.number]?
                 .first { $0.id == id }?.body
-        case .prFeedback(let number, let ids):
+        case .prFeedback(let number, _, let ids):
             let items = (workspace.pullRequests[repository.id] ?? [])
                 .first { $0.number == number }?.feedback
                 .filter { ids.contains($0.id) } ?? []
@@ -631,7 +631,7 @@ extension PipelineDriver {
                 }
                 return head + ":\n" + item.body
             }.joined(separator: "\n\n")
-        case .triageNew, .code:
+        case .triageNew, .code, .fixConflicts:
             return nil
         }
     }
@@ -737,9 +737,10 @@ extension PipelineDriver {
                 text,
                 commentID: commentID,
                 issue: number,
+                run: run,
                 in: repository
             )
-        case .prFeedback(let number, let ids):
+        case .prFeedback(let number, _, let ids):
             await postReplies(
                 text,
                 run: run,
@@ -790,6 +791,7 @@ extension PipelineDriver {
         _ text: String,
         commentID: Int,
         issue number: Int,
+        run: AgentRun,
         in repository: Repository
     ) async {
         let prefix = "PM-DECISION:"
@@ -817,6 +819,15 @@ extension PipelineDriver {
             if !handled { await release(task) }
         case "code":
             let task = AgentTask.code(brief: brief, commentID: commentID)
+            if let other = blockingPullRequest(for: number, in: repository) {
+                await explainOtherPullRequest(
+                    other,
+                    issue: number,
+                    run: run,
+                    in: repository
+                )
+                return
+            }
             let handled = await startRun(
                 repository,
                 .code,
@@ -826,6 +837,47 @@ extension PipelineDriver {
             if !handled { await release(task) }
         default:
             logger.error("Triage gave no usable decision")
+        }
+    }
+
+    /// An open pull request for the issue that is not on the app's own
+    /// branch: starting Code would open a competing one.
+    private func blockingPullRequest(
+        for number: Int,
+        in repository: Repository
+    ) -> PullRequest? {
+        let open = (workspace.pullRequests[repository.id] ?? []).filter {
+            $0.issueNumber == number && $0.state == .open
+        }
+        let own = IssueBranch.name(for: number)
+        guard !open.contains(where: {
+            $0.headBranch == own && !$0.isFromFork
+        }) else { return nil }
+        return open.first
+    }
+
+    private func explainOtherPullRequest(
+        _ other: PullRequest,
+        issue number: Int,
+        run: AgentRun,
+        in repository: Repository
+    ) async {
+        let text = PipelineText.otherPullRequest(
+            number: other.number,
+            branch: other.headBranch
+        )
+        do {
+            let comment = try await github.postComment(
+                AgentMarker(role: .triage, runID: run.id).stamp(text),
+                on: number,
+                in: repository
+            )
+            workspace.comments[repository.id, default: [:]][
+                number,
+                default: []
+            ].append(comment)
+        } catch {
+            logger.error("Comment failed: \(error.localizedDescription)")
         }
     }
 

@@ -11,6 +11,7 @@ struct PromptBuilderTests {
         body: String = "Body",
         context: String? = nil,
         runID: UUID = UUID(),
+        repository: Repository = F.repository,
         settings: RepositorySettings = .defaults(for: "o/r")
     ) -> String {
         var issue = F.issue(7)
@@ -19,7 +20,7 @@ struct PromptBuilderTests {
             role: role,
             task: task,
             issue: issue,
-            repository: F.repository,
+            repository: repository,
             runID: runID,
             context: context,
             settings: settings
@@ -55,7 +56,12 @@ struct PromptBuilderTests {
     @Test func verdictComesFromTheExitStatus() {
         let tasks: [AgentTask] = [
             .code(brief: nil, commentID: nil),
-            .prFeedback(pullRequest: 5, commentIDs: [10])
+            .fixConflicts(pullRequest: 5, baseBranch: "main"),
+            .prFeedback(
+                pullRequest: 5,
+                baseBranch: "main",
+                commentIDs: [10]
+            )
         ]
         for task in tasks {
             let text = prompt(.code, task, settings: configured)
@@ -90,7 +96,11 @@ struct PromptBuilderTests {
     @Test func feedbackPromptVerifiesBeforePushing() {
         let text = prompt(
             .code,
-            .prFeedback(pullRequest: 5, commentIDs: [10]),
+            .prFeedback(
+                pullRequest: 5,
+                baseBranch: "main",
+                commentIDs: [10]
+            ),
             settings: configured
         )
         #expect(text.contains("verify locally exactly as for new work"))
@@ -169,13 +179,60 @@ struct PromptBuilderTests {
     @Test func prFeedbackPromptAsksForRepliesAndNoResolving() {
         let text = prompt(
             .code,
-            .prFeedback(pullRequest: 5, commentIDs: [10]),
+            .prFeedback(
+                pullRequest: 5,
+                baseBranch: "main",
+                commentIDs: [10]
+            ),
             context: "[comment 10] me"
         )
         #expect(text.contains("PM-REPLY"))
         #expect(text.contains("gh pr comment 5"))
         #expect(text.contains("Do not resolve review threads"))
         #expect(text.contains("[comment 10] me"))
+    }
+
+    @Test func codePromptNamesTheDefaultBranch() {
+        let develop = Repository(
+            id: "o/r",
+            owner: "o",
+            name: "r",
+            isPrivate: false,
+            defaultBranch: "develop"
+        )
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            repository: develop
+        )
+        #expect(text.contains("origin/develop"))
+        #expect(!text.contains("origin/main"))
+    }
+
+    @Test func feedbackPromptNamesThePullRequestBase() {
+        let text = prompt(
+            .code,
+            .prFeedback(
+                pullRequest: 5,
+                baseBranch: "release",
+                commentIDs: [10]
+            )
+        )
+        #expect(text.contains("origin/release"))
+        #expect(!text.contains("origin/main"))
+    }
+
+    @Test func conflictPromptNamesTheBaseAndForbidsForcePush() {
+        let text = prompt(
+            .code,
+            .fixConflicts(pullRequest: 5, baseBranch: "develop"),
+            settings: configured
+        )
+        #expect(text.contains("Pull request #5"))
+        #expect(text.contains("origin/develop"))
+        #expect(text.contains("Never rebase or force-push"))
+        #expect(text.contains("`make build`"))
+        #expect(text.contains("git merge --abort"))
     }
 
     private func count(_ marker: String, in text: String) -> Int {

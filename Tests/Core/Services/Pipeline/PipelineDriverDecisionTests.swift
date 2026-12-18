@@ -97,7 +97,11 @@ struct PipelineDriverDecisionTests {
                     .startAgent(
                         .code,
                         issue: 1,
-                        task: .prFeedback(pullRequest: 5, commentIDs: [10, 11])
+                        task: .prFeedback(
+                            pullRequest: 5,
+                            baseBranch: "main",
+                            commentIDs: [10, 11]
+                        )
                     )
                 ]
             )
@@ -149,6 +153,87 @@ struct PipelineDriverDecisionTests {
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
         #expect(roles(rig) == [.triage])
+    }
+
+    // MARK: Another pull request in the way
+
+    private let codeReply = "Change it.\nPM-DECISION: code"
+
+    private func comments(_ rig: Rig) -> [ProjectManager.Comment] {
+        rig.workspace.comments[F.repository.id]?[1] ?? []
+    }
+
+    @Test func codeDecisionWithAnotherBranchExplainsInsteadOfStarting() async {
+        let rig = rig(
+            reply: codeReply,
+            pullRequests: [F.pullRequest(5, headBranch: "feature/x")],
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage])
+        let posted = comments(rig)
+        #expect(posted.count == 1)
+        #expect(posted.first?.body.contains("#5") == true)
+        #expect(posted.first?.body.contains("feature/x") == true)
+        #expect(posted.first?.isFromAgent == true)
+        let calls = await rig.github.calls
+        #expect(calls.filter { $0.hasPrefix("postComment") }.count == 1)
+    }
+
+    @Test func failedExplanationStillDoesNotStartCode() async {
+        let rig = rig(
+            reply: codeReply,
+            pullRequests: [F.pullRequest(5, headBranch: "feature/x")],
+            engine: triageComment
+        )
+        await rig.github.setPostCommentError(.offline)
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage])
+        #expect(comments(rig).isEmpty)
+    }
+
+    @Test func answerDecisionWithAnotherBranchStillAnswers() async {
+        let rig = rig(
+            reply: "Just a question.\nPM-DECISION: answer",
+            pullRequests: [F.pullRequest(5, headBranch: "feature/x")],
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage, .comment])
+    }
+
+    @Test func codeStartsWhenTheOtherPullRequestDoesNotCount() async {
+        let others = [
+            F.pullRequest(5, state: .merged, headBranch: "feature/x"),
+            F.pullRequest(6, state: .closed, headBranch: "feature/y"),
+            F.pullRequest(7, issue: 2, headBranch: "feature/z"),
+            F.pullRequest(8, headBranch: "feature/w"),
+            F.pullRequest(9)
+        ]
+        let rig = rig(
+            reply: codeReply,
+            pullRequests: others,
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage, .code])
+        #expect(comments(rig).isEmpty)
+    }
+
+    @Test func forkNamedLikeOursStillBlocksCode() async {
+        let rig = rig(
+            reply: codeReply,
+            pullRequests: [F.pullRequest(5, isFromFork: true)],
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage])
+        #expect(comments(rig).count == 1)
     }
 
     // MARK: Questions

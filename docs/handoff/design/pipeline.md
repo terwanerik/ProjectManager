@@ -26,9 +26,10 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 2. **You move it to Todo.** A Todo issue without `ready` is triaged first.
 3. **Code** takes a stalled In progress issue (no active run, no pull request) first, then the top Todo issue. It sets In progress and works on a branch.
 4. **Build, then Test** run as subagents of the Code agent, locally in its worktree, with the commands from the repository's settings. Code fixes what they report until both pass, then opens the pull request ready for review. Its `PM-STAGE: <role> running|passed|failed` lines drive the Build and Test stages on the board.
-5. **Comment** on an issue or pull request → Triage decides: Comment answers, or Code changes. Review feedback on a pull request goes back to Code. The attempts start over when you comment or give review feedback.
-6. **Failure** that Code cannot fix within the set number of attempts → the app asks you instead. A comment or feedback whose run fails is tried again up to the attempt limit, after which the app asks you.
-7. **You merge.** The issue closes and lands in Done.
+5. **Comment** on an issue or pull request → Triage decides: Comment answers, or Code changes. Review feedback on a pull request goes back to Code. The attempts start over when you comment or give review feedback. Code only acts on review feedback for the app's own `pm/issue-<number>` pull requests, and does not start from a comment while a pull request from another branch is open for the issue (it explains that in a comment instead).
+6. **Merge conflicts**: an open `pm/issue-<number>` pull request that GitHub reports as conflicting (never while it is still unknown) gets a Code run that merges the base branch into it, verifies and pushes, after any pending review feedback.
+7. **Failure** that Code cannot fix within the set number of attempts → the app asks you instead. A comment or feedback whose run fails is tried again up to the attempt limit, after which the app asks you.
+8. **You merge.** The issue closes and lands in Done.
 
 ## Findings
 

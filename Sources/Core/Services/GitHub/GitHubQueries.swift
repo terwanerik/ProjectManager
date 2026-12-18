@@ -27,31 +27,37 @@ nonisolated public enum GitHubQueries {
     public static let pullRequests = """
     query($owner: String!, $name: String!) {
       repository(owner: $owner, name: $name) {
-        pullRequests(first: 20, states: [OPEN, MERGED, CLOSED],
+        open: pullRequests(first: 50, states: OPEN,
           orderBy: {field: UPDATED_AT, direction: DESC}) {
-          nodes {
-            number id title headRefName headRefOid isDraft state
-            commits(last: 1) {
-              nodes { commit { statusCheckRollup { state } } }
-            }
-            closingIssuesReferences(first: 1) { nodes { number } }
-            comments(last: 30) {
-              nodes { databaseId author { login } body createdAt }
-            }
-            reviews(last: 20) {
-              nodes {
-                databaseId author { login } body state submittedAt
-              }
-            }
-            reviewThreads(first: 50) {
-              nodes {
-                isResolved
-                comments(last: 1) {
-                  nodes {
-                    databaseId author { login } body createdAt path line
-                  }
-                }
-              }
+          nodes { ...P }
+        }
+        closed: pullRequests(first: 20, states: [MERGED, CLOSED],
+          orderBy: {field: UPDATED_AT, direction: DESC}) {
+          nodes { ...P }
+        }
+      }
+    }
+    fragment P on PullRequest {
+      number id title headRefName headRefOid isDraft state
+      baseRefName isCrossRepository mergeable
+      commits(last: 1) {
+        nodes { commit { statusCheckRollup { state } } }
+      }
+      closingIssuesReferences(first: 1) { nodes { number } }
+      comments(last: 30) {
+        nodes { databaseId author { login } body createdAt }
+      }
+      reviews(last: 20) {
+        nodes {
+          databaseId author { login } body state submittedAt
+        }
+      }
+      reviewThreads(first: 50) {
+        nodes {
+          isResolved
+          comments(last: 1) {
+            nodes {
+              databaseId author { login } body createdAt path line
             }
           }
         }
