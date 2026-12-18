@@ -24,7 +24,7 @@ Core/Data/               Workspace, DemoData
 Core/Process/            ProcessRunner, ExecutableLocator
 Core/Services/<Name>/    protocol + Mock (+ Default<Name> from Phase 2)
 Features/<Name>/         ViewModels/, Views/ (Shell, Repositories, Board,
-                         Agents, Actions, Coordinator, Settings)
+                         Agents, Coordinator, Settings, Setup)
 Resources/               Assets.xcassets, Localizable.xcstrings, scripts
 Project/                 Info.plist, entitlements
 ```
@@ -141,26 +141,13 @@ struct AgentRun: Identifiable
 enum LogKind: String  // user, assistant, tool, toolResult, system, error
 struct LogEntry: Identifiable
   id: Int (line index), date: Date?, kind: LogKind, text: String
-enum WorkflowRunStatus: String  // queued, inProgress, completed
-enum WorkflowConclusion: String // success, failure, cancelled, skipped
-struct WorkflowRun: Identifiable
-  id: Int, repositoryID, workflowName, workflowPath: String,
-  role: AgentRole?  // .build or .test when ours
-  headBranch: String, headSHA: String, status: WorkflowRunStatus,
-  conclusion: WorkflowConclusion?, url: URL, createdAt: Date,
-  pullRequestNumber: Int?
-struct WorkflowFile: Identifiable  // id = path
-  path: String, name: String, isManaged: Bool
-enum RunnerState: Hashable  // notInstalled, offline, idle, busy(job: String),
-                            // failed(message: String)
 enum AllowedUsers: Hashable  // collaborators, list([String])
 struct RepositorySettings: Identifiable  // id = repositoryID
   repositoryID: String, pollInterval: Int (seconds, 300),
   models: [AgentRole: ModelChoice], attemptLimit: Int (3),
-  timeLimitMinutes: Int (60), allowedUsers: AllowedUsers (.collaborators),
-  requireWorkflowApproval: Bool (true), autoPublish: Bool (false),
-  runnerEnabled: Bool (true), isPaused: Bool (false),
-  approvedChanges: [String]   // "<pr>@<headSHA>"
+  timeLimitMinutes: Int (240), allowedUsers: AllowedUsers (.collaborators),
+  isPaused: Bool (false), localPath: String?,
+  buildCommand: String?, testCommand: String?  // run by Build and Test
   static func defaults(for repositoryID: String) -> RepositorySettings
   func model(for: AgentRole) -> ModelChoice
 struct AppSettings
@@ -171,7 +158,7 @@ struct AppSettings
   func settings(for repositoryID: String) -> RepositorySettings
 struct DiffLine: Identifiable  // id: Int, kind: added/removed/unchanged,
                                // text
-enum QuestionKind: Hashable  // answer, approval(prNumber: Int, sha: String)
+enum QuestionKind: Hashable  // answer
 struct Question: Identifiable
   id: Int (comment id or pr number), repositoryID, issueNumber: Int,
   role: AgentRole, prompt: String, options: [String], kind: QuestionKind
@@ -222,8 +209,6 @@ protocol GitHubService
        async throws(GitHubError) -> Comment
   func createIssue(title: String, body: String, in: Repository)
        async throws(GitHubError) -> Issue
-  func setReadyForReview(_: PullRequest) async throws(GitHubError)
-  func convertToDraft(_: PullRequest) async throws(GitHubError)
   // Deliberately absent: merge, close, assign.
 enum GitHubError  // notSignedIn, rateLimited(until: Date), offline,
                   // notFound, statusUnavailable, http(Int), decoding(String)
@@ -260,38 +245,30 @@ protocol RunStore
 struct PipelineSnapshot
   repository: Repository, settings: RepositorySettings, issues: [Issue],
   comments: [Int: [Comment]], pullRequests: [PullRequest],
-  runs: [AgentRun], workflowRuns: [WorkflowRun], allowedUsers: Set<String>,
-  processedCommentIDs: Set<Int>, now: Date
-enum AgentTask: Hashable  // triageNew, triageFailure(workflowRunID: Int),
-  // triageComment(commentID: Int), code(brief: String?),
-  // answerComment(commentID: Int), writeWorkflow
+  runs: [AgentRun], allowedUsers: Set<String>,
+  processedCommentIDs: Set<Int>, cleanedPullRequests: Set<Int>, now: Date,
+  cooldown: TimeInterval
+enum AgentTask: Hashable  // triageNew, triageComment(commentID: Int),
+  // code(brief: String?), answerComment(commentID: Int),
+  // prFeedback(pullRequest: Int, commentIDs: [Int])
 enum PipelineAction: Hashable
   // startAgent(AgentRole, issue: Int, task: AgentTask)
   // setStatus(issue: Int, IssueStatus)
   // addLabel(issue: Int, String), removeLabel(issue: Int, String)
-  // dispatchWorkflow(AgentRole, pullRequest: Int)
-  // setReadyForReview(pullRequest: Int)
-  // convertToDraft(pullRequest: Int)
   // askUser(Question)
   // stopRun(UUID)
   // markProcessed(commentID: Int)
+  // cleanUp(issue: Int, pullRequest: Int, branch: String, mergedHead: String)
 protocol PipelineEngine
   func actions(for: PipelineSnapshot) -> [PipelineAction]   // sync, pure
 
-// Actions and runner
-protocol ActionsService
-  func workflows(in: Repository) async throws(ActionsError) -> [WorkflowFile]
-  func runs(in: Repository) async throws(ActionsError) -> [WorkflowRun]
-  func dispatch(workflowPath: String, ref: String,
-                inputs: [String: String], in: Repository)
-       async throws(ActionsError)
-  func log(of run: WorkflowRun) async throws(ActionsError) -> String
-protocol RunnerService
-  func state(for: Repository) async -> RunnerState
-  func install(for: Repository) async throws(RunnerError)
-  func start(for: Repository) async throws(RunnerError)
-  func stop(for: Repository) async
-  func restart(for: Repository) async throws(RunnerError)
+// Build and Test (no service)
+// The Code agent runs Build and Test as subagents, with the commands from
+// RepositorySettings.buildCommand / testCommand (the repository's CLAUDE.md
+// if empty). It prints `PM-STAGE: <role> running|passed|failed` lines;
+// StageMarker (Core/Models) reads them from the run log and Workspace maps
+// them to the Build and Test stages on the board. Code opens the pull
+// request ready for review once both pass.
 
 // Coordinator and settings
 protocol CoordinatorService
@@ -309,7 +286,8 @@ protocol SettingsStore
 ```
 Files: `~/Library/Application Support/Project Manager/` holds `settings.json`,
 `settings.proposed.json` (the coordinator writes only this one), `runs.json`,
-`worktrees/<owner>/<name>/<issue>`, `memory/<owner>/<name>`,
+`worktrees/<owner>/<name>/<issue>` (with a `<issue>.settings.json`
+beside it), `memory/<owner>/<name>`,
 `coordinator/<owner>-<name>.command`. `AppPaths` (Core) owns these URLs and
 takes a root URL so tests use a temp folder. Clones are the user's own local
 folders, not under Application Support.
@@ -320,13 +298,13 @@ ViewModels read. Fields: `account: String?`, `connection: ConnectionState`,
 `repositories: [Repository]` (tracked), `available: [Repository]` (to add),
 `issues: [String: [Issue]]`, `pullRequests: [String: [PullRequest]]`,
 `comments: [String: [Int: [Comment]]]`, `runs: [AgentRun]`,
-`logs: [UUID: [LogEntry]]`, `workflowRuns: [String: [WorkflowRun]]`,
-`workflows: [String: [WorkflowFile]]`, `runnerStates: [String: RunnerState]`,
+`logs: [UUID: [LogEntry]]`,
 `settings: AppSettings`, `settingsProposal: AppSettings?`,
 `coordinator: [String: [CoordinatorMessage]]`,
 `history: [String: [Int: [HistoryEvent]]]`, `questions: [Question]`,
-`isPaused: Bool`.
+`isPaused: Bool`, `syncedRepositories: Set<String>`,
+`syncErrors: [String: String]`.
 Derived: `issues(in:status:)`, `progress(for: Issue) -> RelayProgress`,
 `activeRuns(in:)`, `questionCount`, `question(for: Issue)`.
 `DemoData.workspace()` returns the screenshot sample (TabBook + Commons,
-issues #131–#152, runs, workflow runs, coordinator transcript).
+issues #131–#152, runs, coordinator transcript).

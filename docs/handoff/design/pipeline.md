@@ -24,14 +24,11 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 
 1. **New issue** → Triage writes an analysis into the issue (original text stays on top), sets the type, adds `ready`. If it has a blocking question, it asks and adds `blocked`.
 2. **You move it to Todo.** A Todo issue without `ready` is triaged first.
-3. **Code** takes a stalled In progress issue (no active run, no pull request) first, then the top Todo issue. It sets In progress, works on a branch and opens a **draft** pull request.
-4. **Build, then Test** run as GitHub Actions on this Mac. The Build and Test agents write the workflow files, start runs and read results. Agents never run tests themselves.
-5. **Failure** → Triage reads the log and sends a short brief to Code. After the set number of attempts it asks you instead.
-6. **Comment** on an issue or pull request → Triage decides: Comment answers, Code changes, or Build/Test runs again. When Code changes something in review, the pull request goes back to draft.
-7. **Checks pass** → the app marks the pull request ready and GitHub moves the issue to In review.
-8. **You merge.** The issue closes and lands in Done.
-
-Publish never starts by itself unless you turn that on.
+3. **Code** takes a stalled In progress issue (no active run, no pull request) first, then the top Todo issue. It sets In progress and works on a branch.
+4. **Build, then Test** run as subagents of the Code agent, locally in its worktree, with the commands from the repository's settings. Code fixes what they report until both pass, then opens the pull request ready for review. Its `PM-STAGE: <role> running|passed|failed` lines drive the Build and Test stages on the board.
+5. **Comment** on an issue or pull request → Triage decides: Comment answers, or Code changes. Review feedback on a pull request goes back to Code.
+6. **Failure** that Code cannot fix within the set number of attempts → the app asks you instead.
+7. **You merge.** The issue closes and lands in Done.
 
 ## Findings
 

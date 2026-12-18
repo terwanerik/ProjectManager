@@ -1,5 +1,7 @@
 # Phase 3 integration brief
 
+> Historical: this is a record of the v1 build. GitHub Actions, the self-hosted runner, the Actions screen, workflow templates, dispatch and publish were removed in 2ece9e5. See `ARCHITECTURE.md` for the current design.
+
 One coder. Read `CLAUDE.md`, `docs/handoff/ARCHITECTURE.md`,
 `docs/handoff/PHASE2.md` ("Common rules", "Integration seams"), then the code
 in `Sources/App/`, `Sources/Features/Shell/`, and the public inits of every

@@ -9,7 +9,7 @@ Project Manager is a macOS 26+ app that runs Claude Code on your own Mac and ste
 
 ## Voice
 
-Short sentences, sentence case, no emoji in the interface. Name the agent as the actor: "Code opened pull request #61". Buttons say what they do: "Send answer", "Run Publish…". Say "Needs your answer", not "Blocked (user input required)".
+Short sentences, sentence case, no emoji in the interface. Name the agent as the actor: "Code opened pull request #61". Buttons say what they do: "Send answer", "Move to Todo". Say "Needs your answer", not "Blocked (user input required)".
 
 ## Colour
 

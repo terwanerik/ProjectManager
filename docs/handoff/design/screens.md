@@ -11,10 +11,9 @@
 | Repositories | `NavigationSplitView`: sidebar of Repositories plus the app settings sections; detail is a `LazyVGrid` of repository cards with an add card |
 | Board | Four `ScrollView` columns; `.draggable` and `.dropDestination` |
 | Agents | `List` plus log view |
-| Actions | `Table`, grouped `Form`, `Toggle` |
 | Coordinator | Scrolling transcript and a composer with `.glassEffect()`. Replies render as markdown; tool output is a monospace block with `+`/`-` line colours |
 | Repository settings | `Form` with `.formStyle(.grouped)` |
-| App settings (⌘,) | `Settings` scene: GitHub account, runner, Claude Code path, Rex, notifications |
+| App settings (⌘,) | `Settings` scene: GitHub account, Claude Code path, Rex, notifications |
 | Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions |
 
 ## Menu bar and keys
@@ -25,7 +24,7 @@ Every toolbar action is also a menu command.
 |---|---|
 | New tab (Repositories) | ⌘T |
 | New issue | ⌘N |
-| Board, Agents, Actions, Coordinator, Settings | ⌘1 – ⌘5 |
+| Board, Agents, Coordinator, Settings | ⌘1 – ⌘4 |
 | Toggle inspector | ⌥⌘I |
 | Pause agents | ⌘. |
 | Move issue to Todo | ⌘↩ |
@@ -38,7 +37,6 @@ Every toolbar action is also a menu command.
 - **No tracked repository:** the grid holds only the add card.
 - **Empty column:** keep the column, no placeholder art.
 - **Offline or GitHub rate limit:** a line under the toolbar title; agents already running continue.
-- **Runner offline:** the sidebar footer turns to `fail` with "Restart".
 
 ## Window size
 
