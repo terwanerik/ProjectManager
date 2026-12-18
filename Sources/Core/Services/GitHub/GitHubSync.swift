@@ -13,7 +13,6 @@ public final class GitHubSync: IssueSyncService {
     private var collaboratorLists: [String: [String]] = [:]
     /// `updatedAt` of each issue when its comments last loaded fully.
     private var commentsFetchedFor: [String: [Int: Date]] = [:]
-    private var tasks: [String: Task<Void, Never>] = [:]
     /// The running refresh of each repository, so none overlap.
     private var inFlight: [String: Task<Void, Never>] = [:]
     private var isLoadingAccount = false
@@ -73,31 +72,6 @@ public final class GitHubSync: IssueSyncService {
         }
         inFlight[id] = task
         await task.value
-    }
-
-    /// Starts one polling loop per tracked repository. Safe to call again.
-    public func start() {
-        for repository in workspace.repositories
-        where tasks[repository.id] == nil {
-            tasks[repository.id] = Task { [weak self] in
-                while !Task.isCancelled {
-                    guard let self else { return }
-                    await self.refresh(repository)
-                    let delay = self.delay(for: repository)
-                    do {
-                        try await Task.sleep(for: .seconds(delay))
-                    } catch {
-                        return
-                    }
-                }
-            }
-        }
-        Task { await refreshAccountIfNeeded() }
-    }
-
-    public func stop() {
-        tasks.values.forEach { $0.cancel() }
-        tasks = [:]
     }
 
     /// Loads the signed-in account, unless it is already set or a load is
@@ -184,16 +158,5 @@ public final class GitHubSync: IssueSyncService {
         default:
             break
         }
-    }
-
-    /// Poll interval, or until the rate limit resets if that is later.
-    private func delay(for repository: Repository) -> TimeInterval {
-        let interval = TimeInterval(
-            workspace.settings(for: repository.id).pollInterval
-        )
-        if case .rateLimited(let until) = workspace.connection {
-            return max(interval, until.timeIntervalSinceNow)
-        }
-        return interval
     }
 }
