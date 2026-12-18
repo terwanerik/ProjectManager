@@ -16,6 +16,11 @@
         }
       ]
     },
+    "commandLineArgumentEntries": [
+      {
+        "argument": "--demo"
+      }
+    ],
     "environmentVariableEntries": [
       {
         "key": "PM_SNAPSHOTS",

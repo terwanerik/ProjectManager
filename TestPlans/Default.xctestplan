@@ -15,7 +15,12 @@
           "name": "ProjectManager"
         }
       ]
-    }
+    },
+    "commandLineArgumentEntries": [
+      {
+        "argument": "--demo"
+      }
+    ]
   },
   "testTargets": [
     {

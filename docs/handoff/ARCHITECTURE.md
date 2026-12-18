@@ -29,6 +29,8 @@ Resources/               Assets.xcassets, Localizable.xcstrings, scripts
 Project/                 Info.plist, entitlements
 ```
 Tests mirror this under `Tests/`.
+The test host always uses the demo environment
+(`LaunchMode`), never live services; both test plans also pass `--demo`.
 
 ## Shared rules for every coder
 - Access: `public` or `private` only. Value types `nonisolated public struct …:
