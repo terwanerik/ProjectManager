@@ -65,33 +65,24 @@ extension DemoData {
             tabBook.id: [
                 pullRequest(
                     61, "Fix autoscroll drift", issue: 142, draft: true,
-                    checks: .failing, branch: "issue/142-autoscroll",
-                    files: [
-                        "Sources/Core/Services/ScrollClock.swift",
-                        "Sources/Features/Player/PlayerViewModel.swift",
-                        "Sources/Core/Models/SavedTempo.swift"
-                    ]
+                    checks: .failing, branch: "issue/142-autoscroll"
                 ),
                 pullRequest(
                     58, "Cache album art", issue: 138, draft: true,
-                    checks: .pending, branch: "issue/138-album-art",
-                    files: ["Sources/Core/Services/ArtCache.swift"]
+                    checks: .pending, branch: "issue/138-album-art"
                 ),
                 pullRequest(
                     59, "Remember transpose per tab", issue: 140, draft: false,
-                    checks: .passing, branch: "issue/140-transpose",
-                    files: ["Sources/Features/Tab/TabViewModel.swift"]
+                    checks: .passing, branch: "issue/140-transpose"
                 ),
                 pullRequest(
                     55, "Show the key without a capo", issue: 136, draft: false,
-                    checks: .passing, branch: "issue/136-key", state: .merged,
-                    files: ["Sources/Features/Tab/KeyLabel.swift"]
+                    checks: .passing, branch: "issue/136-key", state: .merged
                 ),
                 pullRequest(
                     52, "Fix library path binding", issue: 131, draft: false,
                     checks: .passing, branch: "issue/131-library",
-                    state: .merged,
-                    files: ["Sources/Features/Library/PathField.swift"]
+                    state: .merged
                 )
             ]
         ]
@@ -169,8 +160,7 @@ extension DemoData {
         draft: Bool,
         checks: CheckState,
         branch: String,
-        state: PullRequestState = .open,
-        files: [String]
+        state: PullRequestState = .open
     ) -> PullRequest {
         PullRequest(
             number: number,
@@ -182,8 +172,7 @@ extension DemoData {
             isDraft: draft,
             state: state,
             checks: checks,
-            issueNumber: issue,
-            changedFiles: files
+            issueNumber: issue
         )
     }
 }

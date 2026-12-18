@@ -11,7 +11,6 @@ nonisolated public struct PullRequest: Sendable, Hashable, Codable,
     public var state: PullRequestState
     public var checks: CheckState
     public var issueNumber: Int?
-    public var changedFiles: [String]
     /// Review and conversation items the Code agent should act on.
     public var feedback: [Comment]
 
@@ -28,7 +27,6 @@ nonisolated public struct PullRequest: Sendable, Hashable, Codable,
         state: PullRequestState,
         checks: CheckState,
         issueNumber: Int? = nil,
-        changedFiles: [String],
         feedback: [Comment] = []
     ) {
         self.number = number
@@ -41,7 +39,6 @@ nonisolated public struct PullRequest: Sendable, Hashable, Codable,
         self.state = state
         self.checks = checks
         self.issueNumber = issueNumber
-        self.changedFiles = changedFiles
         self.feedback = feedback
     }
 }

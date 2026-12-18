@@ -5,15 +5,12 @@ import Testing
 struct PipelineEnginePullRequestTests {
     private typealias F = PipelineFixtures
 
-    private func actions(
-        isDraft: Bool,
-        files: [String] = ["Sources/A.swift"]
-    ) -> [PipelineAction] {
+    private func actions(isDraft: Bool) -> [PipelineAction] {
         F.actions(
             F.snapshot(
                 issues: [F.issue(1, status: .inReview, labels: ["ready"])],
                 pullRequests: [
-                    F.pullRequest(5, isDraft: isDraft, files: files)
+                    F.pullRequest(5, isDraft: isDraft)
                 ]
             )
         )
@@ -25,13 +22,6 @@ struct PipelineEnginePullRequestTests {
 
     @Test func readyPullRequestWithoutFeedbackIsLeftAlone() {
         #expect(actions(isDraft: false).isEmpty)
-    }
-
-    @Test func workflowChangesNeedNoApproval() {
-        #expect(
-            actions(isDraft: true, files: [".github/workflows/ci.yml"])
-                .isEmpty
-        )
     }
 
     private let cleanUp = PipelineAction.cleanUp(

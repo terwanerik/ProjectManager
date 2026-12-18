@@ -35,7 +35,6 @@ public actor DefaultSetupService: SetupService {
         case .gitHubAuth: await gitHubAuth()
         case .claudeCode: await claudeCode()
         case .claudeAuth: await claudeAuth()
-        case .jq: await jq()
         case .xcode: await xcode()
         case .commitSigning: await commitSigning()
         case .rex: await rex()
@@ -160,7 +159,7 @@ public actor DefaultSetupService: SetupService {
             ),
             purpose: String(
                 localized: "Setup.GitHubCLI.Purpose",
-                defaultValue: "Talks to GitHub for issues, pull requests and Actions."
+                defaultValue: "Talks to GitHub for issues and pull requests."
             ),
             isRequired: true,
             status: status,
@@ -292,38 +291,6 @@ public actor DefaultSetupService: SetupService {
         )
     }
 
-    private func jq() async -> SetupCheck {
-        let found = await locate("jq") != nil
-        return SetupCheck(
-            id: .jq,
-            title: String(
-                localized: "Setup.Jq.Title",
-                defaultValue: "jq"
-            ),
-            purpose: String(
-                localized: "Setup.Jq.Purpose",
-                defaultValue: "The agent's path guard uses it to check tool calls."
-            ),
-            isRequired: true,
-            status: found
-                ? .ok(detail: String(
-                    localized: "Setup.Jq.Installed",
-                    defaultValue: "Installed"
-                ))
-                : .missing(detail: String(
-                    localized: "Setup.Jq.Missing",
-                    defaultValue: "jq isn't installed."
-                )),
-            fix: found ? nil : SetupFix(
-                steps: [String(
-                    localized: "Setup.Jq.Step",
-                    defaultValue: "Install jq with Homebrew."
-                )],
-                commands: ["brew install jq"]
-            )
-        )
-    }
-
     private func xcode() async -> SetupCheck {
         let path = await exec(Self.xcodeSelect, ["-p"])
         let version = await exec(Self.xcodebuild, ["-version"])
@@ -372,10 +339,7 @@ public actor DefaultSetupService: SetupService {
                     ["config", "--global", "--get", "gpg.format"]
                 )
                 if SetupOutputParser.isSSHSigning(format: format.stdout) {
-                    status = .warning(detail: String(
-                        localized: "Setup.CommitSigning.SSH",
-                        defaultValue: "Agents can't sign commits with SSH keys yet: the sandbox blocks the SSH agent. Use GPG signing, or disable signing for agent commits."
-                    ))
+                    (status, fix) = await sshStatus(git: git)
                 } else {
                     (status, fix) = await gpgStatus()
                 }
@@ -394,6 +358,46 @@ public actor DefaultSetupService: SetupService {
             isRequired: false,
             status: status,
             fix: fix
+        )
+    }
+
+    private func sshStatus(
+        git: URL
+    ) async -> (SetupStatus, SetupFix?) {
+        let ok = SetupStatus.ok(detail: String(
+            localized: "Setup.CommitSigning.SSHOk",
+            defaultValue: "SSH signing"
+        ))
+        // A custom signer (1Password) talks to its own agent.
+        let program = await exec(
+            git,
+            ["config", "--global", "--get", "gpg.ssh.program"]
+        )
+        if program.status == 0,
+           !program.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty {
+            return (ok, nil)
+        }
+        if let sshAdd = await locate("ssh-add") {
+            let keys = await exec(sshAdd, ["-L"])
+            if keys.status == 0,
+               !keys.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+                .isEmpty {
+                return (ok, nil)
+            }
+        }
+        return (
+            .warning(detail: String(
+                localized: "Setup.CommitSigning.SSHNoKey",
+                defaultValue: "Commit signing uses SSH, but the SSH agent has no key loaded, so agents can't sign."
+            )),
+            SetupFix(
+                steps: [String(
+                    localized: "Setup.CommitSigning.SSHStep",
+                    defaultValue: "Add your signing key to the SSH agent and keychain."
+                )],
+                commands: ["ssh-add --apple-use-keychain ~/.ssh/id_ed25519"]
+            )
         )
     }
 

@@ -12,7 +12,7 @@ extension DemoData {
                 summary: "Opened draft pull request #61",
                 branch: "issue/142-autoscroll"),
             run(3, .build, 142, .haiku, .failed, start: 185, minutes: 4.2,
-                summary: "Run 1284 failed"),
+                summary: "Build failed"),
             run(4, .triage, 142, .sonnet, .succeeded, start: 121, minutes: 0.6,
                 summary: "Sent build errors to Code"),
             run(5, .code, 142, .opus, .needsInput, start: 20, minutes: 11,
@@ -24,9 +24,9 @@ extension DemoData {
                 summary: "Opened draft pull request #58",
                 branch: "issue/138-album-art"),
             run(8, .build, 138, .haiku, .succeeded, start: 50, minutes: 4,
-                summary: "Run 1283 passed"),
+                summary: "Build passed"),
             run(9, .test, 138, .sonnet, .running, start: 6.5, minutes: nil,
-                summary: "Watching Actions run 1285",
+                summary: "Running the test command",
                 worktree: worktree(138), branch: "issue/138-album-art"),
             run(10, .comment, 138, .haiku, .succeeded, start: 90, minutes: 0.4,
                 summary: "Answered a review comment"),
@@ -40,7 +40,7 @@ extension DemoData {
     public static func logs() -> [UUID: [LogEntry]] {
         let code: [(LogKind, Double, String)] = [
             (.assistant, 122, "Reading the triage analysis for #142 and the "
-                + "build errors from run 1284."),
+                + "build errors."),
             (.tool, 119, "Read Sources/Core/Services/ScrollClock.swift"),
             (.toolResult, 118, "148 lines"),
             (.tool, 113, "Grep \"ScrollClock(\" Sources"),
@@ -58,16 +58,12 @@ extension DemoData {
             (.system, 0, "Waiting for your answer on the tempo format.")
         ]
         let test: [(LogKind, Double, String)] = [
-            (.assistant, 390, "Build run 1283 passed. Starting the Test "
-                + "workflow."),
-            (.tool, 385, "gh workflow run pm-test.yml --ref "
-                + "issue/138-album-art"),
-            (.toolResult, 380, "Run 1285 queued"),
-            (.assistant, 370, "Watching run 1285."),
-            (.tool, 200, "gh run view 1285"),
-            (.toolResult, 199, "In progress, 4 of 9 jobs done"),
-            (.assistant, 120, "Waiting for the remaining jobs."),
-            (.tool, 20, "gh run view 1285")
+            (.assistant, 390, "Build passed. Running the test command."),
+            (.tool, 385, "xcodebuild -scheme TabBook "
+                + "-destination 'platform=macOS' test"),
+            (.toolResult, 200, "Test run in progress, 212 of 480 tests "
+                + "done"),
+            (.assistant, 120, "Waiting for the remaining tests.")
         ]
         return [
             uuid(105): entries(code, endingAt: now),

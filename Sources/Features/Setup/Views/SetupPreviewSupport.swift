@@ -22,7 +22,6 @@ enum SetupSamples {
         ok(.gitHubAuth, "GitHub sign-in"),
         ok(.claudeCode, "Claude Code"),
         ok(.claudeAuth, "Claude sign-in"),
-        ok(.jq, "jq"),
         ok(.xcode, "Xcode", required: false),
         ok(.rex, "Rex", required: false),
     ]
@@ -44,7 +43,7 @@ enum SetupSamples {
         SetupCheck(
             id: .gitHubCLI,
             title: "GitHub CLI",
-            purpose: "Talks to GitHub for issues, pull requests and Actions.",
+            purpose: "Talks to GitHub for issues and pull requests.",
             isRequired: true,
             status: .missing(detail: "The GitHub CLI isn't installed."),
             fix: SetupFix(
@@ -67,7 +66,6 @@ enum SetupSamples {
                 )
             )
         ),
-        ok(.jq, "jq"),
         SetupCheck(
             id: .xcode,
             title: "Xcode",
@@ -100,23 +98,20 @@ enum SetupSamples {
         SetupCheck(
             id: .gitHubAuth,
             title: "GitHub sign-in with a remarkably long descriptive title",
-            purpose: "Needs repo and workflow access to manage issues, "
-                + "pull requests and Actions, and to create workflow files "
-                + "in every repository that you add to the app.",
+            purpose: "Needs repo access to manage issues and pull requests "
+                + "in every repository that you add to the app, so agents "
+                + "can work on them.",
             isRequired: true,
             status: .missing(
-                detail: "The token lacks these scopes: repo,workflow,"
-                    + "read:org,gist,notifications,admin:public_key"
+                detail: "The token lacks the repo scope, so the app can't "
+                    + "read issues or open pull requests."
             ),
             fix: SetupFix(
                 steps: [
                     "Add the missing scopes to your login, then come back "
                         + "and check again so the app can continue."
                 ],
-                commands: [
-                    "gh auth refresh --scopes repo,workflow,read:org,gist,"
-                        + "notifications,admin:public_key,admin:gpg_key"
-                ],
+                commands: ["gh auth refresh --scopes repo"],
                 learnMoreURL: URL(string: "https://cli.github.com/manual")
             )
         ),
