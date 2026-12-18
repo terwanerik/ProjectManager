@@ -476,12 +476,11 @@ struct PipelineDriverGateTests {
         )
     }
 
-    @Test(arguments: [
-        PipelineDriverGateTests.outcome(exitCode: 1),
-        PipelineDriverGateTests.outcome(exitCode: 1, timedOut: true)
-    ])
-    func failedFeedbackRunsAreRetriedThenAsk(outcome: AgentOutcome) async {
-        let rig = engineRig(outcome: outcome)
+    @Test(arguments: [false, true])
+    func failedFeedbackRunsAreRetriedThenAsk(timedOut: Bool) async {
+        let rig = engineRig(
+            outcome: Self.outcome(exitCode: 1, timedOut: timedOut)
+        )
         await addFeedback(rig)
         for _ in 0..<5 { await run(rig) }
         #expect(rig.workspace.runs.count == 3)
@@ -520,6 +519,7 @@ struct PipelineDriverGateTests {
         await addComment(rig)
         await run(rig)
         #expect(roles(rig) == [.triage])
+        rig.workspace.isPaused = false
         await run(rig)
         #expect(roles(rig) == [.triage, .triage])
     }

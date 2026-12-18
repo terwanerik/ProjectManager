@@ -125,13 +125,20 @@ struct WorkspaceTests {
             ]
         )
         #expect(
-            workspace.issues(in: repo, status: .todo).map(\.number) == [1, 2]
+            workspace.issues(in: repo, status: .todo).map(\.number) == [2, 1]
         )
         #expect(
             workspace.issues(in: repo, status: .backlog).map(\.number)
                 == [4, 3]
         )
         #expect(workspace.issues(in: repo, status: .done).isEmpty)
+
+        workspace.settings.repositories = [
+            RepositorySettings(repositoryID: repo, queueOrder: [1, 2])
+        ]
+        #expect(
+            workspace.issues(in: repo, status: .todo).map(\.number) == [1, 2]
+        )
     }
 
     @Test func demoDataHasOneQuestionAndActiveRuns() {
