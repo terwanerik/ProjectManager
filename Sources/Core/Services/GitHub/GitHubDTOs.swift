@@ -76,7 +76,8 @@ nonisolated public struct IssueNodeDTO: Decodable, Sendable {
 
 nonisolated public struct PullRequestsQueryDTO: Decodable, Sendable {
     nonisolated public struct Repo: Decodable, Sendable {
-        public let pullRequests: NodesDTO<PullRequestNodeDTO>
+        public let open: NodesDTO<PullRequestNodeDTO>
+        public let closed: NodesDTO<PullRequestNodeDTO>
     }
 
     public let repository: Repo
@@ -102,6 +103,9 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
     public let headRefOid: String
     public let isDraft: Bool
     public let state: String
+    public let baseRefName: String?
+    public let isCrossRepository: Bool?
+    public let mergeable: String?
     public let commits: NodesDTO<CommitNode>
     public let closingIssuesReferences: NodesDTO<NumberDTO>?
     public let comments: NodesDTO<FeedbackDTO>?
@@ -183,6 +187,11 @@ nonisolated public struct PullRequestNodeDTO: Decodable, Sendable {
             checks: Self.checks(commits.nodes.first?.commit.statusCheckRollup?
                 .state),
             issueNumber: closingIssuesReferences?.nodes.first?.number,
+            baseBranch: baseRefName ?? "main",
+            isFromFork: isCrossRepository ?? false,
+            mergeable: mergeable.flatMap {
+                MergeableState(rawValue: $0.lowercased())
+            } ?? .unknown,
             feedback: feedback(on: number)
         )
     }

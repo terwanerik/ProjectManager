@@ -32,7 +32,11 @@ struct PipelineEngineFeedbackTests {
                     .startAgent(
                         .code,
                         issue: 1,
-                        task: .prFeedback(pullRequest: 5, commentIDs: [10])
+                        task: .prFeedback(
+                            pullRequest: 5,
+                            baseBranch: "main",
+                            commentIDs: [10]
+                        )
                     )
                 ]
         )
@@ -48,7 +52,11 @@ struct PipelineEngineFeedbackTests {
                 .startAgent(
                     .code,
                     issue: 1,
-                    task: .prFeedback(pullRequest: 5, commentIDs: [10])
+                    task: .prFeedback(
+                        pullRequest: 5,
+                        baseBranch: "main",
+                        commentIDs: [10]
+                    )
                 )
             )
         )
@@ -114,6 +122,69 @@ struct PipelineEngineFeedbackTests {
     @Test func processedFeedbackIsIgnored() {
         #expect(
             F.actions(snapshot([F.comment(10)], processed: [10])).isEmpty
+        )
+    }
+
+    @Test func feedbackOnAnotherBranchGivesNoActions() {
+        let actions = F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: .inReview)],
+                pullRequests: [
+                    F.pullRequest(
+                        5,
+                        isDraft: false,
+                        headBranch: "feature/x",
+                        feedback: [F.comment(10, path: "A.swift")]
+                    )
+                ]
+            )
+        )
+        #expect(actions.isEmpty)
+    }
+
+    @Test func feedbackOnAForkNamedLikeOursGivesNoActions() {
+        let actions = F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: .inReview)],
+                pullRequests: [
+                    F.pullRequest(
+                        5,
+                        isDraft: false,
+                        isFromFork: true,
+                        feedback: [F.comment(10, path: "A.swift")]
+                    )
+                ]
+            )
+        )
+        #expect(actions.isEmpty)
+    }
+
+    @Test func feedbackTaskCarriesTheBaseBranch() {
+        let actions = F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: .inReview)],
+                pullRequests: [
+                    F.pullRequest(
+                        5,
+                        isDraft: false,
+                        baseBranch: "develop",
+                        feedback: [F.comment(10, path: "A.swift")]
+                    )
+                ]
+            )
+        )
+        #expect(
+            actions.contains(
+                .startAgent(
+                    .code,
+                    issue: 1,
+                    task: .prFeedback(
+                        pullRequest: 5,
+                        baseBranch: "develop",
+                        commentIDs: [10]
+                    )
+                )
+            )
         )
     }
 }

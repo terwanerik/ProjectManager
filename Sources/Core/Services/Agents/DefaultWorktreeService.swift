@@ -222,7 +222,7 @@ public actor DefaultWorktreeService: WorktreeService {
         mergedHead: String,
         in clone: URL
     ) async {
-        guard branch.hasPrefix("pm/issue-") else { return }
+        guard branch.hasPrefix(IssueBranch.prefix) else { return }
         let reference = "refs/heads/\(branch)"
         do {
             let exists = try await git(

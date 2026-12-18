@@ -49,7 +49,9 @@ nonisolated private struct PipelinePass {
         moveToReview()
         for pullRequest in snapshot.pullRequests
         where pullRequest.state == .open {
-            _ = processFeedback(of: pullRequest)
+            if !processFeedback(of: pullRequest) {
+                fixConflicts(of: pullRequest)
+            }
         }
         processComments()
     }
@@ -240,7 +242,10 @@ nonisolated private struct PipelinePass {
         guard
             let number = pullRequest.issueNumber,
             let issue = snapshot.issues.first(where: { $0.number == number }),
-            isAllowed(issue)
+            isAllowed(issue),
+            // The driver only checks out the app's own branch.
+            !pullRequest.isFromFork,
+            pullRequest.headBranch == IssueBranch.name(for: number)
         else { return false }
         let pending = pullRequest.feedback
             .filter { !snapshot.processedCommentIDs.contains($0.id) }
@@ -279,9 +284,53 @@ nonisolated private struct PipelinePass {
         start(
             .code,
             issue: number,
-            task: .prFeedback(pullRequest: pullRequest.number, commentIDs: ids)
+            task: .prFeedback(
+                pullRequest: pullRequest.number,
+                baseBranch: pullRequest.baseBranch,
+                commentIDs: ids
+            )
         )
         return true
+    }
+
+    // MARK: Merge conflicts
+
+    /// Code merges the base branch into a conflicting pull request. Never
+    /// for `.unknown`: GitHub reports that while it recalculates.
+    private mutating func fixConflicts(of pullRequest: PullRequest) {
+        guard
+            pullRequest.mergeable == .conflicting,
+            !pullRequest.isFromFork,
+            let number = pullRequest.issueNumber,
+            pullRequest.headBranch == IssueBranch.name(for: number),
+            let issue = snapshot.issues.first(where: { $0.number == number }),
+            isAllowed(issue),
+            !issue.isBlocked,
+            !busy.contains(number),
+            !hasPendingComment(on: number)
+        else { return }
+        guard codeAttempts(for: number) < snapshot.settings.attemptLimit
+        else {
+            askAndBlock(
+                issue,
+                id: number,
+                role: .code,
+                prompt: PipelineText.attemptLimit(issue: number)
+            )
+            return
+        }
+        guard canStart else { return }
+        if issue.status != .inProgress {
+            actions.append(.setStatus(issue: number, .inProgress))
+        }
+        start(
+            .code,
+            issue: number,
+            task: .fixConflicts(
+                pullRequest: pullRequest.number,
+                baseBranch: pullRequest.baseBranch
+            )
+        )
     }
 
     // MARK: Rule 8
@@ -361,6 +410,21 @@ nonisolated public enum PipelineText {
             defaultValue: """
                 Your comment on #\(issue) could not be handled after \
                 several attempts. How should it continue?
+                """
+        )
+    }
+
+    public static func otherPullRequest(
+        number: Int,
+        branch: String
+    ) -> String {
+        String(
+            localized: "Pipeline.Comment.OtherPullRequest",
+            defaultValue: """
+                This needs a code change, but pull request #\(number) \
+                (`\(branch)`) is already open for this issue, so I did \
+                not start a second one. Make the change there, or close \
+                that pull request and comment here again.
                 """
         )
     }

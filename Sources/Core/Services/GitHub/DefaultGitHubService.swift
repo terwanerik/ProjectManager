@@ -97,7 +97,8 @@ public actor DefaultGitHubService: GitHubService {
             GitHubQueries.pullRequests,
             ["owner": repository.owner, "name": repository.name]
         )
-        return result.repository.pullRequests.nodes
+        return (result.repository.open.nodes
+            + result.repository.closed.nodes)
             .map { $0.pullRequest(in: repository.id) }
     }
 

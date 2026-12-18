@@ -32,6 +32,7 @@ nonisolated public struct PromptBuilder: Sendable {
                 role: role,
                 task: task,
                 issue: issue,
+                repository: repository,
                 settings: settings
             )
         )
@@ -59,6 +60,7 @@ nonisolated public struct PromptBuilder: Sendable {
         role: AgentRole,
         task: AgentTask,
         issue: Issue,
+        repository: Repository,
         settings: RepositorySettings
     ) -> String {
         switch task {
@@ -93,24 +95,41 @@ nonisolated public struct PromptBuilder: Sendable {
             and add the label \
             `\(IssueLabel.blocked)`.
             """
-        case .code(let brief):
+        case .code(let brief, _):
             Self.codeInstructions(
                 brief: brief,
                 issue: issue.number,
+                baseBranch: repository.defaultBranch,
                 settings: settings
             )
+        case .fixConflicts(let pullRequest, let baseBranch):
+            """
+            Pull request #\(pullRequest) conflicts with `\(baseBranch)`. \
+            Fix that on the current branch (it is the pull request's \
+            branch): `git fetch`, then merge `origin/\(baseBranch)` into \
+            it. Keep the intent of both sides and change nothing else. \
+            Never rebase or force-push. Verify locally before you push: \
+            \(Self.verification(settings: settings)) Then commit and \
+            `git push`, and post one summary comment on the pull request \
+            with `gh pr comment \(pullRequest)`. If the right resolution \
+            is unclear, or Build or Test cannot be fixed, run \
+            `git merge --abort` if the merge is unfinished, push nothing \
+            broken, ask your question in an issue comment and add the \
+            label `\(IssueLabel.blocked)`.
+            """
         case .answerComment(let commentID):
             """
             Answer comment \(commentID) in a new comment. Be short and \
             concrete. Do not change code.
             """
-        case .prFeedback(let pullRequest, _):
+        case .prFeedback(let pullRequest, let baseBranch, _):
             """
             Pull request #\(pullRequest) has new review feedback, quoted \
             in the extra context. Address each item on the current branch \
             (it is the pull request's branch). Commit, then `git push`. \
-            Never force-push; if the branch conflicts with `origin/main`, \
-            merge `origin/main` into it. Do not resolve review threads. \
+            Never force-push; if the branch conflicts with \
+            `origin/\(baseBranch)`, merge `origin/\(baseBranch)` into it. \
+            Do not resolve review threads. \
             When done, post one summary comment on the pull request with \
             `gh pr comment \(pullRequest)`. For each item marked with a \
             file path that you addressed, end your final answer with a \
@@ -168,6 +187,7 @@ nonisolated public struct PromptBuilder: Sendable {
     private static func codeInstructions(
         brief: String?,
         issue: Int,
+        baseBranch: String,
         settings: RepositorySettings
     ) -> String {
         var text = """
@@ -184,8 +204,9 @@ nonisolated public struct PromptBuilder: Sendable {
             5. Verify locally before you push. \
             \(verification(settings: settings))
             6. Then `git push -u origin HEAD`. Never force-push. If the \
-            branch conflicts with `origin/main`, merge `origin/main` into \
-            it, resolve the conflicts and verify again.
+            branch conflicts with `origin/\(baseBranch)`, merge \
+            `origin/\(baseBranch)` into it, resolve the conflicts and verify \
+            again.
             7. Open a pull request that is ready for review, not a draft \
             (or keep the existing one and run `gh pr ready` on it). Its \
             body contains `Closes #\(issue)`, a short summary and what \

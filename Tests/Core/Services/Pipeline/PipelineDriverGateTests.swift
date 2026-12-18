@@ -462,6 +462,20 @@ struct PipelineDriverGateTests {
         #expect(roles(rig) == [.code])
     }
 
+    @Test func conflictingPullRequestReachesTheRunnerAsCode() async {
+        let rig = engineRig(
+            pullRequests: [
+                F.pullRequest(5, isDraft: false, mergeable: .conflicting)
+            ]
+        )
+        await run(rig)
+        #expect(roles(rig) == [.code])
+        #expect(
+            rig.workspace.runs.first?.task
+                == .fixConflicts(pullRequest: 5, baseBranch: "main")
+        )
+    }
+
     @Test(arguments: [
         PipelineDriverGateTests.outcome(exitCode: 1),
         PipelineDriverGateTests.outcome(exitCode: 1, timedOut: true)

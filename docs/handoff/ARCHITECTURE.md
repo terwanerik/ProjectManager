@@ -250,7 +250,8 @@ struct PipelineSnapshot
   cooldown: TimeInterval
 enum AgentTask: Hashable  // triageNew, triageComment(commentID: Int),
   // code(brief: String?, commentID: Int?), answerComment(commentID: Int),
-  // prFeedback(pullRequest: Int, commentIDs: [Int])
+  // prFeedback(pullRequest: Int, baseBranch: String, commentIDs: [Int]),
+  // fixConflicts(pullRequest: Int, baseBranch: String)
 enum PipelineAction: Hashable
   // startAgent(AgentRole, issue: Int, task: AgentTask)
   // setStatus(issue: Int, IssueStatus)

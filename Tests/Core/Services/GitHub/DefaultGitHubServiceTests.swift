@@ -230,7 +230,7 @@ struct DefaultGitHubServiceTests {
 
     @Test func decodesPullRequests() async throws {
         let json = """
-        {"data":{"repository":{"pullRequests":{"nodes":[
+        {"data":{"repository":{"closed":{"nodes":[]},"open":{"nodes":[
           {"number":9,"id":"PR_9","title":"P","headRefName":"b",
            "headRefOid":"sha","isDraft":true,"state":"OPEN",
            "commits":{"nodes":[{"commit":
@@ -249,9 +249,61 @@ struct DefaultGitHubServiceTests {
         #expect(pr.state == .open)
     }
 
+    @Test func decodesBaseBranchForkAndMergeable() async throws {
+        func decode(_ extra: String) async throws -> PullRequest {
+            let json = """
+            {"data":{"repository":{"closed":{"nodes":[]},"open":{"nodes":[
+              {"number":9,"id":"PR_9","title":"P","headRefName":"b",
+               "headRefOid":"sha","isDraft":false,"state":"OPEN",
+               "commits":{"nodes":[]}\(extra)}]}}}}
+            """
+            let (service, _) = service { _ in
+                MockHTTPClient.response(body: json)
+            }
+            return try #require(
+                try await service.pullRequests(in: repo).first
+            )
+        }
+        let conflicting = try await decode(
+            ",\"baseRefName\":\"develop\",\"isCrossRepository\":true,"
+                + "\"mergeable\":\"CONFLICTING\""
+        )
+        #expect(conflicting.baseBranch == "develop")
+        #expect(conflicting.isFromFork)
+        #expect(conflicting.mergeable == .conflicting)
+        let clean = try await decode(",\"mergeable\":\"MERGEABLE\"")
+        #expect(clean.mergeable == .mergeable)
+        let unknown = try await decode(",\"mergeable\":\"UNKNOWN\"")
+        #expect(unknown.mergeable == .unknown)
+        let missing = try await decode("")
+        #expect(missing.mergeable == .unknown)
+        #expect(missing.baseBranch == "main")
+        #expect(!missing.isFromFork)
+    }
+
+    @Test func joinsOpenAndClosedPullRequests() async throws {
+        let json = """
+        {"data":{"repository":{
+          "open":{"nodes":[
+            {"number":1,"id":"A","title":"P","headRefName":"b",
+             "headRefOid":"s","isDraft":false,"state":"OPEN",
+             "commits":{"nodes":[]}}]},
+          "closed":{"nodes":[
+            {"number":2,"id":"B","title":"P","headRefName":"c",
+             "headRefOid":"s","isDraft":false,"state":"MERGED",
+             "commits":{"nodes":[]}}]}}}}
+        """
+        let (service, _) = service { _ in
+            MockHTTPClient.response(body: json)
+        }
+        let all = try await service.pullRequests(in: repo)
+        #expect(all.map(\.number) == [1, 2])
+        #expect(all[1].state == .merged)
+    }
+
     @Test func decodesPullRequestFeedback() async throws {
         let json = """
-        {"data":{"repository":{"pullRequests":{"nodes":[
+        {"data":{"repository":{"closed":{"nodes":[]},"open":{"nodes":[
           {"number":9,"id":"PR_9","title":"P","headRefName":"b",
            "headRefOid":"sha","isDraft":false,"state":"OPEN",
            "commits":{"nodes":[]},
