@@ -1,8 +1,58 @@
 # Project Manager
 
-A macOS app that runs Claude Code agents on your GitHub issues: triage, code and PR feedback, and the Code agent builds and tests every change locally before it opens a pull request. Agent comments on GitHub are marked with 🤖.
+A macOS app that runs Claude Code agents on your GitHub issues.
 
-## Requirements
+## Why
+
+Project Manager turns your GitHub issue board into a relay of Claude Code agents, and you stay the reviewer. You file and prioritise issues. Triage analyses them. Code implements each one in its own worktree, and has Build and Test subagents verify it locally. The app then opens a pull request ready for review, and your review feedback goes back to Code. Agents never merge, close or assign. You merge.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board.png" alt="The board with issues in Backlog, Todo, In progress, In review and Done">
+</picture>
+
+## Screenshots
+
+*The screenshots show demo data.*
+
+**Agents:** every run, live, with its log.
+
+<img src="docs/images/agents.png" alt="The Agents view with running, queued and recent runs" width="800">
+
+**Coordinator:** ask what is waiting on you, or change settings in plain words.
+
+<img src="docs/images/coordinator.png" alt="The Coordinator chat" width="800">
+
+**Issue inspector:** stage progress, the agent's question, and the comments.
+
+<img src="docs/images/inspector.png" alt="The issue inspector with an open question from Code" width="320">
+
+## How it works
+
+1. A new issue lands in Backlog. Triage writes an analysis into the issue, sets its type and marks it `ready`. If it has a blocking question, it asks and marks it `blocked`.
+2. You move the issue to Todo. A Todo issue that is not yet `ready` is triaged first.
+3. Code takes the top Todo issue, sets it In progress and works on a branch in its own worktree.
+4. Build, then Test, run as subagents of Code, locally, with the commands from the repository's settings. Code fixes what they report until both pass.
+5. Code opens a pull request ready for review, and the issue moves to In review. Review feedback and comments go back to Code (or to a reply, when a comment only needs an answer).
+6. You merge. The issue closes and lands in Done.
+
+You stay in control:
+
+- Drag cards to reorder Todo. Code takes the top one first.
+- Use the card menu to run Triage or Code by hand.
+- Stop an agent, or close an issue as won't fix, from the card menu.
+- When an agent has a question, the issue shows Needs You. Answer in the inspector, or reply on GitHub.
+
+## Install
+
+1. Download `ProjectManager-<version>.dmg` from the [latest release](https://github.com/terwanerik/ProjectManager/releases/latest).
+2. Open it and drag Project Manager to Applications.
+3. On first launch, the Set Up window checks the requirements and shows the commands that fix what is missing.
+4. Add a repository by choosing its local clone.
+
+The app updates itself (Sparkle). Choose "Check for Updates…" in the app menu to check now.
+
+Requirements:
 
 - macOS 26 or later
 - Homebrew (https://brew.sh), used by the install commands below
@@ -14,16 +64,18 @@ A macOS app that runs Claude Code agents on your GitHub issues: triage, code and
 
 ## Getting started
 
-1. Open the app. The Set Up window checks everything above and shows how to fix what is missing. Reopen it any time from the app menu with Check Setup.
-2. Add a repository by choosing its local folder.
+1. Open the app. Reopen the Set Up window any time from the app menu with Check Setup.
+2. Add a repository by choosing its local clone.
 3. Open the repository's settings and check the build and test commands (detected from the project; if left empty, the agent uses the commands in the repository's CLAUDE.md).
-4. Put an issue on the board. Triage analyses it, then Code implements it, runs Build and Test subagents until both pass, and opens a pull request ready for review. Review feedback on the pull request goes back to Code.
+4. Put an issue on the board. Triage analyses it, then Code implements it, runs Build and Test subagents until both pass, and opens a pull request ready for review. Review feedback on the pull request goes back to Code. Agent comments on GitHub are marked with 🤖.
 
 ## Safety
 
 - Agents run with a fixed permission list: tools not on it are denied, and merge, close, assign, `gh api`, curl/wget, force-push and pushes to main/master are blocked.
 - Agents never merge, close or assign.
 - Agents ignore your own Claude Code hooks and plugins, and each works in its own worktree.
+
+---
 
 ## Building from source
 
