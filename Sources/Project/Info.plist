@@ -14,6 +14,6 @@
 	<key>SUFeedURL</key>
 	<string>https://github.com/terwanerik/ProjectManager/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>REPLACE_WITH_SPARKLE_PUBLIC_KEY</string>
+	<string>mhR3B3rwP1iBm2X7V7Z/SnzMQBy2cHARA96Tizve7EE=</string>
 </dict>
 </plist>
