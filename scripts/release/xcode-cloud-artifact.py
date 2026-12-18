@@ -100,14 +100,19 @@ def main():
     if run["attributes"].get("completionStatus") != "SUCCEEDED":
         sys.exit(f"error: Xcode Cloud run ended {run['attributes'].get('completionStatus')}")
 
-    action = xcode_cloud.pick_archive_action(get_json(f"/v1/ciBuildRuns/{run['id']}/actions"))
-    if action is None:
-        sys.exit("error: no ARCHIVE action in the run")
-    artifact = xcode_cloud.pick_stapled_artifact(
-        get_json(f"/v1/ciBuildActions/{action['id']}/artifacts")
+    archives = xcode_cloud.pick_archive_actions(
+        get_json(f"/v1/ciBuildRuns/{run['id']}/actions")
     )
+    if not archives:
+        sys.exit("error: no ARCHIVE action in the run")
+    artifacts = []
+    for action in archives:
+        artifacts.extend(get_json(f"/v1/ciBuildActions/{action['id']}/artifacts")["data"])
+    for a in artifacts:
+        print(f"Artifact: {a['attributes'].get('fileType')} {a['attributes'].get('fileName')}")
+    artifact = xcode_cloud.pick_notarized_artifact(artifacts)
     if artifact is None:
-        sys.exit("error: no STAPLED_NOTARIZED_ARCHIVE artifact (is notarization on?)")
+        sys.exit("error: no notarized app among the artifacts above")
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     # The download URL is pre-signed, so no Authorization header.

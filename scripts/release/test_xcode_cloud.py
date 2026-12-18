@@ -27,21 +27,36 @@ class PickTests(unittest.TestCase):
         self.assertIsNone(xcode_cloud.pick_build_run({"data": [run("1", "bbb")]}, "aaa", "v1"))
         self.assertIsNone(xcode_cloud.pick_build_run({}, "aaa", "v1"))
 
-    def test_archive_action(self):
+    def test_archive_actions(self):
         actions = {"data": [
-            {"id": "a", "attributes": {"actionType": "BUILD"}},
-            {"id": "b", "attributes": {"actionType": "ARCHIVE"}},
+            {"id": "a", "attributes": {"actionType": "ARCHIVE"}},
+            {"id": "b", "attributes": {"actionType": "BUILD"}},
+            {"id": "c", "attributes": {"actionType": "ARCHIVE"}},
         ]}
-        self.assertEqual(xcode_cloud.pick_archive_action(actions)["id"], "b")
-        self.assertIsNone(xcode_cloud.pick_archive_action({"data": []}))
+        ids = [x["id"] for x in xcode_cloud.pick_archive_actions(actions)]
+        self.assertEqual(ids, ["a", "c"])
+        self.assertEqual(xcode_cloud.pick_archive_actions({"data": []}), [])
 
-    def test_stapled_artifact(self):
-        artifacts = {"data": [
-            {"id": "a", "attributes": {"fileType": "ARCHIVE"}},
+    def test_notarized_prefers_file_type(self):
+        artifacts = [
+            {"id": "a", "attributes": {"fileType": "ARCHIVE", "fileName": "X Notarized.zip"}},
             {"id": "b", "attributes": {"fileType": "STAPLED_NOTARIZED_ARCHIVE"}},
-        ]}
-        self.assertEqual(xcode_cloud.pick_stapled_artifact(artifacts)["id"], "b")
-        self.assertIsNone(xcode_cloud.pick_stapled_artifact({"data": artifacts["data"][:1]}))
+        ]
+        self.assertEqual(xcode_cloud.pick_notarized_artifact(artifacts)["id"], "b")
+
+    def test_notarized_falls_back_to_file_name(self):
+        artifacts = [{"id": "a", "attributes": {
+            "fileType": "ARCHIVE_EXPORT",
+            "fileName": "Project Manager 0.0.1 (5) Notarized App.zip",
+        }}]
+        self.assertEqual(xcode_cloud.pick_notarized_artifact(artifacts)["id"], "a")
+
+    def test_notarized_none(self):
+        plain = [{"id": "a", "attributes": {
+            "fileType": "ARCHIVE", "fileName": "Project Manager.xcarchive.zip",
+        }}]
+        self.assertIsNone(xcode_cloud.pick_notarized_artifact([]))
+        self.assertIsNone(xcode_cloud.pick_notarized_artifact(plain))
 
 
 if __name__ == "__main__":

@@ -24,15 +24,21 @@ def pick_build_run(runs_json, sha, tag):
     return matches[0] if matches else None
 
 
-def pick_archive_action(actions_json):
-    for action in actions_json.get("data", []):
-        if action.get("attributes", {}).get("actionType") == "ARCHIVE":
-            return action
-    return None
+def pick_archive_actions(actions_json):
+    return [
+        action
+        for action in actions_json.get("data", [])
+        if action.get("attributes", {}).get("actionType") == "ARCHIVE"
+    ]
 
 
-def pick_stapled_artifact(artifacts_json):
-    for artifact in artifacts_json.get("data", []):
+def pick_notarized_artifact(artifacts):
+    """The fileName fallback exists because the API's fileType for the notarized app was not STAPLED_NOTARIZED_ARCHIVE in a real run."""
+    for artifact in artifacts:
         if artifact.get("attributes", {}).get("fileType") == "STAPLED_NOTARIZED_ARCHIVE":
+            return artifact
+    for artifact in artifacts:
+        name = (artifact.get("attributes", {}).get("fileName") or "").lower()
+        if "notarized" in name and name.endswith(".zip"):
             return artifact
     return None
