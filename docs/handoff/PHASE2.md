@@ -280,7 +280,8 @@ Folders: `Sources/Core/Services/Pipeline/` (new files only),
      `setReadyForReview`.
   8. New comment (not in `processedCommentIDs`, no `AgentMarker`, author in
      `allowedUsers`) on an issue → `startAgent(.triage,
-     .triageComment(id))` + `markProcessed`; comments from others →
+     .triageComment(id))` (the driver marks the comment processed when the
+     run launches and gives it back if the run fails); comments from others →
      `markProcessed` only. Agent-marked comments → `markProcessed` only.
   9. Never emit merge/close/assign (there are no such actions).
   Publish never starts unless `autoPublish`.

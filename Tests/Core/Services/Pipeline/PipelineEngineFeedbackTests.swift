@@ -8,11 +8,13 @@ struct PipelineEngineFeedbackTests {
     private func snapshot(
         _ feedback: [ProjectManager.Comment],
         issue: ProjectManager.Issue = F.issue(1, status: .inReview),
+        comments: [ProjectManager.Comment] = [],
         runs: [AgentRun] = [],
         processed: Set<Int> = []
     ) -> PipelineSnapshot {
         F.snapshot(
             issues: [issue],
+            comments: [1: comments],
             pullRequests: [
                 F.pullRequest(5, isDraft: false, feedback: feedback)
             ],
@@ -31,9 +33,56 @@ struct PipelineEngineFeedbackTests {
                         .code,
                         issue: 1,
                         task: .prFeedback(pullRequest: 5, commentIDs: [10])
-                    ),
-                    .markProcessed(commentID: 10)
+                    )
                 ]
+        )
+    }
+
+    @Test func olderCodeRunsDoNotStopNewFeedback() {
+        let runs = (0..<3).map { _ in F.run(.code, .succeeded, age: 1000) }
+        let actions = F.actions(
+            snapshot([F.comment(10, path: "A.swift")], runs: runs)
+        )
+        #expect(
+            actions.contains(
+                .startAgent(
+                    .code,
+                    issue: 1,
+                    task: .prFeedback(pullRequest: 5, commentIDs: [10])
+                )
+            )
+        )
+    }
+
+    @Test func failedRunsAfterTheFeedbackAskAndBlock() {
+        let runs = (0..<3).map { _ in F.run(.code, .failed, age: -100) }
+        let actions = F.actions(
+            snapshot([F.comment(10, path: "A.swift")], runs: runs)
+        )
+        #expect(actions.count == 2)
+        guard case .askUser(let question) = actions[0] else {
+            Testing.Issue.record("Expected a question")
+            return
+        }
+        #expect(question.issueNumber == 1)
+        #expect(actions[1] == .addLabel(issue: 1, "blocked"))
+    }
+
+    @Test func pendingIssueCommentGoesToTriageBeforeTheFeedback() {
+        let actions = F.actions(
+            snapshot(
+                [F.comment(10, path: "A.swift")],
+                comments: [F.comment(11)]
+            )
+        )
+        #expect(
+            actions == [
+                .startAgent(
+                    .triage,
+                    issue: 1,
+                    task: .triageComment(commentID: 11)
+                )
+            ]
         )
     }
 

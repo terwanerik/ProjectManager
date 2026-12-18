@@ -77,7 +77,8 @@ enum PipelineFixtures {
         _ role: AgentRole,
         _ state: RunState,
         issue: Int = 1,
-        age: TimeInterval = 10
+        age: TimeInterval = 10,
+        task: AgentTask? = nil
     ) -> AgentRun {
         AgentRun(
             id: UUID(),
@@ -89,7 +90,8 @@ enum PipelineFixtures {
             sessionID: UUID(),
             attempt: 1,
             startedAt: now.addingTimeInterval(-age),
-            summary: ""
+            summary: "",
+            task: task
         )
     }
 

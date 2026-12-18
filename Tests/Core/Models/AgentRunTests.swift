@@ -19,4 +19,41 @@ struct AgentRunTests {
         #expect(decoded.stopReason == nil)
         #expect(decoded.resumedAt == nil)
     }
+
+    private func json(_ run: AgentRun) throws -> [String: Any] {
+        let data = try JSONEncoder().encode(run)
+        return try #require(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+    }
+
+    private func decode(_ json: [String: Any]) throws -> AgentRun {
+        try JSONDecoder().decode(
+            AgentRun.self,
+            from: JSONSerialization.data(withJSONObject: json)
+        )
+    }
+
+    @Test func runWithoutTaskDecodes() throws {
+        var object = try json(PipelineFixtures.run(.code, .failed))
+        object.removeValue(forKey: "task")
+        #expect(try decode(object).task == nil)
+    }
+
+    @Test func runWithUnknownTaskDecodes() throws {
+        var object = try json(PipelineFixtures.run(.code, .failed))
+        object["task"] = ["futureTask": [String: Int]()]
+        let decoded = try decode(object)
+        #expect(decoded.task == nil)
+        #expect(decoded.role == .code)
+    }
+
+    @Test func taskSurvivesARoundTrip() throws {
+        let run = PipelineFixtures.run(
+            .code,
+            .running,
+            task: .code(brief: "Fix", commentID: 7)
+        )
+        #expect(try decode(json(run)) == run)
+    }
 }
