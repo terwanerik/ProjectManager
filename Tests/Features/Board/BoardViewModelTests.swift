@@ -77,7 +77,8 @@ struct BoardViewModelTests {
         questions: [Question] = [],
         pullRequests: [PullRequest] = [],
         github: MockGitHubService? = nil,
-        store: MockSettingsStore = MockSettingsStore()
+        store: MockSettingsStore = MockSettingsStore(),
+        sync: MockIssueSyncService? = nil
     ) -> (DefaultBoardViewModel, Workspace, MockGitHubService) {
         let github = github ?? MockGitHubService(issues: [repo.id: issues])
         let workspace = Workspace(
@@ -92,7 +93,8 @@ struct BoardViewModelTests {
             workspace: workspace,
             repository: repo,
             github: github,
-            settingsStore: store
+            settingsStore: store,
+            sync: sync ?? MockIssueSyncService()
         )
         return (viewModel, workspace, github)
     }
@@ -118,6 +120,35 @@ struct BoardViewModelTests {
         #expect(columns.map(\.count) == [1, 2, 1, 0, 1])
         #expect(columns[1].cards.map(\.number) == [2, 3])
         #expect(columns.map(\.showsAdd) == [true, true, false, false, false])
+    }
+
+    @Test func refreshForcesASyncOfTheRepository() async {
+        let sync = MockIssueSyncService()
+        let (viewModel, _, _) = make(issues: [], sync: sync)
+        await viewModel.refresh()
+        #expect(sync.refreshes.map(\.0) == [repo.id])
+        #expect(sync.refreshes.map(\.1) == [true])
+        #expect(!viewModel.isRefreshing)
+    }
+
+    @Test func refreshIsBusyAndNotReentrant() async {
+        let sync = MockIssueSyncService()
+        var held: CheckedContinuation<Void, Never>?
+        sync.gate = { await withCheckedContinuation { held = $0 } }
+        let (viewModel, _, _) = make(issues: [], sync: sync)
+        let first = Task { await viewModel.refresh() }
+        for _ in 0..<1000 where held == nil {
+            await Task.yield()
+        }
+        #expect(viewModel.isRefreshing)
+        // A second sync would replace the continuation and hang the first.
+        sync.gate = nil
+        await viewModel.refresh()
+        #expect(sync.refreshes.count == 1)
+        #expect(viewModel.isRefreshing)
+        held?.resume()
+        await first.value
+        #expect(!viewModel.isRefreshing)
     }
 
     @Test func closedToggleAddsColumns() {

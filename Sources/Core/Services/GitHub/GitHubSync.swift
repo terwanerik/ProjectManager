@@ -4,7 +4,7 @@ import OSLog
 /// Pulls GitHub into the `Workspace`. GitHub is the truth; running agents
 /// and their logs are never touched.
 @MainActor
-public final class GitHubSync {
+public final class GitHubSync: IssueSyncService {
     private let workspace: Workspace
     private let github: any GitHubService
     private let collaboratorInterval: TimeInterval
@@ -14,6 +14,8 @@ public final class GitHubSync {
     /// `updatedAt` of each issue when its comments last loaded fully.
     private var commentsFetchedFor: [String: [Int: Date]] = [:]
     private var tasks: [String: Task<Void, Never>] = [:]
+    /// The running refresh of each repository, so none overlap.
+    private var inFlight: [String: Task<Void, Never>] = [:]
     private var isLoadingAccount = false
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
@@ -53,16 +55,24 @@ public final class GitHubSync {
     }
 
     public func refresh(_ repository: Repository) async {
-        do {
-            try await refreshIssues(repository)
-            workspace.pullRequests[repository.id] = try await github
-                .pullRequests(in: repository)
-            try await refreshCollaborators(repository)
-            workspace.connection = .online
-            workspace.syncErrors[repository.id] = nil
-        } catch {
-            apply(error, for: repository.id)
+        await refresh(repository, force: false)
+    }
+
+    /// An unforced call joins a running refresh. A forced one waits for it,
+    /// then syncs again without the cached ETag.
+    public func refresh(_ repository: Repository, force: Bool) async {
+        let id = repository.id
+        while let running = inFlight[id] {
+            await running.value
+            if !force { return }
         }
+        // The task clears its own slot, so waiters never see it finished.
+        let task = Task {
+            await self.sync(repository, force: force)
+            self.inFlight[id] = nil
+        }
+        inFlight[id] = task
+        await task.value
     }
 
     /// Starts one polling loop per tracked repository. Safe to call again.
@@ -106,6 +116,20 @@ public final class GitHubSync {
     }
 
     // MARK: Private
+
+    private func sync(_ repository: Repository, force: Bool) async {
+        if force { etags[repository.id] = nil }
+        do {
+            try await refreshIssues(repository)
+            workspace.pullRequests[repository.id] = try await github
+                .pullRequests(in: repository)
+            try await refreshCollaborators(repository)
+            workspace.connection = .online
+            workspace.syncErrors[repository.id] = nil
+        } catch {
+            apply(error, for: repository.id)
+        }
+    }
 
     private func refreshIssues(
         _ repository: Repository

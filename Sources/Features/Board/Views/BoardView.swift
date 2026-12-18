@@ -40,6 +40,9 @@ public struct BoardView<Model: BoardViewModel>: View {
         }
         .toolbar {
             ToolbarItem {
+                RefreshButton(viewModel: viewModel)
+            }
+            ToolbarItem {
                 Toggle(
                     viewModel.text.showClosed,
                     isOn: $viewModel.showsClosed
@@ -89,6 +92,29 @@ private struct LoadingOverlay: View {
             }
         }
         .padding(Padding.l)
+    }
+}
+
+private struct RefreshButton<Model: BoardViewModel>: View {
+    let viewModel: Model
+
+    var body: some View {
+        Button {
+            Task { await viewModel.refresh() }
+        } label: {
+            if viewModel.isRefreshing {
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityLabel(viewModel.text.refresh)
+            } else {
+                Label(
+                    viewModel.text.refresh,
+                    image: GlyphName.refresh.assetName
+                )
+            }
+        }
+        .disabled(viewModel.isRefreshing)
+        .help(viewModel.text.refresh)
     }
 }
 

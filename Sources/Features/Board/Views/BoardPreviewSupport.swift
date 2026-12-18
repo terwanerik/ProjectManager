@@ -11,7 +11,8 @@ public enum BoardPreviewSupport {
             workspace: workspace,
             repository: repository,
             github: MockGitHubService(),
-            settingsStore: MockSettingsStore()
+            settingsStore: MockSettingsStore(),
+            sync: MockIssueSyncService()
         )
     }
 

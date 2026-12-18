@@ -9,6 +9,7 @@ public struct ShellCommands {
     /// Nil until the Board reports a selected issue; disables the command.
     public var moveToTodo: (() -> Void)?
     public var search: () -> Void
+    public var refresh: () -> Void
 
     public init(
         select: @escaping (RepositorySection) -> Void,
@@ -16,7 +17,8 @@ public struct ShellCommands {
         toggleInspector: @escaping () -> Void,
         togglePause: @escaping () -> Void,
         moveToTodo: (() -> Void)? = nil,
-        search: @escaping () -> Void
+        search: @escaping () -> Void,
+        refresh: @escaping () -> Void
     ) {
         self.select = select
         self.newIssue = newIssue
@@ -24,6 +26,7 @@ public struct ShellCommands {
         self.togglePause = togglePause
         self.moveToTodo = moveToTodo
         self.search = search
+        self.refresh = refresh
     }
 }
 

@@ -99,7 +99,10 @@ public final class DefaultShellViewModel: ShellViewModel {
             moveToTodo: backlogSelection.map { number in
                 { [weak self] in self?.board.moveToTodo(number) }
             },
-            search: { [weak self] in self?.isSearchPresented = true }
+            search: { [weak self] in self?.isSearchPresented = true },
+            refresh: { [weak self] in
+                Task { await self?.board.refresh() }
+            }
         )
     }
 
@@ -224,7 +227,8 @@ public final class MockShellViewModel: ShellViewModel {
             newIssue: {},
             toggleInspector: {},
             togglePause: {},
-            search: {}
+            search: {},
+            refresh: {}
         )
     }
 

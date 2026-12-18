@@ -30,6 +30,10 @@ public struct BoardText {
         localized: "Board.NewIssue.Cancel",
         defaultValue: "Cancel"
     )
+    public var refresh = String(
+        localized: "Board.Toolbar.Refresh",
+        defaultValue: "Refresh"
+    )
     public var showClosed = String(
         localized: "Board.Toolbar.ShowClosed",
         defaultValue: "Show Closed"

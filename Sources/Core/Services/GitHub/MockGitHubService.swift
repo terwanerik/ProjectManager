@@ -21,6 +21,8 @@ public actor MockGitHubService: GitHubService {
     public var branchHead = BranchHead(name: "main", sha: "base-sha")
     public var pullRequestURL = URL(string: "https://github.com/o/r/pull/1")!
     public private(set) var calls: [String] = []
+    /// The ETag passed to each `issues(in:etag:)` call.
+    public private(set) var issueETags: [String?] = []
 
     public init(
         user: String = "terwanerik",
@@ -104,6 +106,7 @@ public actor MockGitHubService: GitHubService {
         in repository: Repository,
         etag: String?
     ) async throws(GitHubError) -> IssuePage {
+        issueETags.append(etag)
         try record("issues \(repository.id)")
         await issuesGate?()
         return IssuePage(
