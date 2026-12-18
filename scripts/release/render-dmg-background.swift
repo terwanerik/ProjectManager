@@ -33,8 +33,8 @@ struct Background: View {
                 RoundedRectangle(cornerRadius: 18)
                     .strokeBorder(Color(hex: 0xDCDCE1), lineWidth: 1)
             )
-            .frame(width: 168, height: 168)
-            .position(x: centerX, y: 200)
+            .frame(width: 184, height: 212)
+            .position(x: centerX, y: 214)
     }
 
     var body: some View {
@@ -52,11 +52,11 @@ struct Background: View {
             Text("Drag Project Manager to Applications")
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Color(hex: 0x1D1D1F))
-                .position(x: 320, y: 58)
+                .position(x: 320, y: 42)
             Text("Updates install automatically.")
                 .font(.system(size: 13))
                 .foregroundStyle(Color(hex: 0x5C5C63))
-                .position(x: 320, y: 82)
+                .position(x: 320, y: 66)
         }
         .frame(width: 640, height: 400)
     }
