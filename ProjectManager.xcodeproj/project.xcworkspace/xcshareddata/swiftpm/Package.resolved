@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "git@github.com:terwanerik/Commons.git",
       "state" : {
-        "revision" : "92443cac73963ff164babb2bb6d8eb0ef8dd181b",
-        "version" : "0.2.3"
+        "revision" : "ce020b2ee28b0c9587d070b3937695b6770216e8",
+        "version" : "0.2.4"
       }
     }
   ],
