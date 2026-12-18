@@ -12,6 +12,8 @@ public actor MockGitHubService: GitHubService {
     public var error: GitHubError?
     /// Fails only `comments(on:in:)`.
     public var commentsError: GitHubError?
+    /// Fails only `closeIssue(...)`.
+    public var closeError: GitHubError?
     /// Fails only `putFile(...)`.
     public var putFileError: GitHubError?
     /// Awaited by `issues(in:etag:)`, to hold a sync open.
@@ -66,6 +68,9 @@ public actor MockGitHubService: GitHubService {
     public func setError(_ error: GitHubError?) { self.error = error }
     public func setCommentsError(_ error: GitHubError?) {
         commentsError = error
+    }
+    public func setCloseError(_ error: GitHubError?) {
+        closeError = error
     }
     public func setPutFileError(_ error: GitHubError?) {
         putFileError = error
@@ -165,6 +170,15 @@ public actor MockGitHubService: GitHubService {
     ) async throws(GitHubError) {
         try record("removeLabel \(repository.id)#\(issue) \(label)")
         mutate(repository.id, issue) { $0.labels.removeAll { $0 == label } }
+    }
+
+    public func closeIssue(
+        _ number: Int,
+        reason: IssueCloseReason,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        try record("closeIssue \(repository.id)#\(number) \(reason.rawValue)")
+        if let closeError { throw closeError }
     }
 
     public func postComment(

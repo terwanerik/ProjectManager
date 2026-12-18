@@ -134,24 +134,15 @@ private struct ColumnView<Model: BoardViewModel>: View {
             isTargeted: viewModel.dropTarget == column.status
         ) {
             ForEach(column.cards) { card in
-                IssueCard(
-                    content: card,
-                    isSelected: viewModel.selectedIssueNumber == card.number
+                CardRow(
+                    card: card,
+                    column: column,
+                    viewModel: viewModel
                 )
-                .onTapGesture { viewModel.select(card.number) }
-                .accessibilityAddTraits(.isButton)
-                .draggable(viewModel.dragItem(for: card.number))
-                .contextMenu {
-                    CardMenu(
-                        number: card.number,
-                        status: column.status,
-                        viewModel: viewModel
-                    )
-                }
             }
         }
         .dropDestination(for: IssueDragItem.self) { items, _ in
-            viewModel.drop(items, on: column.status)
+            viewModel.drop(items, on: column.status, before: nil)
         } isTargeted: { isTargeted in
             if isTargeted {
                 viewModel.dropTarget = column.status
@@ -162,9 +153,42 @@ private struct ColumnView<Model: BoardViewModel>: View {
     }
 }
 
+private struct CardRow<Model: BoardViewModel>: View {
+    let card: IssueCardContent
+    let column: BoardColumnContent
+    let viewModel: Model
+
+    var body: some View {
+        let content = IssueCard(
+            content: card,
+            isSelected: viewModel.selectedIssueNumber == card.number
+        )
+        .onTapGesture { viewModel.select(card.number) }
+        .accessibilityAddTraits(.isButton)
+        .draggable(viewModel.dragItem(for: card.number))
+        .contextMenu {
+            CardMenu(
+                number: card.number,
+                status: column.status,
+                firstTodo: column.cards.first?.number,
+                viewModel: viewModel
+            )
+        }
+        if column.status == .todo {
+            content.dropDestination(for: IssueDragItem.self) { items, _ in
+                viewModel.drop(items, on: .todo, before: card.number)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 private struct CardMenu<Model: BoardViewModel>: View {
     let number: Int
     let status: IssueStatus
+    /// The first Todo card, where "Move to top" inserts before.
+    let firstTodo: Int?
     let viewModel: Model
     @Environment(\.openURL) private var openURL
 
@@ -173,11 +197,35 @@ private struct CardMenu<Model: BoardViewModel>: View {
             Button(viewModel.text.moveToTodo) {
                 viewModel.moveToTodo(number)
             }
+        } else {
+            Button(viewModel.text.moveToTop) {
+                viewModel.moveInQueue(number, before: firstTodo)
+            }
+            Button(viewModel.text.moveToBottom) {
+                viewModel.moveInQueue(number, before: nil)
+            }
+        }
+        if viewModel.canStopAgent(on: number) {
+            Button(viewModel.text.stopAgent) {
+                Task { await viewModel.stopAgent(on: number) }
+            }
+        }
+        if !Self.closedStatuses.contains(status) {
+            Button(viewModel.text.close) {
+                Task { await viewModel.close(number, reason: .completed) }
+            }
+            Button(viewModel.text.closeNotPlanned) {
+                Task { await viewModel.close(number, reason: .notPlanned) }
+            }
         }
         if let url = viewModel.url(for: number) {
             Button(viewModel.text.openOnGitHub) { openURL(url) }
         }
         Button(viewModel.text.copyLink) { viewModel.copyLink(of: number) }
+    }
+
+    private static var closedStatuses: Set<IssueStatus> {
+        [.done, .notPlanned, .duplicate]
     }
 }
 

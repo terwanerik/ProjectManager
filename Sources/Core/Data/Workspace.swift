@@ -62,7 +62,8 @@ public final class Workspace {
 
     // MARK: Derived
 
-    /// Todo keeps the given order (it is the queue); others: newest first.
+    /// Todo is the queue: your saved order first, then oldest first.
+    /// Others: newest first.
     public func issues(
         in repositoryID: String,
         status: IssueStatus
@@ -70,7 +71,12 @@ public final class Workspace {
         let matching = (issues[repositoryID] ?? []).filter {
             $0.status == status
         }
-        guard status != .todo else { return matching }
+        guard status != .todo else {
+            return TodoQueue.ordered(
+                matching,
+                by: settings(for: repositoryID).queueOrder ?? []
+            )
+        }
         return matching.sorted { $0.updatedAt > $1.updatedAt }
     }
 
@@ -121,6 +127,18 @@ public final class Workspace {
 
     public func activeRuns(in repositoryID: String) -> [AgentRun] {
         runs.filter { $0.repositoryID == repositoryID && $0.state.isActive }
+    }
+
+    /// Marks an active run as stopped by you; the driver keeps that state
+    /// when the process ends. Other runs are left alone.
+    public func markStoppedByUser(_ id: UUID, at date: Date) {
+        guard
+            let index = runs.firstIndex(where: { $0.id == id }),
+            runs[index].state.isActive
+        else { return }
+        runs[index].state = .stopped
+        runs[index].stopReason = .user
+        runs[index].endedAt = date
     }
 
     public var questionCount: Int { questions.count }

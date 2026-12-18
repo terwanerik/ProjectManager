@@ -32,6 +32,11 @@ nonisolated public protocol GitHubService: Sendable {
         from issue: Int,
         in repository: Repository
     ) async throws(GitHubError)
+    func closeIssue(
+        _ number: Int,
+        reason: IssueCloseReason,
+        in repository: Repository
+    ) async throws(GitHubError)
     func postComment(
         _ body: String,
         on issue: Int,

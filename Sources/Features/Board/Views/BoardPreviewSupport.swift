@@ -12,7 +12,8 @@ public enum BoardPreviewSupport {
             repository: repository,
             github: MockGitHubService(),
             settingsStore: MockSettingsStore(),
-            sync: MockIssueSyncService()
+            sync: MockIssueSyncService(),
+            runner: MockAgentRunner()
         )
     }
 

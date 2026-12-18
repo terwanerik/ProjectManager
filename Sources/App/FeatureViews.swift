@@ -20,7 +20,8 @@ public enum FeatureViews {
             repository: repository,
             github: environment.github,
             settingsStore: environment.settingsStore,
-            sync: environment.sync
+            sync: environment.sync,
+            runner: environment.agentRunner
         )
     }
 

@@ -128,7 +128,10 @@ nonisolated private struct PipelinePass {
     /// first: it was already started.
     private mutating func startCode() {
         let stalled = snapshot.issues.filter { $0.status == .inProgress }
-        let todo = snapshot.issues.filter { $0.status == .todo }
+        let todo = TodoQueue.ordered(
+            snapshot.issues.filter { $0.status == .todo },
+            by: snapshot.settings.queueOrder ?? []
+        )
         for issue in stalled + todo {
             guard
                 isAllowed(issue),
