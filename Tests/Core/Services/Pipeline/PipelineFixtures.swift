@@ -56,7 +56,6 @@ enum PipelineFixtures {
         isDraft: Bool = true,
         state: PullRequestState = .open,
         checks: CheckState = .none,
-        files: [String] = ["Sources/A.swift"],
         feedback: [ProjectManager.Comment] = []
     ) -> PullRequest {
         PullRequest(
@@ -70,7 +69,6 @@ enum PipelineFixtures {
             state: state,
             checks: checks,
             issueNumber: issue,
-            changedFiles: files,
             feedback: feedback
         )
     }

@@ -32,7 +32,7 @@ struct SetupViewModelTests {
 
     @Test func runChecksFillsChecks() async {
         let model = makeModel([
-            check(.jq, required: true, status: .ok(detail: "")),
+            check(.claudeCode, required: true, status: .ok(detail: "")),
         ])
         #expect(!model.hasRun)
         await model.runChecks()
@@ -43,18 +43,18 @@ struct SetupViewModelTests {
 
     @Test func splitsAndHidesNotApplicable() async {
         let model = makeModel([
-            check(.jq, required: true, status: .ok(detail: "")),
+            check(.claudeCode, required: true, status: .ok(detail: "")),
             check(.xcode, required: false, status: .warning(detail: "")),
             check(.commitSigning, required: false, status: .notApplicable),
         ])
         await model.runChecks()
-        #expect(model.requiredChecks.map(\.id) == [.jq])
+        #expect(model.requiredChecks.map(\.id) == [.claudeCode])
         #expect(model.optionalChecks.map(\.id) == [.xcode])
     }
 
     @Test func readyState() async {
         let model = makeModel([
-            check(.jq, required: true, status: .ok(detail: "")),
+            check(.claudeCode, required: true, status: .ok(detail: "")),
             check(.xcode, required: false, status: .warning(detail: "")),
         ])
         await model.runChecks()
@@ -65,7 +65,7 @@ struct SetupViewModelTests {
 
     @Test func missingState() async {
         let model = makeModel([
-            check(.jq, required: true, status: .missing(detail: "")),
+            check(.claudeCode, required: true, status: .missing(detail: "")),
             check(.gitHubCLI, required: true, status: .missing(detail: "")),
         ])
         await model.runChecks()

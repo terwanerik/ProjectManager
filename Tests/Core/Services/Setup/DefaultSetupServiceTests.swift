@@ -78,4 +78,105 @@ struct DefaultSetupServiceTests {
         let calls = await runner.calls
         #expect(!calls.contains { $0.hasPrefix("gh ") })
     }
+
+    private static func sshOutputs(
+        program: ProcessOutput,
+        keys: ProcessOutput
+    ) -> [String: ProcessOutput] {
+        var outputs = Self.outputs()
+        outputs["git config --global --get commit.gpgsign"] =
+            ProcessOutput(status: 0, stdout: "true\n", stderr: "")
+        outputs["git config --global --get gpg.format"] =
+            ProcessOutput(status: 0, stdout: "ssh\n", stderr: "")
+        outputs["git config --global --get gpg.ssh.program"] = program
+        outputs["ssh-add -L"] = keys
+        return outputs
+    }
+
+    private static let noProgram = ProcessOutput(
+        status: 1,
+        stdout: "",
+        stderr: ""
+    )
+
+    private static func signing(
+        _ checks: [SetupCheck]
+    ) -> SetupCheck? {
+        checks.first { $0.id == .commitSigning }
+    }
+
+    @Test func sshSigningWithLoadedKeyIsOk() async {
+        let service = DefaultSetupService(
+            runner: MockProcessRunner(outputs: Self.sshOutputs(
+                program: Self.noProgram,
+                keys: ProcessOutput(
+                    status: 0,
+                    stdout: "ssh-ed25519 AAAA key\n",
+                    stderr: ""
+                )
+            )),
+            locator: NamedLocator()
+        )
+        let check = Self.signing(await service.runChecks())
+        #expect(check?.status == .ok(detail: "SSH signing"))
+        #expect(check?.fix == nil)
+    }
+
+    @Test func sshSigningWithoutKeyWarnsWithFix() async {
+        let service = DefaultSetupService(
+            runner: MockProcessRunner(outputs: Self.sshOutputs(
+                program: Self.noProgram,
+                keys: ProcessOutput(
+                    status: 1,
+                    stdout: "",
+                    stderr: "The agent has no identities."
+                )
+            )),
+            locator: NamedLocator()
+        )
+        let check = Self.signing(await service.runChecks())
+        guard case .warning = check?.status else {
+            Issue.record("Expected a warning, got \(String(describing: check))")
+            return
+        }
+        #expect(
+            check?.fix?.commands
+                == ["ssh-add --apple-use-keychain ~/.ssh/id_ed25519"]
+        )
+    }
+
+    @Test func sshSigningWithCustomProgramSkipsSSHAdd() async {
+        let runner = MockProcessRunner(outputs: Self.sshOutputs(
+            program: ProcessOutput(
+                status: 0,
+                stdout: "/Applications/1Password.app/Contents/MacOS/"
+                    + "op-ssh-sign\n",
+                stderr: ""
+            ),
+            keys: Self.noProgram
+        ))
+        let service = DefaultSetupService(
+            runner: runner,
+            locator: NamedLocator()
+        )
+        let check = Self.signing(await service.runChecks())
+        #expect(check?.status == .ok(detail: "SSH signing"))
+        let calls = await runner.calls
+        #expect(!calls.contains { $0.hasPrefix("ssh-add") })
+    }
+
+    @Test func sshSigningWithoutSSHAddWarns() async {
+        let service = DefaultSetupService(
+            runner: MockProcessRunner(outputs: Self.sshOutputs(
+                program: Self.noProgram,
+                keys: Self.noProgram
+            )),
+            locator: NamedLocator(missing: ["ssh-add"])
+        )
+        let check = Self.signing(await service.runChecks())
+        guard case .warning = check?.status else {
+            Issue.record("Expected a warning, got \(String(describing: check))")
+            return
+        }
+    }
 }

@@ -289,7 +289,7 @@ public final class AppEnvironment {
             worktrees: worktrees,
             runStore: runStore,
             paths: paths,
-            // The agent runner writes the sandbox settings itself.
+            // The agent runner writes the permission settings itself.
             writeSettings: { paths.settingsFile(forWorktree: $0) },
             engine: pipeline,
             collaborators: { sync.collaborators(for: $0) }

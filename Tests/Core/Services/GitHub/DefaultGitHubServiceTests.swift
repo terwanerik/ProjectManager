@@ -235,7 +235,6 @@ struct DefaultGitHubServiceTests {
            "headRefOid":"sha","isDraft":true,"state":"OPEN",
            "commits":{"nodes":[{"commit":
              {"statusCheckRollup":{"state":"FAILURE"}}}]},
-           "files":{"totalCount":150,"nodes":[{"path":"a.swift"}]},
            "closingIssuesReferences":{"nodes":[{"number":4}]}}]}}}}
         """
         let (service, _) = service { _ in
@@ -247,8 +246,6 @@ struct DefaultGitHubServiceTests {
         #expect(pr.isDraft)
         #expect(pr.checks == .failing)
         #expect(pr.issueNumber == 4)
-        #expect(pr.changedFiles
-            == ["a.swift", ".github/<more files than listed>"])
         #expect(pr.state == .open)
     }
 

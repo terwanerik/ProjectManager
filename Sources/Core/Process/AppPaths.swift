@@ -47,7 +47,7 @@ nonisolated public struct AppPaths: Sendable {
             .appending(path: String(issue), directoryHint: .isDirectory)
     }
 
-    /// The sandbox settings file that sits beside a worktree.
+    /// The permission settings file that sits beside a worktree.
     public func settingsFile(forWorktree worktree: URL) -> URL {
         worktree.deletingLastPathComponent()
             .appending(path: "\(worktree.lastPathComponent).settings.json")

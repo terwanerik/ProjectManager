@@ -34,7 +34,7 @@ public final class PipelineDriver {
     /// Called with the repository id after an agent run finished.
     public var onRunFinished: ((String) -> Void)?
 
-    /// `writeSettings` writes the per-run sandbox settings for a worktree
+    /// `writeSettings` writes the per-run permission settings for a worktree
     /// and returns the file. `collaborators` reads the sync's cached list.
     public init(
         workspace: Workspace,
