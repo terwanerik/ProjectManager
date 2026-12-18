@@ -249,7 +249,7 @@ struct PipelineSnapshot
   processedCommentIDs: Set<Int>, cleanedPullRequests: Set<Int>, now: Date,
   cooldown: TimeInterval
 enum AgentTask: Hashable  // triageNew, triageComment(commentID: Int),
-  // code(brief: String?), answerComment(commentID: Int),
+  // code(brief: String?, commentID: Int?), answerComment(commentID: Int),
   // prFeedback(pullRequest: Int, commentIDs: [Int])
 enum PipelineAction: Hashable
   // startAgent(AgentRole, issue: Int, task: AgentTask)

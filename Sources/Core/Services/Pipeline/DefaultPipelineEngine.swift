@@ -97,6 +97,31 @@ nonisolated private struct PipelinePass {
         runs.filter { $0.role == role && $0.issueNumber == issue }
     }
 
+    private func codeAttempts(for issue: Int) -> Int {
+        CodeAttempts.count(
+            runs: runs,
+            issue: issue,
+            comments: snapshot.comments[issue] ?? [],
+            feedback: snapshot.pullRequests
+                .filter { $0.issueNumber == issue }
+                .flatMap(\.feedback),
+            allowedUsers: allowed
+        )
+    }
+
+    private func isHumanInput(_ comment: Comment) -> Bool {
+        !comment.isFromAgent && allowed.contains(comment.author.lowercased())
+    }
+
+    /// An unprocessed comment of an allowed user goes to Triage before
+    /// Code starts, so that an answer such as "skip this" is read first.
+    private func hasPendingComment(on issue: Int) -> Bool {
+        (snapshot.comments[issue] ?? []).contains {
+            isHumanInput($0)
+                && !snapshot.processedCommentIDs.contains($0.id)
+        }
+    }
+
     private mutating func start(
         _ role: AgentRole,
         issue: Int,
@@ -143,7 +168,8 @@ nonisolated private struct PipelinePass {
                     $0.issueNumber == issue.number
                 })
             else { continue }
-            let attempts = runs(.code, for: issue.number).count
+            guard !hasPendingComment(on: issue.number) else { continue }
+            let attempts = codeAttempts(for: issue.number)
             guard attempts < snapshot.settings.attemptLimit else {
                 askAndBlock(
                     issue,
@@ -157,7 +183,11 @@ nonisolated private struct PipelinePass {
             if issue.status != .inProgress {
                 actions.append(.setStatus(issue: issue.number, .inProgress))
             }
-            start(.code, issue: issue.number, task: .code(brief: nil))
+            start(
+                .code,
+                issue: issue.number,
+                task: .code(brief: nil, commentID: nil)
+            )
             return
         }
     }
@@ -230,6 +260,17 @@ nonisolated private struct PipelinePass {
             !busy.contains(number),
             !issue.isBlocked
         else { return false }
+        guard !hasPendingComment(on: number) else { return true }
+        guard codeAttempts(for: number) < snapshot.settings.attemptLimit
+        else {
+            askAndBlock(
+                issue,
+                id: number,
+                role: .code,
+                prompt: PipelineText.attemptLimit(issue: number)
+            )
+            return true
+        }
         guard canStart else { return true }
         if issue.status != .inProgress {
             actions.append(.setStatus(issue: number, .inProgress))
@@ -240,7 +281,6 @@ nonisolated private struct PipelinePass {
             issue: number,
             task: .prFeedback(pullRequest: pullRequest.number, commentIDs: ids)
         )
-        actions.append(contentsOf: ids.map { .markProcessed(commentID: $0) })
         return true
     }
 
@@ -257,20 +297,74 @@ nonisolated private struct PipelinePass {
                     || issue.status.isClosed
                 {
                     actions.append(.markProcessed(commentID: comment.id))
-                } else if canStart && !busy.contains(issue.number) {
+                } else if busy.contains(issue.number) {
+                    continue
+                } else if triageAttempts(for: comment.id, on: issue)
+                    >= snapshot.settings.attemptLimit
+                {
+                    handleCommentLimit(comment, among: comments, on: issue)
+                } else if canStart {
                     start(
                         .triage,
                         issue: issue.number,
                         task: .triageComment(commentID: comment.id)
                     )
-                    actions.append(.markProcessed(commentID: comment.id))
                 }
             }
+        }
+    }
+
+    /// Triage runs for this comment, in any state.
+    private func triageAttempts(for commentID: Int, on issue: Issue) -> Int {
+        runs(.triage, for: issue.number).filter {
+            $0.task == .triageComment(commentID: commentID)
+        }.count
+    }
+
+    /// A newer comment of the user replaces the old one; otherwise ask.
+    /// The comment stays pending, so the app asks again if the label
+    /// could not be added.
+    private mutating func handleCommentLimit(
+        _ comment: Comment,
+        among comments: [Comment],
+        on issue: Issue
+    ) {
+        if comments.contains(where: {
+            isHumanInput($0) && $0.createdAt > comment.createdAt
+        }) {
+            actions.append(.markProcessed(commentID: comment.id))
+            return
+        }
+        actions.append(
+            .askUser(
+                Question(
+                    id: comment.id,
+                    repositoryID: snapshot.repository.id,
+                    issueNumber: issue.number,
+                    role: .triage,
+                    prompt: PipelineText.commentLimit(issue: issue.number),
+                    options: [],
+                    kind: .answer
+                )
+            )
+        )
+        if !issue.isBlocked {
+            actions.append(.addLabel(issue: issue.number, IssueLabel.blocked))
         }
     }
 }
 
 nonisolated public enum PipelineText {
+    public static func commentLimit(issue: Int) -> String {
+        String(
+            localized: "Pipeline.Question.CommentLimit",
+            defaultValue: """
+                Your comment on #\(issue) could not be handled after \
+                several attempts. How should it continue?
+                """
+        )
+    }
+
     public static func attemptLimit(issue: Int) -> String {
         String(
             localized: "Pipeline.Question.AttemptLimit",

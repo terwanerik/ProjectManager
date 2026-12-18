@@ -84,7 +84,11 @@ struct PipelineEngineIssueTests {
             F.actions(F.snapshot(issues: [issue]))
                 == [
                     .setStatus(issue: 1, .inProgress),
-                    .startAgent(.code, issue: 1, task: .code(brief: nil))
+                    .startAgent(
+                    .code,
+                    issue: 1,
+                    task: .code(brief: nil, commentID: nil)
+                )
                 ]
         )
     }
@@ -100,7 +104,13 @@ struct PipelineEngineIssueTests {
             if case .startAgent = $0 { true } else { false }
         }
         #expect(
-            starts == [.startAgent(.code, issue: 2, task: .code(brief: nil))]
+            starts == [
+                .startAgent(
+                    .code,
+                    issue: 2,
+                    task: .code(brief: nil, commentID: nil)
+                )
+            ]
         )
     }
 
@@ -208,12 +218,55 @@ struct PipelineEngineIssueTests {
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
 
+    @Test func answerNewerThanTheFailedRunsGoesToTriageFirst() {
+        let issue = F.issue(1, status: .todo, labels: ["ready"])
+        let runs = (0..<3).map { _ in
+            F.run(.code, .failed, age: 100)
+        }
+        let snapshot = F.snapshot(
+            issues: [issue],
+            comments: [1: [F.comment(10)]],
+            runs: runs
+        )
+        #expect(
+            F.actions(snapshot) == [
+                .startAgent(
+                    .triage,
+                    issue: 1,
+                    task: .triageComment(commentID: 10)
+                )
+            ]
+        )
+    }
+
+    @Test func codeStartsOnceTheAnswerIsProcessed() {
+        let issue = F.issue(1, status: .todo, labels: ["ready"])
+        let runs = (0..<3).map { _ in
+            F.run(.code, .failed, age: 100)
+        }
+        let snapshot = F.snapshot(
+            issues: [issue],
+            comments: [1: [F.comment(10)]],
+            runs: runs,
+            processed: [10]
+        )
+        #expect(
+            F.actions(snapshot).contains(
+                .startAgent(
+                    .code,
+                    issue: 1,
+                    task: .code(brief: nil, commentID: nil)
+                )
+            )
+        )
+    }
+
     // MARK: Stalled In progress
 
     private let codeStart = PipelineAction.startAgent(
         .code,
         issue: 1,
-        task: .code(brief: nil)
+        task: .code(brief: nil, commentID: nil)
     )
 
     @Test func stalledInProgressStartsCodeWithoutSettingStatus() {

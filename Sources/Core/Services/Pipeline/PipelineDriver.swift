@@ -109,7 +109,8 @@ public final class PipelineDriver {
         }
     }
 
-    private func loadProcessed(for repository: Repository) async -> Set<Int> {
+    /// Reads the processed file once; before that `processed` is `nil`.
+    private func loadProcessedFile() async {
         if processed == nil {
             if let stored = await processedStore.load() {
                 processed = stored.comments
@@ -122,6 +123,10 @@ public final class PipelineDriver {
                 processed = []
             }
         }
+    }
+
+    private func loadProcessed(for repository: Repository) async -> Set<Int> {
+        await loadProcessedFile()
         var ids = processed ?? []
         if !seeded.contains(repository.id) {
             // First tick of this repository: old comments are history.
@@ -221,7 +226,7 @@ public final class PipelineDriver {
         do {
             switch action {
             case .startAgent(let role, let number, let task):
-                await startRun(repository, role, issue: number, task: task)
+                _ = await startRun(repository, role, issue: number, task: task)
             case .setStatus(let number, let status):
                 guard let issue = issue(number, in: repository) else { return }
                 try await github.setStatus(status, of: issue)
@@ -365,6 +370,8 @@ public final class PipelineDriver {
 extension PipelineDriver {
     /// Picks up runs that were active when the app quit.
     public func resumeInterrupted() async {
+        // A failed resume gives comments back, which needs the file.
+        await loadProcessedFile()
         let loaded: [AgentRun]
         do {
             loaded = try await runStore.load()
@@ -400,6 +407,7 @@ extension PipelineDriver {
             )
         else {
             await markFailed(run.id, notResumable)
+            await release(run.task)
             return
         }
         guard let path = run.worktreePath else {
@@ -418,7 +426,7 @@ extension PipelineDriver {
                 timeLimit: timeLimit(for: repository),
                 localGitDirectory: gitDirectory(for: repository)
             )
-            launch(request, task: nil, repository: repository)
+            launch(request, task: run.task, repository: repository)
         } catch {
             logger.error("Resume failed: \(error.localizedDescription)")
             await failResume(
@@ -435,6 +443,7 @@ extension PipelineDriver {
         _ text: String,
         in repository: Repository
     ) async {
+        await release(run.task)
         await markFailed(run.id, text)
         guard run.role == .code, let number = run.issueNumber else { return }
         await resetStatus(of: number, in: repository)
@@ -450,32 +459,52 @@ extension PipelineDriver {
         .seconds(workspace.settings(for: repository.id).timeLimitMinutes * 60)
     }
 
+    /// True when the request was dealt with: the run launched, or the
+    /// attempt limit applies and the user is asked. False otherwise.
     private func startRun(
         _ repository: Repository,
         _ role: AgentRole,
         issue number: Int,
         task: AgentTask
-    ) async {
-        guard let issue = issue(number, in: repository) else { return }
+    ) async -> Bool {
+        guard let issue = issue(number, in: repository) else { return false }
         let settings = workspace.settings(for: repository.id)
+        let allowed = await allowedUsers(settings, repository)
         // One gate for every start; no await until the run is appended.
         guard !workspace.isPaused, !settings.isPaused else {
             logger.info("Paused, not starting \(role.name) for #\(number)")
-            return
+            return false
         }
         let key = "\(repository.id)#\(number)"
         let hasActiveRun = workspace.runs.contains {
             $0.repositoryID == repository.id && $0.issueNumber == number
                 && $0.state.isActive
         }
-        guard !hasActiveRun, inFlight.insert(key).inserted else { return }
+        guard !hasActiveRun, inFlight.insert(key).inserted else {
+            return false
+        }
         defer { inFlight.remove(key) }
-        let attempts = workspace.runs.filter {
+        let repositoryRuns = workspace.runs.filter {
             $0.repositoryID == repository.id
-                && $0.issueNumber == number && $0.role == role
-        }.count
+        }
+        let attempts: Int
+        if role == .code {
+            attempts = CodeAttempts.count(
+                runs: repositoryRuns,
+                issue: number,
+                comments: workspace.comments[repository.id]?[number] ?? [],
+                feedback: (workspace.pullRequests[repository.id] ?? [])
+                    .filter { $0.issueNumber == number }
+                    .flatMap(\.feedback),
+                allowedUsers: allowed
+            )
+        } else {
+            attempts = repositoryRuns.filter {
+                $0.issueNumber == number && $0.role == role
+            }.count
+        }
         if role == .code && attempts >= settings.attemptLimit {
-            guard !issue.isBlocked else { return }
+            guard !issue.isBlocked else { return true }
             await ask(
                 issue,
                 id: number,
@@ -483,7 +512,7 @@ extension PipelineDriver {
                 prompt: PipelineText.attemptLimit(issue: number),
                 in: repository
             )
-            return
+            return true
         }
         let runID = UUID()
         let branch = "pm/issue-\(number)"
@@ -498,11 +527,12 @@ extension PipelineDriver {
             attempt: attempts + 1,
             startedAt: now(),
             branch: branch,
-            summary: ""
+            summary: "",
+            task: task
         )
         guard let localPath = settings.localPath else {
             logger.info("No local folder for \(repository.id)")
-            return
+            return false
         }
         do {
             let worktree = try await worktrees.prepare(
@@ -542,7 +572,11 @@ extension PipelineDriver {
                     defaultValue: "Started \(role.name)"
                 )
             )
+            // Handled from here on; a failed run gives the ids back.
+            processed?.formUnion(task.commentIDs)
+            await persist()
             launch(request, task: task, repository: repository)
+            return true
         } catch {
             logger.error("Start failed: \(error.localizedDescription)")
             run.state = .failed
@@ -551,7 +585,15 @@ extension PipelineDriver {
             workspace.runs.append(run)
             await saveRuns()
             if role == .code { await resetStatus(of: number, in: repository) }
+            return false
         }
+    }
+
+    /// Makes the task's comments pending again, so that they are retried.
+    private func release(_ task: AgentTask?) async {
+        guard let ids = task?.commentIDs, !ids.isEmpty else { return }
+        processed?.subtract(ids)
+        await persist()
     }
 
     /// A Code run that did not finish leaves the issue In progress; put it
@@ -661,6 +703,11 @@ extension PipelineDriver {
                 run.state = result.exitCode == 0 ? .succeeded : .failed
             }
         }
+        // Before the failed state is saved: quitting in between must not
+        // lose the ids. A run the user stopped counts as handled.
+        if run.state != .succeeded && !stoppedByUser {
+            await release(task)
+        }
         run.endedAt = now()
         let firstLine = (outcome?.resultText ?? "")
             .split(separator: "\n").first ?? ""
@@ -760,19 +807,23 @@ extension PipelineDriver {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         switch decision {
         case "answer":
-            await startRun(
+            let task = AgentTask.answerComment(commentID: commentID)
+            let handled = await startRun(
                 repository,
                 .comment,
                 issue: number,
-                task: .answerComment(commentID: commentID)
+                task: task
             )
+            if !handled { await release(task) }
         case "code":
-            await startRun(
+            let task = AgentTask.code(brief: brief, commentID: commentID)
+            let handled = await startRun(
                 repository,
                 .code,
                 issue: number,
-                task: .code(brief: brief)
+                task: task
             )
+            if !handled { await release(task) }
         default:
             logger.error("Triage gave no usable decision")
         }

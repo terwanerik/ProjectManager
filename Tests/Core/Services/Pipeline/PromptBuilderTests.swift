@@ -36,7 +36,11 @@ struct PromptBuilderTests {
     }
 
     @Test func codePromptVerifiesLocallyWithSubagents() {
-        let text = prompt(.code, .code(brief: nil), settings: configured)
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            settings: configured
+        )
         #expect(text.contains("`make build`"))
         #expect(text.contains("`make test`"))
         #expect(text.contains("(model: haiku)"))
@@ -50,7 +54,7 @@ struct PromptBuilderTests {
 
     @Test func verdictComesFromTheExitStatus() {
         let tasks: [AgentTask] = [
-            .code(brief: nil),
+            .code(brief: nil, commentID: nil),
             .prFeedback(pullRequest: 5, commentIDs: [10])
         ]
         for task in tasks {
@@ -62,7 +66,11 @@ struct PromptBuilderTests {
     }
 
     @Test func codePromptOnlyMentionsDraftWhenBlocked() {
-        let text = prompt(.code, .code(brief: nil), settings: configured)
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            settings: configured
+        )
         #expect(text.components(separatedBy: "draft").count - 1 == 2)
         #expect(text.contains("not a draft"))
         #expect(text.contains("open the pull request as a draft"))
@@ -70,7 +78,7 @@ struct PromptBuilderTests {
     }
 
     @Test func missingCommandsPointToTheRepositoryClaudeMd() {
-        let text = prompt(.code, .code(brief: nil))
+        let text = prompt(.code, .code(brief: nil, commentID: nil))
         #expect(
             text.contains("the build command from the repository's CLAUDE.md")
         )
@@ -110,7 +118,11 @@ struct PromptBuilderTests {
 
     @Test func containsTheStandingRules() {
         let runID = UUID()
-        let text = prompt(.code, .code(brief: nil), runID: runID)
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            runID: runID
+        )
         #expect(text.contains("<!-- pm:agent=code run=\(runID.uuidString) -->"))
         #expect(text.contains("Never merge, close or assign"))
         #expect(text.contains("Filed by Code from #7"))
@@ -140,7 +152,7 @@ struct PromptBuilderTests {
     }
 
     @Test func codeSpellsOutTheWorkflow() {
-        let text = prompt(.code, .code(brief: nil))
+        let text = prompt(.code, .code(brief: nil, commentID: nil))
         #expect(text.contains("Closes #7"))
         #expect(text.contains("git push -u origin HEAD"))
         #expect(text.contains("Never force-push"))
@@ -149,7 +161,7 @@ struct PromptBuilderTests {
     }
 
     @Test func codeBriefIsQuoted() {
-        let text = prompt(.code, .code(brief: "Fix line 5"))
+        let text = prompt(.code, .code(brief: "Fix line 5", commentID: nil))
         #expect(text.contains("Brief from Triage"))
         #expect(text.contains("Fix line 5"))
     }

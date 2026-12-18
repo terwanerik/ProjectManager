@@ -31,8 +31,7 @@ struct PipelineEngineCommentTests {
                         .triage,
                         issue: 1,
                         task: .triageComment(commentID: 10)
-                    ),
-                    .markProcessed(commentID: 10)
+                    )
                 ]
         )
     }
@@ -87,6 +86,96 @@ struct PipelineEngineCommentTests {
         #expect(
             F.actions(snapshot([F.comment(10)], issue: done))
                 == [.markProcessed(commentID: 10)]
+        )
+    }
+
+    // MARK: Comment limit
+
+    private func triageRuns(
+        _ count: Int,
+        comment: Int
+    ) -> [AgentRun] {
+        (0..<count).map { _ in
+            F.run(
+                .triage,
+                .failed,
+                task: .triageComment(commentID: comment)
+            )
+        }
+    }
+
+    @Test func belowTheLimitTheCommentIsTriagedAgain() {
+        let runs = triageRuns(2, comment: 10)
+        #expect(
+            F.actions(snapshot([F.comment(10)], runs: runs))
+                == [
+                    .startAgent(
+                        .triage,
+                        issue: 1,
+                        task: .triageComment(commentID: 10)
+                    )
+                ]
+        )
+    }
+
+    @Test func runsForOtherCommentsDoNotCount() {
+        let runs = triageRuns(3, comment: 9)
+        let actions = F.actions(snapshot([F.comment(10)], runs: runs))
+        #expect(
+            actions == [
+                .startAgent(
+                    .triage,
+                    issue: 1,
+                    task: .triageComment(commentID: 10)
+                )
+            ]
+        )
+    }
+
+    @Test func atTheLimitTheUserIsAskedAndTheIssueBlocked() {
+        let runs = triageRuns(3, comment: 10)
+        let actions = F.actions(snapshot([F.comment(10)], runs: runs))
+        #expect(actions.count == 2)
+        guard case .askUser(let question) = actions[0] else {
+            Testing.Issue.record("Expected a question")
+            return
+        }
+        #expect(question.id == 10)
+        #expect(question.role == .triage)
+        #expect(actions[1] == .addLabel(issue: 1, "blocked"))
+    }
+
+    @Test func blockedIssueAsksWithoutAddingTheLabel() {
+        let issue = F.issue(
+            1,
+            status: .inReview,
+            labels: ["ready", "blocked"]
+        )
+        let runs = triageRuns(3, comment: 10)
+        let actions = F.actions(
+            snapshot([F.comment(10)], issue: issue, runs: runs)
+        )
+        #expect(actions.count == 1)
+        guard case .askUser = actions[0] else {
+            Testing.Issue.record("Expected a question")
+            return
+        }
+    }
+
+    @Test func newerCommentReplacesTheOneAtTheLimit() {
+        let runs = triageRuns(3, comment: 10)
+        let actions = F.actions(
+            snapshot([F.comment(10), F.comment(11)], runs: runs)
+        )
+        #expect(
+            actions == [
+                .markProcessed(commentID: 10),
+                .startAgent(
+                    .triage,
+                    issue: 1,
+                    task: .triageComment(commentID: 11)
+                )
+            ]
         )
     }
 }
