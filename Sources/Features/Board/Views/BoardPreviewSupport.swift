@@ -5,7 +5,7 @@ import Foundation
 public enum BoardPreviewSupport {
     public static func viewModel(
         workspace: Workspace = DemoData.workspace(),
-        repository: Repository = DemoData.tabBook
+        repository: Repository = DemoData.fieldnote
     ) -> DefaultBoardViewModel {
         DefaultBoardViewModel(
             workspace: workspace,
@@ -21,36 +21,36 @@ public enum BoardPreviewSupport {
     /// conversation of three comments.
     public static func selectedViewModel() -> DefaultBoardViewModel {
         let workspace = DemoData.workspace()
-        let repositoryID = DemoData.tabBook.id
+        let repositoryID = DemoData.fieldnote.id
         if let index = workspace.issues[repositoryID]?
             .firstIndex(where: { $0.number == 142 })
         {
             workspace.issues[repositoryID, default: []][index].body = """
                 ## Problem
-                Autoscroll drifts after `pause()` is called.
+                The cursor jumps after `paste()` is called.
 
                 **Steps:**
-                - start playback
-                - pause
-                - resume
+                - open a long note
+                - paste some text
+                - keep typing
 
                 ```
-                player.pause()
-                player.resume()
+                editor.paste()
+                editor.type()
                 ```
                 """
         }
         let marker = AgentMarker(role: .code, runID: DemoData.uuid(7))
         workspace.comments[repositoryID] = [
             142: [
-                comment(1, "terwanerik", "Seen this on **iOS 26** too.", 120),
+                comment(1, "sam-rivera", "Seen this on **iOS 26** too.", 120),
                 comment(
                     2,
-                    "terwanerik",
-                    marker.stamp("I can reproduce it, fixing `pause()`."),
+                    "sam-rivera",
+                    marker.stamp("I can reproduce it, fixing `paste()`."),
                     60
                 ),
-                comment(3, "terwanerik", "Thanks, looking forward to it.", 5)
+                comment(3, "sam-rivera", "Thanks, looking forward to it.", 5)
             ]
         ]
         let viewModel = viewModel(workspace: workspace)
@@ -77,8 +77,8 @@ public enum BoardPreviewSupport {
     public static func loadingViewModel() -> DefaultBoardViewModel {
         viewModel(
             workspace: Workspace(
-                repositories: [DemoData.tabBook],
-                syncErrors: [DemoData.tabBook.id: "Offline"]
+                repositories: [DemoData.fieldnote],
+                syncErrors: [DemoData.fieldnote.id: "Offline"]
             )
         )
     }
@@ -92,7 +92,7 @@ public enum BoardPreviewSupport {
         let issue = Issue(
             number: 99_999,
             nodeID: "long",
-            repositoryID: DemoData.tabBook.id,
+            repositoryID: DemoData.fieldnote.id,
             title: long,
             body: long + long + long,
             author: "someone-with-a-long-name",
@@ -109,10 +109,10 @@ public enum BoardPreviewSupport {
             createdAt: DemoData.ago(minutes: 30)
         )
         let workspace = Workspace(
-            account: "terwanerik",
-            repositories: [DemoData.tabBook],
-            issues: [DemoData.tabBook.id: [issue]],
-            comments: [DemoData.tabBook.id: [issue.number: [longComment]]]
+            account: "sam-rivera",
+            repositories: [DemoData.fieldnote],
+            issues: [DemoData.fieldnote.id: [issue]],
+            comments: [DemoData.fieldnote.id: [issue.number: [longComment]]]
         )
         let viewModel = viewModel(workspace: workspace)
         viewModel.select(issue.number)

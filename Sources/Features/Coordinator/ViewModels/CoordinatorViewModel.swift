@@ -234,7 +234,7 @@ public final class MockCoordinatorViewModel: CoordinatorViewModel {
     public var errorMessage: String?
     public let text = CoordinatorText.standard
     public let title = "Coordinator"
-    public let subtitle = "Rex session pm-tabbook · Sonnet 5.5"
+    public let subtitle = "Rex session pm-fieldnote · Sonnet 5.5"
 
     public var canSend: Bool { mode == .rex && !draft.isEmpty }
 

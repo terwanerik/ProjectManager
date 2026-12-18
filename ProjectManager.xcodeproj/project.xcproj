@@ -13,7 +13,7 @@
   "packages": [
     {
       "kind": "remote",
-      "repository": "git@github.com:terwanerik/Commons.git",
+      "repository": "https://github.com/terwanerik/commons",
       "version": {
         "up-to-next-major-version": "0.2.4",
       },

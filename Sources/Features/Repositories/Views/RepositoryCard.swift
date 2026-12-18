@@ -86,14 +86,14 @@ private func previewCard(_ row: RepositoryRowContent) -> some View {
 }
 
 private func previewRow(
-    name: String = "TabBook",
+    name: String = "Fieldnote",
     questions: Int = 0,
     isLoading: Bool = false
 ) -> RepositoryRowContent {
     RepositoryRowContent(
         repository: Repository(
-            id: "terwanerik/\(name)",
-            owner: "terwanerik",
+            id: "northwind-labs/\(name)",
+            owner: "northwind-labs",
             name: name,
             isPrivate: true,
             defaultBranch: "main"

@@ -133,7 +133,7 @@ private func demoViewModel(
 ) -> MockAgentsViewModel {
     MockAgentsViewModel(
         workspace: DemoData.workspace(),
-        repository: DemoData.tabBook,
+        repository: DemoData.fieldnote,
         selectedRunID: selected.map(DemoData.uuid),
         canDiscard: canDiscard
     )

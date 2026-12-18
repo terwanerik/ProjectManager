@@ -1,30 +1,30 @@
 import Foundation
 
-/// The screenshot sample: TabBook and Commons, issues #131 to #152.
+/// The screenshot sample: Fieldnote and fieldnote-sync, issues #131 to #152.
 @MainActor
 public enum DemoData {
     /// Tue 16 Dec 2026, 09:43:04 UTC.
     public static let now = Date(timeIntervalSince1970: 1_797_414_184)
 
-    public static let tabBook = Repository(
-        id: "terwanerik/TabBook",
-        owner: "terwanerik",
-        name: "TabBook",
+    public static let fieldnote = Repository(
+        id: "northwind-labs/Fieldnote",
+        owner: "northwind-labs",
+        name: "Fieldnote",
         isPrivate: false,
         defaultBranch: "main"
     )
 
-    public static let commons = Repository(
-        id: "terwanerik/Commons",
-        owner: "terwanerik",
-        name: "Commons",
+    public static let fieldnoteSync = Repository(
+        id: "northwind-labs/fieldnote-sync",
+        owner: "northwind-labs",
+        name: "fieldnote-sync",
         isPrivate: true,
         defaultBranch: "main"
     )
 
     public static let projectManager = Repository(
-        id: "terwanerik/ProjectManager",
-        owner: "terwanerik",
+        id: "northwind-labs/ProjectManager",
+        owner: "northwind-labs",
         name: "ProjectManager",
         isPrivate: true,
         defaultBranch: "main"
@@ -32,9 +32,9 @@ public enum DemoData {
 
     public static func workspace() -> Workspace {
         return Workspace(
-            account: "terwanerik",
+            account: "sam-rivera",
             connection: .online,
-            repositories: [tabBook, commons],
+            repositories: [fieldnote, fieldnoteSync],
             issues: issues(),
             pullRequests: pullRequests(),
             comments: comments(),
@@ -42,15 +42,15 @@ public enum DemoData {
             logs: logs(),
             settings: AppSettings(
                 repositories: [
-                    demoSettings(for: tabBook),
-                    demoSettings(for: commons)
+                    demoSettings(for: fieldnote),
+                    demoSettings(for: fieldnoteSync)
                 ]
             ),
             coordinator: coordinator(),
             history: history(),
             questions: [codeQuestion],
             isPaused: false,
-            syncedRepositories: [tabBook.id, commons.id]
+            syncedRepositories: [fieldnote.id, fieldnoteSync.id]
         )
     }
 

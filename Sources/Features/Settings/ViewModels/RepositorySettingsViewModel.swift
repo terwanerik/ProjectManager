@@ -414,7 +414,7 @@ public final class MockRepositorySettingsViewModel:
 
     public init(
         settings: RepositorySettings,
-        subtitle: String = "terwanerik/TabBook"
+        subtitle: String = "northwind-labs/Fieldnote"
     ) {
         self.settings = settings
         self.subtitle = subtitle

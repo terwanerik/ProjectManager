@@ -261,8 +261,8 @@ public final class MockShellViewModel: ShellViewModel {
     public let storageTitle = "Some saved state could not be read"
 
     public init(
-        repositoryName: String = "TabBook",
-        repositoryID: String = "terwanerik/TabBook"
+        repositoryName: String = "Fieldnote",
+        repositoryID: String = "northwind-labs/Fieldnote"
     ) {
         self.repositoryName = repositoryName
         self.repositoryID = repositoryID

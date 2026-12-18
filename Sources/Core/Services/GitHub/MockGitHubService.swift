@@ -29,7 +29,7 @@ public actor MockGitHubService: GitHubService {
     public private(set) var issueETags: [String?] = []
 
     public init(
-        user: String = "terwanerik",
+        user: String = "sam-rivera",
         repositories: [Repository] = [],
         issues: [String: [Issue]] = [:],
         comments: [String: [Int: [Comment]]] = [:],

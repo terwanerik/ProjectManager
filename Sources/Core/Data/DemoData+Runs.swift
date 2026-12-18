@@ -3,31 +3,31 @@ import Foundation
 extension DemoData {
     public static func runs() -> [AgentRun] {
         let worktree = { (issue: Int) in
-            AppPaths.standard.worktree(for: tabBook.id, issue: issue).path
+            AppPaths.standard.worktree(for: fieldnote.id, issue: issue).path
         }
         return [
             run(1, .triage, 142, .sonnet, .succeeded, start: 240, minutes: 0.6,
                 summary: "Added an analysis, marked ready"),
             run(2, .code, 142, .opus, .succeeded, start: 215, minutes: 15,
                 summary: "Opened draft pull request #61",
-                branch: "issue/142-autoscroll"),
+                branch: "pm/issue-142"),
             run(3, .build, 142, .haiku, .failed, start: 185, minutes: 4.2,
                 summary: "Build failed"),
             run(4, .triage, 142, .sonnet, .succeeded, start: 121, minutes: 0.6,
                 summary: "Sent build errors to Code"),
             run(5, .code, 142, .opus, .needsInput, start: 20, minutes: 11,
                 attempt: 2, summary: "Fixing build errors",
-                worktree: worktree(142), branch: "issue/142-autoscroll"),
+                worktree: worktree(142), branch: "pm/issue-142"),
             run(6, .triage, 138, .sonnet, .succeeded, start: 400, minutes: 0.5,
                 summary: "Added an analysis, marked ready"),
             run(7, .code, 138, .opus, .succeeded, start: 380, minutes: 40,
                 summary: "Opened draft pull request #58",
-                branch: "issue/138-album-art"),
+                branch: "pm/issue-138"),
             run(8, .build, 138, .haiku, .succeeded, start: 50, minutes: 4,
                 summary: "Build passed"),
             run(9, .test, 138, .sonnet, .running, start: 6.5, minutes: nil,
                 summary: "Running the test command",
-                worktree: worktree(138), branch: "issue/138-album-art"),
+                worktree: worktree(138), branch: "pm/issue-138"),
             run(10, .comment, 138, .haiku, .succeeded, start: 90, minutes: 0.4,
                 summary: "Answered a review comment"),
             run(11, .code, 147, .opus, .queued, start: 0,
@@ -41,25 +41,25 @@ extension DemoData {
         let code: [(LogKind, Double, String)] = [
             (.assistant, 122, "Reading the triage analysis for #142 and the "
                 + "build errors."),
-            (.tool, 119, "Read Sources/Core/Services/ScrollClock.swift"),
+            (.tool, 119, "Read Sources/Core/Services/NoteEditor.swift"),
             (.toolResult, 118, "148 lines"),
-            (.tool, 113, "Grep \"ScrollClock(\" Sources"),
+            (.tool, 113, "Grep \"NoteEditor(\" Sources"),
             (.toolResult, 112, "4 matches in 3 files"),
-            (.error, 94, "ScrollClock.swift:58: error: cannot convert "
+            (.error, 94, "NoteEditor.swift:58: error: cannot convert "
                 + "'Duration' to 'TimeInterval'"),
-            (.tool, 80, "Edit Sources/Core/Services/ScrollClock.swift"),
-            (.assistant, 61, "Progress now comes from the audio timeline. "
+            (.tool, 80, "Edit Sources/Core/Services/NoteEditor.swift"),
+            (.assistant, 61, "The cursor now follows the edited range. "
                 + "Updating the two callers."),
-            (.tool, 44, "Edit Sources/Features/Player/PlayerViewModel.swift"),
-            (.tool, 13, "git commit -S -m \"Drive autoscroll from the audio "
-                + "clock\""),
+            (.tool, 44, "Edit Sources/Features/Editor/EditorViewModel.swift"),
+            (.tool, 13, "git commit -S -m \"Keep the cursor in place after "
+                + "paste\""),
             (.toolResult, 6, "Committed 3 files. Pushing to "
-                + "issue/142-autoscroll."),
-            (.system, 0, "Waiting for your answer on the tempo format.")
+                + "pm/issue-142."),
+            (.system, 0, "Waiting for your answer on the note format.")
         ]
         let test: [(LogKind, Double, String)] = [
             (.assistant, 390, "Build passed. Running the test command."),
-            (.tool, 385, "xcodebuild -scheme TabBook "
+            (.tool, 385, "xcodebuild -scheme Fieldnote "
                 + "-destination 'platform=macOS' test"),
             (.toolResult, 200, "Test run in progress, 212 of 480 tests "
                 + "done"),
@@ -87,7 +87,7 @@ extension DemoData {
         let started = ago(minutes: start)
         return AgentRun(
             id: uuid(number),
-            repositoryID: tabBook.id,
+            repositoryID: fieldnote.id,
             issueNumber: issue,
             role: role,
             model: model,

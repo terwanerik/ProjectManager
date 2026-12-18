@@ -6,27 +6,27 @@ extension DemoData {
             (.you, "Run tests only when the build passes, and use Haiku "
                 + "for comments."),
             (.coordinator, "Comments already use Haiku 5.5. Test starts on "
-                + "every push today. This is the change for TabBook:"),
+                + "every push today. This is the change for Fieldnote:"),
             (.tool, "- test.after: push\n+ test.after: build-passed"),
             (.you, "What is waiting on me?"),
             (.coordinator, """
                 Two things are waiting on you:
 
-                - One question on #142 about the tempo format
+                - One question on #142 about the note format
                 - Pull request #59 is ready for your review
 
                 To try it locally, check out the branch with `gh`:
 
                 ```
                 gh pr checkout 59
-                xcodebuild -scheme TabBook test
+                xcodebuild -scheme Fieldnote test
                 ```
                 """)
         ]
         return [
-            tabBook.id: messages.enumerated().map { index, message in
+            fieldnote.id: messages.enumerated().map { index, message in
                 CoordinatorMessage(
-                    id: "tabbook-\(index)",
+                    id: "fieldnote-\(index)",
                     author: message.0,
                     text: message.1,
                     date: ago(minutes: Double(30 - index * 5))

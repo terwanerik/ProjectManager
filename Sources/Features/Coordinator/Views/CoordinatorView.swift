@@ -251,7 +251,7 @@ private struct Composer<Model: CoordinatorViewModel>: View {
 
 @MainActor
 private func previewMessages(long: Bool = false) -> [CoordinatorMessage] {
-    let demo = DemoData.coordinator()[DemoData.tabBook.id] ?? []
+    let demo = DemoData.coordinator()[DemoData.fieldnote.id] ?? []
     guard long else { return demo }
     return demo + [
         CoordinatorMessage(
@@ -268,12 +268,12 @@ private func previewMessages(long: Bool = false) -> [CoordinatorMessage] {
 
 @MainActor
 private func previewDiff() -> [DiffLine] {
-    var changed = RepositorySettings.defaults(for: DemoData.tabBook.id)
+    var changed = RepositorySettings.defaults(for: DemoData.fieldnote.id)
     changed.attemptLimit = 5
     changed.models[.test] = .sonnet
     return SettingsDiff.lines(
         from: AppSettings(
-            repositories: [.defaults(for: DemoData.tabBook.id)]
+            repositories: [.defaults(for: DemoData.fieldnote.id)]
         ),
         to: AppSettings(repositories: [changed])
     ).filter { $0.kind != .unchanged }

@@ -206,16 +206,16 @@ private struct BuildAndTestSection<
 private func previewModel(
     paused: Bool = false,
     listed: Bool = false,
-    subtitle: String = "terwanerik/TabBook"
+    subtitle: String = "northwind-labs/Fieldnote"
 ) -> MockRepositorySettingsViewModel {
-    var settings = RepositorySettings.defaults(for: DemoData.tabBook.id)
+    var settings = RepositorySettings.defaults(for: DemoData.fieldnote.id)
     settings.isPaused = paused
     let model = MockRepositorySettingsViewModel(
         settings: settings,
         subtitle: subtitle
     )
     model.allowsListedOnly = listed
-    model.allowedUsersText = listed ? "terwanerik, ada, grace" : ""
+    model.allowedUsersText = listed ? "sam-rivera, ada, grace" : ""
     model.buildCommandText = listed ? "xcodebuild -scheme App build" : ""
     model.testCommandText = listed ? "xcodebuild -scheme App test" : ""
     return model

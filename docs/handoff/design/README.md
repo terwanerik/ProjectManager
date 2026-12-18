@@ -1,4 +1,4 @@
-Project Manager is a macOS 26+ app that runs Claude Code on your own Mac and steers it with plain GitHub issues. It replaces TabBook's one-repository script with a native app for many repositories.
+Project Manager is a macOS 26+ app that runs Claude Code on your own Mac and steers it with plain GitHub issues. It replaces the earlier one-repository script with a native app for many repositories.
 
 ## Principles
 

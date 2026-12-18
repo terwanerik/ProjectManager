@@ -29,8 +29,8 @@ Or in Xcode, edit the scheme and add `--demo` under Run › Arguments.
 
 `--demo` uses in-memory demo data and mock services. It does not use GitHub,
 `claude`, Rex or a runner, so it starts no agents and makes no network calls.
-It shows two repositories (TabBook with 8 issues and 3 running agents, and
-Commons), a board with questions, agent logs, Actions and the Coordinator.
+It shows two repositories (Fieldnote with 8 issues and 3 running agents, and
+fieldnote-sync), a board with questions, agent logs, Actions and the Coordinator.
 
 Without `--demo`, the app uses the live services and your real
 `~/Library/Application Support/Project Manager/` folder.
@@ -142,13 +142,13 @@ safety rules. The following were fixed and tested:
     the runner version).
   - The registration token goes to `config.sh` as an argument, so it is
     visible in `ps` for the short time it is valid.
-- **Sandbox settings:** the key names follow TabBook's working
+- **Sandbox settings:** the key names follow the earlier script's working
   `issue-agent-settings.json`. The deny rules are glob patterns and can be
   bypassed by a determined agent (for example through `git` plumbing or
   another language's HTTP client). Turn on branch protection for `main` on
   every repository: it is the real guard against merging.
 - **Agents inherit your environment and can read `~/.config/gh`**, because
-  `gh` needs it. That is the same as TabBook.
+  `gh` needs it. That is the same as the earlier script.
 - **Pagination:** comments, repositories and open issues each stop at 100,
   closed issues at 30, and PRs at the newest 20. The app does not see PRs past the newest 20, so
   it starts no pipeline work for them.

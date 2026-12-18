@@ -8,3 +8,5 @@ xcuserdata/
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 .claude/settings.local.json
+
+__pycache__/

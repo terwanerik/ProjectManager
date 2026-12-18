@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct AgentsViewModelTests {
-    private let repository = DemoData.tabBook
+    private let repository = DemoData.fieldnote
 
     private func makeViewModel(
         workspace: Workspace,
@@ -14,7 +14,7 @@ struct AgentsViewModelTests {
     ) -> DefaultAgentsViewModel {
         DefaultAgentsViewModel(
             workspace: workspace,
-            repository: DemoData.tabBook,
+            repository: DemoData.fieldnote,
             runner: runner,
             worktrees: worktrees,
             logStore: logStore,
@@ -117,7 +117,7 @@ struct AgentsViewModelTests {
 
     @Test func discardFlowRemovesTheWorktree() async {
         let workspace = DemoData.workspace()
-        let path = "/tmp/pm-test/worktrees/terwanerik/TabBook/142"
+        let path = "/tmp/pm-test/worktrees/northwind-labs/Fieldnote/142"
         let url = URL(filePath: path)
         guard let index = workspace.runs.firstIndex(
             where: { $0.id == DemoData.uuid(5) }
@@ -149,7 +149,7 @@ struct AgentsViewModelTests {
 
     @Test func discardFailureShowsAnError() async {
         let workspace = DemoData.workspace()
-        let path = "/tmp/pm-test/worktrees/terwanerik/TabBook/142"
+        let path = "/tmp/pm-test/worktrees/northwind-labs/Fieldnote/142"
         guard let index = workspace.runs.firstIndex(
             where: { $0.id == DemoData.uuid(5) }
         ) else {

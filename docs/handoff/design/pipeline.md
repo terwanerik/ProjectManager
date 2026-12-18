@@ -37,4 +37,4 @@ A bug or loose end that is out of scope becomes a new Backlog issue, with "Filed
 
 ## Who wrote a comment
 
-Agents post as your account. Mark each agent comment with a leading 🤖 (as TabBook does) plus a hidden `<!-- pm:agent=code run=… -->` line, so agents never answer themselves.
+Agents post as your account. Mark each agent comment with a leading 🤖 (as the earlier script does) plus a hidden `<!-- pm:agent=code run=… -->` line, so agents never answer themselves.

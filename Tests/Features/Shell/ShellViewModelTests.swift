@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct ShellViewModelTests {
-    private let repository = DemoData.tabBook
+    private let repository = DemoData.fieldnote
 
     private func makeViewModel(
         workspace: Workspace? = nil,

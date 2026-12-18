@@ -109,7 +109,7 @@ private struct RowPreviewList: View {
     RowPreviewList(rows: [AgentsPresentation.row(
         AgentRun(
             id: DemoData.uuid(90),
-            repositoryID: DemoData.tabBook.id,
+            repositoryID: DemoData.fieldnote.id,
             issueNumber: nil,
             role: .coordinator,
             model: .sonnet,
@@ -131,7 +131,7 @@ private struct RowPreviewList: View {
         state: long.state,
         title: long.title,
         summary: "Fixing the build errors that the Build agent reported on "
-            + "run 1284 after the autoscroll change landed",
+            + "run 1284 after the cursor change landed",
         detail: long.detail + " · with a very long extra detail line",
         stateLabel: long.stateLabel,
         startedAt: long.startedAt,
