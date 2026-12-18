@@ -9,6 +9,8 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
     public let runs: [AgentRun]
     public let allowedUsers: Set<String>
     public let processedCommentIDs: Set<Int>
+    /// Merged pull requests whose leftovers were already dealt with.
+    public let cleanedPullRequests: Set<Int>
     public let now: Date
     /// Rest after a successful run before the next one starts.
     public let cooldown: TimeInterval
@@ -22,6 +24,7 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         runs: [AgentRun],
         allowedUsers: Set<String>,
         processedCommentIDs: Set<Int>,
+        cleanedPullRequests: Set<Int> = [],
         now: Date,
         cooldown: TimeInterval = 0
     ) {
@@ -33,6 +36,7 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         self.runs = runs
         self.allowedUsers = allowedUsers
         self.processedCommentIDs = processedCommentIDs
+        self.cleanedPullRequests = cleanedPullRequests
         self.now = now
         self.cooldown = cooldown
     }

@@ -23,6 +23,8 @@ public final class PipelineDriver {
 
     private var processed: Set<Int>?
     private var seeded: Set<String> = []
+    /// Merged pull requests already cleaned up, as "owner/name#5".
+    private var cleaned: Set<String> = []
     private var inFlight: Set<String> = []
     private var ticking: Set<String> = []
     /// Repositories whose finished run may still start its follow-up.
@@ -64,7 +66,12 @@ public final class PipelineDriver {
 
     // MARK: Tick
 
-    public func tick(_ repository: Repository) async {
+    /// `cleanUpOnly` (while paused) only removes what merged pull requests
+    /// left behind.
+    public func tick(
+        _ repository: Repository,
+        cleanUpOnly: Bool = false
+    ) async {
         // Seeding needs the comments loaded, or old ones would look new.
         guard workspace.syncedRepositories.contains(repository.id) else {
             logger.debug("Skipping \(repository.id): not synced yet")
@@ -77,10 +84,13 @@ public final class PipelineDriver {
         guard !deciding.contains(repository.id) else { return }
         guard ticking.insert(repository.id).inserted else { return }
         defer { ticking.remove(repository.id) }
-        pruneQuestions(in: repository)
+        if !cleanUpOnly { pruneQuestions(in: repository) }
         let processedIDs = await loadProcessed(for: repository)
         let snapshot = await makeSnapshot(repository, processed: processedIDs)
         for action in engine.actions(for: snapshot) {
+            if cleanUpOnly {
+                guard case .cleanUp = action else { continue }
+            }
             await execute(action, in: repository)
         }
     }
@@ -103,6 +113,7 @@ public final class PipelineDriver {
         if processed == nil {
             if let stored = await processedStore.load() {
                 processed = stored.comments
+                cleaned = stored.cleaned
                 // Older files: every repository known now was seeded.
                 seeded = stored.seededRepositories
                     ?? Set(workspace.repositories.map(\.id))
@@ -132,7 +143,8 @@ public final class PipelineDriver {
     private func persist() async {
         await processedStore.save(
             processed ?? [],
-            seededRepositories: seeded
+            seededRepositories: seeded,
+            cleaned: cleaned
         )
     }
 
@@ -150,9 +162,30 @@ public final class PipelineDriver {
             runs: workspace.runs.filter { $0.repositoryID == repository.id },
             allowedUsers: await allowedUsers(settings, repository),
             processedCommentIDs: processed,
+            cleanedPullRequests: cleanedPullRequests(in: repository),
             now: now(),
             cooldown: TimeInterval(workspace.settings.cooldownSeconds)
         )
+    }
+
+    private func cleanedPullRequests(
+        in repository: Repository
+    ) -> Set<Int> {
+        let numbers = (workspace.pullRequests[repository.id] ?? [])
+            .map(\.number)
+        return Set(
+            numbers.filter {
+                cleaned.contains(cleanedKey($0, in: repository))
+            }
+        )
+    }
+
+    /// Pull request numbers are only unique within a repository.
+    private func cleanedKey(
+        _ number: Int,
+        in repository: Repository
+    ) -> String {
+        "\(repository.id)#\(number)"
     }
 
     private func allowedUsers(
@@ -214,10 +247,46 @@ public final class PipelineDriver {
             case .markProcessed(let id):
                 processed?.insert(id)
                 await persist()
+            case .cleanUp(let number, let pullRequest, let branch, let head):
+                await cleanUp(
+                    repository,
+                    issue: number,
+                    pullRequest: pullRequest,
+                    branch: branch,
+                    mergedHead: head
+                )
             }
         } catch {
             logger.error("Action failed: \(error.localizedDescription)")
         }
+    }
+
+    private func cleanUp(
+        _ repository: Repository,
+        issue number: Int,
+        pullRequest: Int,
+        branch: String,
+        mergedHead: String
+    ) async {
+        guard
+            let localPath = workspace.settings(for: repository.id).localPath
+        else { return }
+        do throws(WorktreeError) {
+            try await worktrees.cleanUp(
+                repository,
+                clone: URL(filePath: localPath),
+                issue: number,
+                branch: branch,
+                mergedHead: mergedHead
+            )
+        } catch {
+            logger.error("Cleanup failed: \(error.localizedDescription)")
+            // Work is never discarded, so asking again changes nothing.
+            // Anything else is retried on the next tick.
+            guard error == .unpushedWork || error == .notFound else { return }
+        }
+        cleaned.insert(cleanedKey(pullRequest, in: repository))
+        await persist()
     }
 
     private func issue(_ number: Int, in repository: Repository) -> Issue? {
@@ -304,22 +373,37 @@ extension PipelineDriver {
             return
         }
         let known = Set(loaded.map(\.id))
-        workspace.runs = loaded + workspace.runs.filter {
+        // Restart every time limit before the first await, so a tick
+        // cannot stop a run that is still waiting to be resumed.
+        let resumedAt = now()
+        let runs = loaded.map { run in
+            var copy = run
+            if copy.state.isActive { copy.resumedAt = resumedAt }
+            return copy
+        }
+        workspace.runs = runs + workspace.runs.filter {
             !known.contains($0.id)
         }
-        for run in loaded where run.state.isActive {
+        let active = runs.filter(\.state.isActive)
+        guard !active.isEmpty else { return }
+        await saveRuns()
+        for run in active {
             await resume(run)
         }
     }
 
     private func resume(_ run: AgentRun) async {
+        let notResumable = "The run could not be resumed."
         guard
             let repository = workspace.repositories.first(
                 where: { $0.id == run.repositoryID }
-            ),
-            let path = run.worktreePath
+            )
         else {
-            await markFailed(run.id, "The run could not be resumed.")
+            await markFailed(run.id, notResumable)
+            return
+        }
+        guard let path = run.worktreePath else {
+            await failResume(run, notResumable, in: repository)
             return
         }
         let worktree = URL(filePath: path)
@@ -337,8 +421,23 @@ extension PipelineDriver {
             launch(request, task: nil, repository: repository)
         } catch {
             logger.error("Resume failed: \(error.localizedDescription)")
-            await markFailed(run.id, error.localizedDescription)
+            await failResume(
+                run,
+                error.localizedDescription,
+                in: repository
+            )
         }
+    }
+
+    /// Like `finish`: a Code run that failed gives its issue back to Todo.
+    private func failResume(
+        _ run: AgentRun,
+        _ text: String,
+        in repository: Repository
+    ) async {
+        await markFailed(run.id, text)
+        guard run.role == .code, let number = run.issueNumber else { return }
+        await resetStatus(of: number, in: repository)
     }
 
     private func gitDirectory(for repository: Repository) -> URL? {
@@ -549,13 +648,15 @@ extension PipelineDriver {
         // A tick in between must not take the follow-up's place.
         deciding.insert(repository.id)
         defer { deciding.remove(repository.id) }
-        let stoppedByUser = run.state == .stopped
+        let stoppedByUser =
+            run.state == .stopped && run.stopReason == .user
         if run.state != .stopped {
             switch outcome {
             case .none:
                 run.state = .failed
             case .some(let result) where result.timedOut:
                 run.state = .stopped
+                run.stopReason = .timeLimit
             case .some(let result):
                 run.state = result.exitCode == 0 ? .succeeded : .failed
             }
@@ -718,12 +819,18 @@ extension PipelineDriver {
         }
     }
 
+    /// Only the engine's time-limit rule stops runs through here.
     private func stop(_ id: UUID) async {
+        // Mark it first: `finish` may run before `runner.stop` returns.
+        // A run that is no longer active keeps its state and reason.
+        if let index = workspace.runs.firstIndex(where: { $0.id == id }),
+            workspace.runs[index].state.isActive
+        {
+            workspace.runs[index].state = .stopped
+            workspace.runs[index].stopReason = .timeLimit
+            workspace.runs[index].endedAt = now()
+        }
         await runner.stop(runID: id)
-        guard let index = workspace.runs.firstIndex(where: { $0.id == id })
-        else { return }
-        workspace.runs[index].state = .stopped
-        workspace.runs[index].endedAt = now()
         await saveRuns()
     }
 

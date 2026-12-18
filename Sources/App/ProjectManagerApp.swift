@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 import SwiftUI
 
 /// SwiftUI has no launch or quit hook that works without a window. This
@@ -33,8 +34,24 @@ public struct ProjectManagerApp: App {
     @Environment(\.openWindow) private var openWindow
 
     public init() {
-        let isDemo = ProcessInfo.processInfo.arguments.contains("--demo")
-        let environment: AppEnvironment = isDemo ? .demo() : .live()
+        let mode = LaunchMode(
+            arguments: ProcessInfo.processInfo.arguments,
+            environment: ProcessInfo.processInfo.environment
+        )
+        let environment: AppEnvironment
+        switch mode {
+        case .live:
+            environment = .live()
+        case .demo:
+            environment = .demo()
+        case .testHost:
+            let logger = Logger(
+                subsystem: Bundle.main.bundleIdentifier ?? "App",
+                category: "ProjectManagerApp"
+            )
+            logger.info("Test host: using the demo environment")
+            environment = .demo()
+        }
         _environment = State(initialValue: environment)
         quitHandler.onLaunch = { await environment.start() }
         quitHandler.onQuit = { await environment.shutDown() }

@@ -207,4 +207,72 @@ struct PipelineEngineIssueTests {
         #expect(question.kind == .answer)
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
+
+    // MARK: Stalled In progress
+
+    private let codeStart = PipelineAction.startAgent(
+        .code,
+        issue: 1,
+        task: .code(brief: nil)
+    )
+
+    @Test func stalledInProgressStartsCodeWithoutSettingStatus() {
+        let issue = F.issue(1, status: .inProgress, labels: ["ready"])
+        #expect(F.actions(F.snapshot(issues: [issue])) == [codeStart])
+    }
+
+    @Test(arguments: [
+        (["ready", "blocked"], "me"),
+        ([], "me"),
+        (["ready"], "stranger")
+    ])
+    func inProgressThatMayNotStartIsLeftAlone(
+        labels: [String],
+        author: String
+    ) {
+        let issue = F.issue(
+            1,
+            status: .inProgress,
+            labels: labels,
+            author: author
+        )
+        #expect(F.actions(F.snapshot(issues: [issue])).isEmpty)
+    }
+
+    @Test func inProgressWithOpenPullRequestStartsNoCode() {
+        #expect(
+            reviewActions(status: .inProgress)
+                == [.setStatus(issue: 1, .inReview)]
+        )
+    }
+
+    @Test func inProgressWithClosedPullRequestStartsNoCode() {
+        let actions = reviewActions(status: .inProgress, state: .closed)
+        #expect(actions.isEmpty)
+    }
+
+    @Test func stalledIssueAtTheAttemptLimitAsksTheUser() {
+        let snapshot = F.snapshot(
+            issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+            runs: (0..<3).map { _ in F.run(.code, .failed) }
+        )
+        let actions = F.actions(snapshot)
+        #expect(actions.count == 2)
+        guard case .askUser(let question) = actions.first else {
+            Testing.Issue.record("Expected a question")
+            return
+        }
+        #expect(question.issueNumber == 1)
+        #expect(actions.last == .addLabel(issue: 1, "blocked"))
+    }
+
+    @Test func stalledIssueStartsBeforeAReadyTodo() {
+        let snapshot = F.snapshot(
+            issues: [
+                F.issue(2, status: .todo, labels: ["ready"]),
+                F.issue(1, status: .inProgress, labels: ["ready"])
+            ]
+        )
+        #expect(F.actions(snapshot) == [codeStart])
+    }
 }
