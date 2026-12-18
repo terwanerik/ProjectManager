@@ -70,7 +70,7 @@ public struct ProjectManagerApp: App {
         } defaultValue: {
             .repositories
         }
-        .commands { ShellMenuCommands() }
+        .commands { ShellMenuCommands(updates: environment.updates) }
 
         Window(
             String(

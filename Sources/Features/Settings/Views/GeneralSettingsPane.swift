@@ -19,6 +19,10 @@ public struct GeneralSettingsPane<Model: AppSettingsViewModel>: View {
                 viewModel.text.launchAtLogin,
                 isOn: $viewModel.launchAtLogin
             )
+            Toggle(
+                viewModel.text.autoUpdate,
+                isOn: $viewModel.automaticallyChecksForUpdates
+            )
             Picker(
                 viewModel.text.cooldown,
                 selection: $viewModel.cooldownSeconds

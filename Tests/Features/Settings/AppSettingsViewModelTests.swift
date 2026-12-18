@@ -9,7 +9,8 @@ struct AppSettingsViewModelTests {
         let model = DefaultAppSettingsViewModel(
             workspace: workspace,
             settingsStore: store,
-            coordinator: MockCoordinatorService()
+            coordinator: MockCoordinatorService(),
+            updates: MockUpdateService()
         )
         model.claudePath = "/bin/claude"
         model.notificationsEnabled = false
@@ -23,11 +24,27 @@ struct AppSettingsViewModelTests {
         let model = DefaultAppSettingsViewModel(
             workspace: workspace,
             settingsStore: MockSettingsStore(),
-            coordinator: MockCoordinatorService(available: false)
+            coordinator: MockCoordinatorService(available: false),
+            updates: MockUpdateService()
         )
         #expect(model.isSignedIn)
         let before = model.rexStatusText
         await model.refresh()
         #expect(model.rexStatusText != before)
+    }
+
+    @Test func automaticUpdatesReadAndWriteThroughTheService() {
+        let updates = MockUpdateService(automaticallyChecks: false)
+        let model = DefaultAppSettingsViewModel(
+            workspace: Workspace(),
+            settingsStore: MockSettingsStore(),
+            coordinator: MockCoordinatorService(),
+            updates: updates
+        )
+        #expect(model.automaticallyChecksForUpdates == false)
+        model.automaticallyChecksForUpdates = true
+        #expect(updates.automaticallyChecks)
+        updates.automaticallyChecks = false
+        #expect(model.automaticallyChecksForUpdates == false)
     }
 }

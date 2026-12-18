@@ -51,6 +51,11 @@ public struct AppSettingsText {
         defaultValue: "Status"
     )
 
+    public var autoUpdate = String(
+        localized: "Settings.General.AutoUpdate",
+        defaultValue: "Check for updates automatically"
+    )
+
     public static let standard = AppSettingsText()
 
     public init() {}
@@ -66,6 +71,7 @@ public protocol AppSettingsViewModel: AnyObject, Observable {
     var rexEnabled: Bool { get set }
     var notificationsEnabled: Bool { get set }
     var launchAtLogin: Bool { get set }
+    var automaticallyChecksForUpdates: Bool { get set }
     var cooldownSeconds: Int { get set }
     var cooldownOptions: [SettingsOption] { get }
     var errorMessage: String? { get set }
@@ -78,6 +84,7 @@ public final class DefaultAppSettingsViewModel: AppSettingsViewModel {
     private let workspace: Workspace
     private let store: any SettingsStore
     private let coordinator: any CoordinatorService
+    private let updates: any UpdateService
     private var rexAvailable: Bool?
 
     public var errorMessage: String?
@@ -86,11 +93,13 @@ public final class DefaultAppSettingsViewModel: AppSettingsViewModel {
     public init(
         workspace: Workspace,
         settingsStore: any SettingsStore,
-        coordinator: any CoordinatorService
+        coordinator: any CoordinatorService,
+        updates: any UpdateService
     ) {
         self.workspace = workspace
         self.store = settingsStore
         self.coordinator = coordinator
+        self.updates = updates
     }
 
     public var isSignedIn: Bool { workspace.account != nil }
@@ -148,6 +157,11 @@ public final class DefaultAppSettingsViewModel: AppSettingsViewModel {
         set { workspace.settings.launchAtLogin = newValue }
     }
 
+    public var automaticallyChecksForUpdates: Bool {
+        get { updates.automaticallyChecks }
+        set { updates.automaticallyChecks = newValue }
+    }
+
     public var cooldownSeconds: Int {
         get { workspace.settings.cooldownSeconds }
         set { workspace.settings.cooldownSeconds = newValue }
@@ -175,6 +189,7 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
     public var rexEnabled: Bool
     public var notificationsEnabled: Bool
     public var launchAtLogin: Bool
+    public var automaticallyChecksForUpdates = true
     public var cooldownSeconds = 300
     public let cooldownOptions = SettingsOption.cooldowns
     public var errorMessage: String?
