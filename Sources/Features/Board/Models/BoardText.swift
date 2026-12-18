@@ -46,6 +46,26 @@ public struct BoardText {
         localized: "Board.Card.MoveToTodo",
         defaultValue: "Move to Todo"
     )
+    public var moveToTop = String(
+        localized: "Board.Card.MoveToTop",
+        defaultValue: "Move to top"
+    )
+    public var moveToBottom = String(
+        localized: "Board.Card.MoveToBottom",
+        defaultValue: "Move to bottom"
+    )
+    public var close = String(
+        localized: "Board.Card.Close",
+        defaultValue: "Close"
+    )
+    public var closeNotPlanned = String(
+        localized: "Board.Card.CloseNotPlanned",
+        defaultValue: "Close as won't fix"
+    )
+    public var stopAgent = String(
+        localized: "Board.Card.StopAgent",
+        defaultValue: "Stop agent"
+    )
     public var openOnGitHub = String(
         localized: "Board.Card.OpenOnGitHub",
         defaultValue: "Open on GitHub"

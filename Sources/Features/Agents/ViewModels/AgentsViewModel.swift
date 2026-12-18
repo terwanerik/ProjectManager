@@ -32,6 +32,8 @@ public protocol AgentsViewModel: AnyObject, Observable {
     /// Cancelled by the view when the selection changes.
     func loadLog() async
     func stop() async
+    /// Stops one run, active or queued. Other runs are left alone.
+    func stop(runID: UUID) async
     func requestDiscard()
     func discard() async
 }
@@ -105,7 +107,7 @@ extension AgentsViewModel {
         String(localized: "Agents.Error.Dismiss", defaultValue: "OK")
     }
 
-    public var canStop: Bool { selectedRow?.state == .running }
+    public var canStop: Bool { selectedRow?.state.isActive ?? false }
 }
 
 // MARK: - Default
@@ -218,16 +220,17 @@ public final class DefaultAgentsViewModel: AgentsViewModel {
     }
 
     public func stop() async {
-        guard let run = selectedRun, run.state == .running else { return }
+        guard let id = selectedRunID else { return }
+        await stop(runID: id)
+    }
+
+    public func stop(runID: UUID) async {
+        guard runs.first(where: { $0.id == runID })?.state.isActive == true
+        else { return }
         // Mark it first: the driver keeps `.stopped` when the run ends and
         // saves it, so the process exit is not recorded as a failure.
-        update(run.id) {
-            guard $0.state.isActive else { return }
-            $0.state = .stopped
-            $0.stopReason = .user
-            $0.endedAt = now()
-        }
-        await runner.stop(runID: run.id)
+        workspace.markStoppedByUser(runID, at: now())
+        await runner.stop(runID: runID)
     }
 
     public func requestDiscard() {
@@ -327,6 +330,7 @@ public final class MockAgentsViewModel: AgentsViewModel {
 
     public func loadLog() async { calls.append("loadLog") }
     public func stop() async { calls.append("stop") }
+    public func stop(runID: UUID) async { calls.append("stop \(runID)") }
     public func requestDiscard() { isDiscardConfirmationShown = true }
     public func discard() async { calls.append("discard") }
 

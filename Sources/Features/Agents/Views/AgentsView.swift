@@ -43,6 +43,17 @@ private struct RunList<ViewModel: AgentsViewModel>: View {
                 Section(section.title) {
                     ForEach(section.rows) { row in
                         AgentRow(model: row).tag(row.id)
+                            .contextMenu {
+                                if row.state.isActive {
+                                    Button(viewModel.stopTitle) {
+                                        Task {
+                                            await viewModel.stop(
+                                                runID: row.id
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                     }
                 }
             }

@@ -14,6 +14,9 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     /// Shell commands the Build and Test subagents run.
     public var buildCommand: String?
     public var testCommand: String?
+    /// Todo issue numbers in the order you queued them. Optional so older
+    /// settings files still decode.
+    public var queueOrder: [Int]?
 
     public var id: String { repositoryID }
 
@@ -31,7 +34,8 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         isPaused: Bool = false,
         localPath: String? = nil,
         buildCommand: String? = nil,
-        testCommand: String? = nil
+        testCommand: String? = nil,
+        queueOrder: [Int]? = nil
     ) {
         self.repositoryID = repositoryID
         self.pollInterval = pollInterval
@@ -43,6 +47,7 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         self.localPath = localPath
         self.buildCommand = buildCommand
         self.testCommand = testCommand
+        self.queueOrder = queueOrder
     }
 
     public static func defaults(

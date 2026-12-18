@@ -37,8 +37,18 @@ public protocol BoardViewModel: AnyObject, Observable {
     func submitNewIssue() async
     func dragItem(for number: Int) -> IssueDragItem
     /// True when the drop is accepted; refused drops set `errorMessage`.
-    func drop(_ items: [IssueDragItem], on status: IssueStatus) -> Bool
+    /// Dropping on a Todo card (`target`) places the items before it.
+    func drop(
+        _ items: [IssueDragItem],
+        on status: IssueStatus,
+        before target: Int?
+    ) -> Bool
     func moveToTodo(_ number: Int)
+    /// Places a Todo issue before `target`, or last when nil.
+    func moveInQueue(_ number: Int, before target: Int?)
+    func close(_ number: Int, reason: IssueCloseReason) async
+    func canStopAgent(on number: Int) -> Bool
+    func stopAgent(on number: Int) async
     func sendAnswer() async
     func postComment() async
     func url(for number: Int) -> URL?
@@ -70,6 +80,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
     private let github: any GitHubService
     private let settingsStore: any SettingsStore
     private let sync: any IssueSyncService
+    private let runner: any AgentRunner
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "BoardViewModel"
@@ -83,13 +94,15 @@ public final class DefaultBoardViewModel: BoardViewModel {
         repository: Repository,
         github: any GitHubService,
         settingsStore: any SettingsStore,
-        sync: any IssueSyncService
+        sync: any IssueSyncService,
+        runner: any AgentRunner
     ) {
         self.workspace = workspace
         self.repository = repository
         self.github = github
         self.settingsStore = settingsStore
         self.sync = sync
+        self.runner = runner
     }
 
     // MARK: Board
@@ -147,7 +160,8 @@ public final class DefaultBoardViewModel: BoardViewModel {
 
     public func drop(
         _ items: [IssueDragItem],
-        on status: IssueStatus
+        on status: IssueStatus,
+        before target: Int? = nil
     ) -> Bool {
         let numbers = items.filter { $0.repositoryID == repository.id }
             .map(\.number)
@@ -157,9 +171,77 @@ public final class DefaultBoardViewModel: BoardViewModel {
             return false
         }
         Task {
-            for number in numbers { await move(number, to: status) }
+            for number in numbers {
+                if status == .todo, let target {
+                    guard number != target else { continue }
+                    if issue(number)?.status != .todo {
+                        await move(number, to: .todo)
+                    }
+                    moveInQueue(number, before: target)
+                } else {
+                    await move(number, to: status)
+                }
+            }
         }
         return true
+    }
+
+    public func moveInQueue(_ number: Int, before target: Int?) {
+        var order = workspace.issues(in: repository.id, status: .todo)
+            .map(\.number)
+        order.removeAll { $0 == number }
+        if let target, let index = order.firstIndex(of: target) {
+            order.insert(number, at: index)
+        } else {
+            order.append(number)
+        }
+        var all = workspace.settings
+        var repositorySettings = all.settings(for: repository.id)
+        repositorySettings.queueOrder = order
+        if let index = all.repositories.firstIndex(
+            where: { $0.repositoryID == repository.id }
+        ) {
+            all.repositories[index] = repositorySettings
+        } else {
+            all.repositories.append(repositorySettings)
+        }
+        workspace.settings = all
+        Task {
+            do {
+                try await settingsStore.save(all)
+            } catch {
+                logger.error(
+                    "Queue save failed: \(error.localizedDescription)"
+                )
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    /// Optimistic like `move`: closed now, rolled back if GitHub refuses.
+    public func close(_ number: Int, reason: IssueCloseReason) async {
+        guard let original = issue(number) else { return }
+        let status: IssueStatus = reason == .completed ? .done : .notPlanned
+        update(number) { $0.status = status }
+        do {
+            try await github.closeIssue(number, reason: reason, in: repository)
+        } catch {
+            update(number) {
+                if $0.status == status { $0.status = original.status }
+            }
+            logger.error("Close failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    public func canStopAgent(on number: Int) -> Bool {
+        activeRun(on: number) != nil
+    }
+
+    public func stopAgent(on number: Int) async {
+        guard let run = activeRun(on: number) else { return }
+        workspace.markStoppedByUser(run.id, at: Date())
+        await runner.stop(runID: run.id)
     }
 
     public func moveToTodo(_ number: Int) {
@@ -344,6 +426,12 @@ public final class DefaultBoardViewModel: BoardViewModel {
         return blocks
     }
 
+    private func activeRun(on number: Int) -> AgentRun? {
+        workspace.activeRuns(in: repository.id)
+            .filter { $0.issueNumber == number }
+            .max { $0.startedAt < $1.startedAt }
+    }
+
     private func issue(_ number: Int) -> Issue? {
         workspace.issues[repository.id]?.first { $0.number == number }
     }
@@ -518,9 +606,14 @@ public final class MockBoardViewModel: BoardViewModel {
     }
     public func drop(
         _ items: [IssueDragItem],
-        on status: IssueStatus
+        on status: IssueStatus,
+        before target: Int?
     ) -> Bool { false }
     public func moveToTodo(_ number: Int) {}
+    public func moveInQueue(_ number: Int, before target: Int?) {}
+    public func close(_ number: Int, reason: IssueCloseReason) async {}
+    public func canStopAgent(on number: Int) -> Bool { false }
+    public func stopAgent(on number: Int) async {}
     public func sendAnswer() async {}
     public func postComment() async {}
     public func url(for number: Int) -> URL? { nil }

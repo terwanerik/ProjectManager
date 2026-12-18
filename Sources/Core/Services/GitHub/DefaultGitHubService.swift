@@ -155,6 +155,18 @@ public actor DefaultGitHubService: GitHubService {
         }
     }
 
+    public func closeIssue(
+        _ number: Int,
+        reason: IssueCloseReason,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        _ = try await send(
+            "PATCH",
+            "/repos/\(repository.id)/issues/\(number)",
+            body: ["state": "closed", "state_reason": reason.gitHubValue]
+        )
+    }
+
     public func postComment(
         _ body: String,
         on issue: Int,

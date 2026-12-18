@@ -19,7 +19,8 @@ struct ShellViewModelTests {
                 repository: repository,
                 github: MockGitHubService(),
                 settingsStore: MockSettingsStore(),
-                sync: sync ?? MockIssueSyncService()
+                sync: sync ?? MockIssueSyncService(),
+                runner: MockAgentRunner()
             )
         )
     }

@@ -94,7 +94,8 @@ struct BoardViewModelTests {
             repository: repo,
             github: github,
             settingsStore: store,
-            sync: sync ?? MockIssueSyncService()
+            sync: sync ?? MockIssueSyncService(),
+            runner: MockAgentRunner()
         )
         return (viewModel, workspace, github)
     }
@@ -239,8 +240,7 @@ struct BoardViewModelTests {
                     headSHA: "s",
                     isDraft: false,
                     state: .open,
-                    checks: .passing,
-                    changedFiles: []
+                    checks: .passing
                 )
             ]
         )
