@@ -37,6 +37,25 @@ private actor IssuesGate {
 struct GitHubSyncTests {
     private let repo = DemoData.projectManager
 
+    /// Holds the first caller until `open()`; later callers pass.
+    private actor FirstCallGate {
+        private var isOpen = false
+        private var hasHeld = false
+        private var waiter: CheckedContinuation<Void, Never>?
+
+        func wait() async {
+            guard !isOpen, !hasHeld else { return }
+            hasHeld = true
+            await withCheckedContinuation { waiter = $0 }
+        }
+
+        func open() {
+            isOpen = true
+            waiter?.resume()
+            waiter = nil
+        }
+    }
+
     private func issue(_ number: Int) -> ProjectManager.Issue {
         ProjectManager.Issue(
             number: number,
@@ -224,5 +243,45 @@ struct GitHubSyncTests {
         )
         await sync.refresh(repo)
         #expect(workspace.runs == runs)
+    }
+
+    @Test func failedAccountLoadIsRetried() async {
+        let github = MockGitHubService()
+        await github.setError(.offline)
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refreshAccountIfNeeded()
+        #expect(workspace.account == nil)
+        await github.setError(nil)
+        await sync.refreshAccountIfNeeded()
+        #expect(workspace.account == "terwanerik")
+    }
+
+    @Test func accountIsNotReloadedOnceSet() async {
+        let github = MockGitHubService()
+        let workspace = Workspace()
+        workspace.account = "someone"
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refreshAccountIfNeeded()
+        #expect(await github.calls.isEmpty)
+        #expect(workspace.account == "someone")
+    }
+
+    @Test func concurrentAccountLoadsFetchOnce() async {
+        let gate = FirstCallGate()
+        let github = MockGitHubService()
+        await github.setCurrentUserGate { await gate.wait() }
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        let first = Task { await sync.refreshAccountIfNeeded() }
+        for _ in 0..<200 {
+            if await github.calls.contains("currentUser") { break }
+            await Task.yield()
+        }
+        await sync.refreshAccountIfNeeded()
+        await gate.open()
+        await first.value
+        #expect(await github.calls == ["currentUser"])
+        #expect(workspace.account == "terwanerik")
     }
 }

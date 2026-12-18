@@ -8,4 +8,10 @@ nonisolated public enum PipelineAction: Sendable, Hashable, Codable {
     case askUser(Question)
     case stopRun(UUID)
     case markProcessed(commentID: Int)
+    case cleanUp(
+        issue: Int,
+        pullRequest: Int,
+        branch: String,
+        mergedHead: String
+    )
 }

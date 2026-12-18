@@ -54,6 +54,7 @@ enum PipelineFixtures {
         issue: Int? = 1,
         sha: String = "sha1",
         isDraft: Bool = true,
+        state: PullRequestState = .open,
         checks: CheckState = .none,
         files: [String] = ["Sources/A.swift"],
         feedback: [ProjectManager.Comment] = []
@@ -66,7 +67,7 @@ enum PipelineFixtures {
             headBranch: "pm/issue-\(issue ?? 0)",
             headSHA: sha,
             isDraft: isDraft,
-            state: .open,
+            state: state,
             checks: checks,
             issueNumber: issue,
             changedFiles: files,
@@ -119,6 +120,7 @@ enum PipelineFixtures {
         runs: [AgentRun] = [],
         allowed: Set<String> = ["me"],
         processed: Set<Int> = [],
+        cleaned: Set<Int> = [],
         settings: RepositorySettings = .defaults(for: repository.id),
         cooldown: TimeInterval = 0
     ) -> PipelineSnapshot {
@@ -131,6 +133,7 @@ enum PipelineFixtures {
             runs: runs,
             allowedUsers: allowed,
             processedCommentIDs: processed,
+            cleanedPullRequests: cleaned,
             now: now,
             cooldown: cooldown
         )

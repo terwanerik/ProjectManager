@@ -224,6 +224,7 @@ public final class DefaultAgentsViewModel: AgentsViewModel {
         update(run.id) {
             guard $0.state.isActive else { return }
             $0.state = .stopped
+            $0.stopReason = .user
             $0.endedAt = now()
         }
         await runner.stop(runID: run.id)

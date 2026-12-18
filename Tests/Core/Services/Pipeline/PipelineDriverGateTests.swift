@@ -27,6 +27,35 @@ private actor ScriptedRunner: AgentRunner {
     func stop(runID: UUID) async {}
 }
 
+/// Keeps every run going until it is stopped.
+private actor HangingRunner: AgentRunner {
+    private var running: [UUID: AsyncStream<AgentEvent>.Continuation] = [:]
+
+    func start(_ request: AgentRunRequest) async -> AsyncStream<AgentEvent> {
+        let (stream, continuation) = AsyncStream<AgentEvent>.makeStream()
+        running[request.run.id] = continuation
+        return stream
+    }
+
+    func stop(runID: UUID) async {
+        running.removeValue(forKey: runID)?.finish()
+    }
+}
+
+/// Starts one Code run, then stops whatever is active.
+private struct StopActiveRunsEngine: PipelineEngine {
+    nonisolated func actions(
+        for snapshot: PipelineSnapshot
+    ) -> [PipelineAction] {
+        guard !snapshot.runs.isEmpty else {
+            return [
+                .startAgent(.code, issue: 1, task: .code(brief: nil))
+            ]
+        }
+        return snapshot.runs.filter(\.state.isActive).map { .stopRun($0.id) }
+    }
+}
+
 @MainActor
 struct PipelineDriverGateTests {
     private typealias F = PipelineFixtures
@@ -57,6 +86,9 @@ struct PipelineDriverGateTests {
         settings: [RepositorySettings] = [],
         outcome: AgentOutcome = PipelineDriverGateTests.outcome(),
         onStart: (@MainActor @Sendable (Workspace) -> Void)? = nil,
+        runner: (any AgentRunner)? = nil,
+        runStore: MockRunStore = MockRunStore(),
+        now: Date = F.now,
         engine: any PipelineEngine
     ) -> Rig {
         let id = F.repository.id
@@ -76,7 +108,7 @@ struct PipelineDriverGateTests {
             pullRequests: [id: pullRequests],
             collaborators: [id: ["me"], "o/s": ["me"]]
         )
-        let runner = ScriptedRunner(outcome: outcome) {
+        let scripted = ScriptedRunner(outcome: outcome) {
             onStart?(workspace)
         }
         let root = FileManager.default.temporaryDirectory
@@ -84,12 +116,13 @@ struct PipelineDriverGateTests {
         let driver = PipelineDriver(
             workspace: workspace,
             github: github,
-            runner: runner,
+            runner: runner ?? scripted,
             worktrees: MockWorktreeService(),
-            runStore: MockRunStore(),
+            runStore: runStore,
             paths: AppPaths(root: root),
             writeSettings: { $0.appending(path: "settings.json") },
-            engine: engine
+            engine: engine,
+            now: { now }
         )
         return Rig(driver: driver, workspace: workspace)
     }
@@ -130,7 +163,7 @@ struct PipelineDriverGateTests {
             defaultBranch: "main"
         )
         let rig = rig(
-            issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+            issues: [F.issue(1, status: .inReview, labels: ["ready"])],
             engine: DefaultPipelineEngine()
         )
         await run(rig)
@@ -141,7 +174,7 @@ struct PipelineDriverGateTests {
             title: "Title",
             body: "Body",
             author: "me",
-            status: .inProgress,
+            status: .inReview,
             labels: ["ready"],
             assignees: [],
             updatedAt: F.now
@@ -187,7 +220,7 @@ struct PipelineDriverGateTests {
 
     @Test func commentsArrivingAfterAnUnsyncedTickAreSeeded() async {
         let rig = rig(
-            issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+            issues: [F.issue(1, status: .inReview, labels: ["ready"])],
             engine: DefaultPipelineEngine()
         )
         rig.workspace.syncedRepositories = []
@@ -265,12 +298,62 @@ struct PipelineDriverGateTests {
 
     @Test func stoppedCodeRunIsBlockedAndKeepsItsStatus() async {
         let rig = rig(
-            onStart: { $0.runs[$0.runs.count - 1].state = .stopped },
+            onStart: {
+                $0.runs[$0.runs.count - 1].state = .stopped
+                $0.runs[$0.runs.count - 1].stopReason = .user
+            },
             engine: code()
         )
         await run(rig)
         let issue = rig.workspace.issues[F.repository.id]?.first
         #expect(issue?.isBlocked == true)
         #expect(issue?.status == .inProgress)
+    }
+
+    @Test func stoppedRunWithoutReasonIsNotBlocked() async {
+        let rig = rig(
+            onStart: { $0.runs[$0.runs.count - 1].state = .stopped },
+            engine: code()
+        )
+        await run(rig)
+        let issue = rig.workspace.issues[F.repository.id]?.first
+        #expect(issue?.isBlocked == false)
+        #expect(issue?.status == .todo)
+    }
+
+    @Test func engineStopOnCodeRunPutsTheIssueBackToTodo() async {
+        let rig = rig(
+            runner: HangingRunner(),
+            engine: StopActiveRunsEngine()
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        let issue = rig.workspace.issues[F.repository.id]?.first
+        #expect(issue?.status == .todo)
+        #expect(issue?.isBlocked == false)
+        #expect(rig.workspace.runs.map(\.state) == [.stopped])
+        #expect(rig.workspace.runs.map(\.stopReason) == [.timeLimit])
+    }
+
+    // MARK: Resuming
+
+    @Test func resumedRunGetsResumedAt() async {
+        let runner = HangingRunner()
+        var stored = F.run(.code, .running, age: 5 * 3600)
+        stored.worktreePath = "/tmp/pm-worktrees/r/1"
+        let store = MockRunStore(runs: [stored])
+        let rig = rig(
+            runner: runner,
+            runStore: store,
+            engine: DefaultPipelineEngine()
+        )
+        await rig.driver.resumeInterrupted()
+        await rig.driver.tick(F.repository)
+        #expect(rig.workspace.runs.first?.resumedAt == F.now)
+        #expect(rig.workspace.runs.first?.state == .running)
+        #expect(await store.runs.first?.resumedAt == F.now)
+        await runner.stop(runID: stored.id)
+        await rig.driver.waitForRuns()
     }
 }

@@ -86,6 +86,7 @@ struct AgentsViewModelTests {
         await viewModel.stop()
         let run = workspace.runs.first { $0.id == DemoData.uuid(9) }
         #expect(run?.state == .stopped)
+        #expect(run?.stopReason == .user)
         #expect(run?.endedAt == DemoData.now)
         #expect(await runner.calls == ["stop \(DemoData.uuid(9))"])
         #expect(!viewModel.canStop)
