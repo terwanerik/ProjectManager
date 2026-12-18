@@ -1,27 +1,24 @@
 """Pure helpers that pick things out of App Store Connect Xcode Cloud JSON."""
 
 
-def _ref_name(value):
-    if isinstance(value, dict):
-        return value.get("name") or value.get("canonicalName")
-    return value
-
-
 def pick_build_run(runs_json, sha, tag):
-    """Newest run built from `sha`, preferring one whose ref is `tag`.
-
-    The API lists runs newest first (sort=-number). Returns None if no run
-    matches yet.
-    """
-    matches = [
-        run
-        for run in runs_json.get("data", [])
-        if (run.get("attributes", {}).get("sourceCommit") or {}).get("commitSha") == sha
-    ]
-    for run in matches:
-        if _ref_name(run.get("attributes", {}).get("sourceBranchOrTag")) == tag:
+    """Newest run for `sha` started by `tag`; a branch build of the same commit doesn't get the tag's version."""
+    refs = {
+        item["id"]: item.get("attributes", {})
+        for item in runs_json.get("included", [])
+        if item.get("type") == "scmGitReferences"
+    }
+    for run in runs_json.get("data", []):
+        commit = run.get("attributes", {}).get("sourceCommit") or {}
+        if commit.get("commitSha") != sha:
+            continue
+        rel = (run.get("relationships", {}).get("sourceBranchOrTag") or {}).get("data") or {}
+        ref = refs.get(rel.get("id"), {})
+        if ref.get("kind", "TAG") == "TAG" and (
+            ref.get("name") == tag or ref.get("canonicalName") == f"refs/tags/{tag}"
+        ):
             return run
-    return matches[0] if matches else None
+    return None
 
 
 def pick_archive_actions(actions_json):
