@@ -112,8 +112,8 @@ safety rules. The following were fixed and tested:
 8. The path-guard hook fails closed when `jq` is missing, the input is
    unreadable, or a path is empty.
 9. When a Code run fails or times out, the issue goes back to Todo (the
-   attempt limit gates the retry). A stopped Code run gets the `blocked`
-   label.
+   attempt limit gates the retry). A Code run stopped by the user gets the
+   `blocked` label; a time-limit stop goes back to Todo.
 10. Follow-up starts go through one gate (pause, one run per issue,
     attempt limit).
 11. Collaborators need push access to count as allowed.
@@ -163,14 +163,11 @@ safety rules. The following were fixed and tested:
   - The Actions screen follows the written brief (a table of workflows)
     rather than the ScreenActions screenshot.
 - **Smaller known gaps:**
-  - A resumed run gets a full new time limit.
   - The pushed-branch check compares against `origin/main`, so worktrees
     are kept after a push (safe, but uses disk).
   - "Top of Todo" follows GitHub's `updatedAt`, not the board order.
   - A startup error is logged but not shown in the UI.
   - A changed `claude` path takes effect after a restart.
-  - Engine time-limit stops and user stops both end as "stopped" and get
-    `blocked`.
 - **Snapshot references (Shotty):**
   - Recorded on this Mac in **Dark** system appearance.
   - Shotty's macOS capture (`cacheDisplay`) resolves asset-catalog colours

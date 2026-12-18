@@ -38,6 +38,17 @@ struct PipelineEngineCooldownTests {
         #expect(actions.isEmpty)
     }
 
+    @Test func cooldownHoldsBackAStalledIssue() {
+        let actions = F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
+                runs: [finished(age: 60, .succeeded)],
+                cooldown: 300
+            )
+        )
+        #expect(actions.isEmpty)
+    }
+
     @Test(arguments: [(400.0, RunState.succeeded), (60.0, RunState.failed)])
     func startsAfterTheCooldownOrAFailure(
         age: TimeInterval,

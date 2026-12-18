@@ -41,6 +41,8 @@ nonisolated private struct PipelinePass {
 
     mutating func evaluate() {
         stopTimedOutRuns()
+        // Also while paused: it starts no agent.
+        cleanUpMerged()
         guard !snapshot.settings.isPaused else { return }
         triageUntriagedIssues()
         startCode()
@@ -57,9 +59,31 @@ nonisolated private struct PipelinePass {
     private mutating func stopTimedOutRuns() {
         let limit = Double(snapshot.settings.timeLimitMinutes * 60)
         for run in runs where run.state.isActive {
-            if snapshot.now.timeIntervalSince(run.startedAt) > limit {
+            let start = run.resumedAt ?? run.startedAt
+            if snapshot.now.timeIntervalSince(start) > limit {
                 actions.append(.stopRun(run.id))
             }
+        }
+    }
+
+    // MARK: Cleanup
+
+    private mutating func cleanUpMerged() {
+        for pullRequest in snapshot.pullRequests
+        where pullRequest.state == .merged {
+            guard
+                let issue = pullRequest.issueNumber,
+                !busy.contains(issue),
+                !snapshot.cleanedPullRequests.contains(pullRequest.number)
+            else { continue }
+            actions.append(
+                .cleanUp(
+                    issue: issue,
+                    pullRequest: pullRequest.number,
+                    branch: pullRequest.headBranch,
+                    mergedHead: pullRequest.headSHA
+                )
+            )
         }
     }
 
@@ -100,8 +124,12 @@ nonisolated private struct PipelinePass {
         }
     }
 
+    /// A stalled issue (In progress, but no agent and no pull request) goes
+    /// first: it was already started.
     private mutating func startCode() {
-        for issue in snapshot.issues where issue.status == .todo {
+        let stalled = snapshot.issues.filter { $0.status == .inProgress }
+        let todo = snapshot.issues.filter { $0.status == .todo }
+        for issue in stalled + todo {
             guard
                 isAllowed(issue),
                 issue.isReady,
@@ -123,7 +151,9 @@ nonisolated private struct PipelinePass {
                 continue
             }
             guard canStart else { continue }
-            actions.append(.setStatus(issue: issue.number, .inProgress))
+            if issue.status != .inProgress {
+                actions.append(.setStatus(issue: issue.number, .inProgress))
+            }
             start(.code, issue: issue.number, task: .code(brief: nil))
             return
         }

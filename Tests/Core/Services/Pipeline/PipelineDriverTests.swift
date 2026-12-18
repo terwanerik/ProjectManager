@@ -165,7 +165,7 @@ struct PipelineDriverTests {
     @Test func oldCommentsAreNotWorkOnFirstLaunch() async {
         let issue = F.issue(
             1,
-            status: .inProgress,
+            status: .inReview,
             labels: ["ready"]
         )
         let rig = rig(
@@ -193,5 +193,15 @@ struct PipelineDriverTests {
         await rig.driver.waitForRuns()
         #expect(rig.workspace.runs.first?.state == RunState.succeeded)
         #expect(await rig.runner.calls == ["start \(run.id)"])
+    }
+
+    @Test func unresumableCodeRunPutsTheIssueBackToTodo() async {
+        let rig = rig(issues: [F.issue(1, status: .inProgress)])
+        await rig.runStore.setRuns([F.run(.code, .running)])
+        await rig.driver.resumeInterrupted()
+        #expect(rig.workspace.runs.first?.state == RunState.failed)
+        let issue = rig.workspace.issues[F.repository.id]?.first
+        #expect(issue?.status == IssueStatus.todo)
+        #expect(await rig.github.calls.isEmpty == false)
     }
 }

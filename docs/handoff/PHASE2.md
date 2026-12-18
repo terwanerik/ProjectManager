@@ -205,8 +205,12 @@ verified ones).
   worktree: URL, guardScript: URL) throws`.
 - `DefaultWorktreeService` (actor, uses `ProcessRunner` + `git`, `AppPaths`):
   `prepare` clones `git@github.com:<id>.git` into `clone(for:)` if missing
-  (`git clone`), `git fetch origin`, `git worktree add -B <branch>
-  <worktree> origin/<defaultBranch>` (reuse if exists). `hasUnpushedWork`:
+  (`git clone`), `git fetch --prune origin`, then (reuse if the worktree
+  exists) start from `origin/<branch>` if it exists (`git worktree add -B
+  <branch> <worktree> origin/<branch>` + `git branch
+  --set-upstream-to=origin/<branch> <branch>`), else `git worktree add
+  --no-track -B <branch> <worktree> origin/<defaultBranch>`.
+  `hasUnpushedWork`:
   `git status --porcelain` non-empty OR `git log @{u}..HEAD` / no upstream
   with commits beyond origin default → true. `remove(at:discardingWork:)`
   refuses with `.unpushedWork` unless discarding; then `git worktree remove

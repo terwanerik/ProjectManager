@@ -29,6 +29,8 @@ Resources/               Assets.xcassets, Localizable.xcstrings, scripts
 Project/                 Info.plist, entitlements
 ```
 Tests mirror this under `Tests/`.
+The test host always uses the demo environment
+(`LaunchMode`), never live services; both test plans also pass `--demo`.
 
 ## Shared rules for every coder
 - Access: `public` or `private` only. Value types `nonisolated public struct …:
@@ -130,11 +132,12 @@ struct RelayProgress
 enum RunState: String  // queued, running, succeeded, failed, needsInput,
                        // stopped
   var isActive: Bool   // queued, running
+enum StopReason: String  // user, timeLimit
 struct AgentRun: Identifiable
   id: UUID, repositoryID: String, issueNumber: Int?, role: AgentRole,
   model: ModelChoice, state: RunState, sessionID: UUID, attempt: Int,
   startedAt: Date, endedAt: Date?, worktreePath: String?, branch: String?,
-  summary: String
+  summary: String, stopReason: StopReason?, resumedAt: Date?
 enum LogKind: String  // user, assistant, tool, toolResult, system, error
 struct LogEntry: Identifiable
   id: Int (line index), date: Date?, kind: LogKind, text: String
