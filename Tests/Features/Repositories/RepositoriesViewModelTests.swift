@@ -36,7 +36,8 @@ struct RepositoriesViewModelTests {
                     repositories: [tracked, other]
                 ),
                 localRepositories: local,
-                coordinator: MockCoordinatorService()
+                coordinator: MockCoordinatorService(),
+                updates: MockUpdateService()
             ),
             workspace
         )

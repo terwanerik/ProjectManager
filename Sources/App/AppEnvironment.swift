@@ -18,6 +18,7 @@ public final class AppEnvironment {
     public let loginItem: any LoginItemService
     public let localRepositories: any LocalRepositoryService
     public let setupService: any SetupService
+    public let updates: any UpdateService
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
@@ -48,6 +49,7 @@ public final class AppEnvironment {
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
+        updates: any UpdateService,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
@@ -69,6 +71,7 @@ public final class AppEnvironment {
         self.loginItem = loginItem
         self.localRepositories = localRepositories
         self.setupService = setupService
+        self.updates = updates
         self.paths = paths
         self.sync = sync
         self.driver = driver
@@ -105,6 +108,7 @@ public final class AppEnvironment {
             loginItem: MockLoginItemService(),
             localRepositories: MockLocalRepositoryService(),
             setupService: MockSetupService(),
+            updates: MockUpdateService(),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -161,6 +165,7 @@ public final class AppEnvironment {
                 runner: processRunner,
                 locator: locator
             ),
+            updates: DefaultUpdateService(),
             paths: paths,
             locator: locator,
             isLive: true
@@ -277,6 +282,7 @@ public final class AppEnvironment {
         loginItem: any LoginItemService,
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
+        updates: any UpdateService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -309,6 +315,7 @@ public final class AppEnvironment {
             loginItem: loginItem,
             localRepositories: localRepositories,
             setupService: setupService,
+            updates: updates,
             paths: paths,
             sync: sync,
             driver: driver,

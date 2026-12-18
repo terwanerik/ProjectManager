@@ -128,7 +128,8 @@ private struct RepositoriesScreen: View {
                 settingsStore: environment.settingsStore,
                 github: environment.github,
                 localRepositories: environment.localRepositories,
-                coordinator: environment.coordinator
+                coordinator: environment.coordinator,
+                updates: environment.updates
             ),
             onOpen: { repository in
                 openWindow(
@@ -164,7 +165,8 @@ private struct AppSettingsScreen: View {
             initialValue: DefaultAppSettingsViewModel(
                 workspace: environment.workspace,
                 settingsStore: environment.settingsStore,
-                coordinator: environment.coordinator
+                coordinator: environment.coordinator,
+                updates: environment.updates
             )
         )
     }

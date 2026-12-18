@@ -4,10 +4,23 @@ public struct ShellMenuCommands: Commands {
     @FocusedValue(\.shellCommands) private var shell
     @Environment(\.openWindow) private var openWindow
 
-    public init() {}
+    private let updates: any UpdateService
+
+    public init(updates: any UpdateService) {
+        self.updates = updates
+    }
 
     public var body: some Commands {
         CommandGroup(after: .appInfo) {
+            Button(
+                String(
+                    localized: "Shell.Menu.CheckForUpdates",
+                    defaultValue: "Check for Updates…"
+                )
+            ) {
+                updates.checkForUpdates()
+            }
+            .disabled(!updates.canCheckForUpdates)
             Button(
                 String(
                     localized: "Shell.Menu.CheckSetup",

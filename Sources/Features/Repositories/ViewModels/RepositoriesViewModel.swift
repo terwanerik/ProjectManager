@@ -45,6 +45,7 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
     private let github: any GitHubService
     private let localRepositories: any LocalRepositoryService
     private let coordinator: any CoordinatorService
+    private let updates: any UpdateService
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "RepositoriesViewModel"
@@ -55,20 +56,23 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
         settingsStore: any SettingsStore,
         github: any GitHubService,
         localRepositories: any LocalRepositoryService,
-        coordinator: any CoordinatorService
+        coordinator: any CoordinatorService,
+        updates: any UpdateService
     ) {
         self.workspace = workspace
         self.settingsStore = settingsStore
         self.github = github
         self.localRepositories = localRepositories
         self.coordinator = coordinator
+        self.updates = updates
     }
 
     public func makeAppSettingsViewModel() -> DefaultAppSettingsViewModel {
         DefaultAppSettingsViewModel(
             workspace: workspace,
             settingsStore: settingsStore,
-            coordinator: coordinator
+            coordinator: coordinator,
+            updates: updates
         )
     }
 

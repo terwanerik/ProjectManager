@@ -2190,6 +2190,17 @@
       },
       "extractionState": "manual"
     },
+    "Settings.General.AutoUpdate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Settings.Repository.AllowedUsers": {
       "localizations": {
         "en": {
@@ -3308,6 +3319,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Something failed"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.Menu.CheckForUpdates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
           }
         }
       },
