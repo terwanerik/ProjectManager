@@ -32,6 +32,7 @@ struct PipelineDriverStorageTests {
             at: root,
             withIntermediateDirectories: true
         )
+        let now = F.now
         let driver = PipelineDriver(
             workspace: workspace,
             github: MockGitHubService(
@@ -44,7 +45,7 @@ struct PipelineDriverStorageTests {
             paths: AppPaths(root: root),
             writeSettings: { $0.appending(path: "settings.json") },
             engine: engine,
-            now: { F.now }
+            now: { now }
         )
         return Rig(
             driver: driver,

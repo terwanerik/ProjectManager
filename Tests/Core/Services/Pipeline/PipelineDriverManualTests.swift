@@ -26,6 +26,7 @@ struct PipelineDriverManualTests {
         )
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let now = F.now
         let driver = PipelineDriver(
             workspace: workspace,
             github: MockGitHubService(
@@ -38,7 +39,7 @@ struct PipelineDriverManualTests {
             paths: AppPaths(root: root),
             writeSettings: { $0.appending(path: "settings.json") },
             engine: MockPipelineEngine(),
-            now: { F.now }
+            now: { now }
         )
         return Rig(driver: driver, workspace: workspace)
     }
