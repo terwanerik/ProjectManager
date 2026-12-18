@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, e.g. v1.2.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      SPARKLE_VERSION: '2.6.4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag and commit
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+){1,2}$'; then
+            echo "error: bad tag '$TAG'" >&2; exit 1
+          fi
+          SHA="$(git rev-list -n1 "refs/tags/$TAG")"
+          echo "RELEASE_SHA=$SHA" >> "$GITHUB_ENV"
+
+      - name: Test release scripts
+        run: python3 -I -m unittest discover -s scripts/release
+
+      - name: Download notarized app from Xcode Cloud
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          XCODE_CLOUD_PRODUCT_ID: ${{ vars.XCODE_CLOUD_PRODUCT_ID }}
+          GITHUB_SHA: ${{ env.RELEASE_SHA }}
+          RELEASE_TAG: ${{ env.TAG }}
+        run: python3 scripts/release/xcode-cloud-artifact.py build/notarized.zip
+
+      - name: Unpack and verify app
+        run: |
+          set -euo pipefail
+          mkdir -p build/unzipped
+          ditto -x -k build/notarized.zip build/unzipped
+          apps=()
+          while IFS= read -r -d '' a; do apps+=("$a"); done \
+            < <(find build/unzipped -name '*.app' -maxdepth 4 -print0)
+          if [ "${#apps[@]}" -ne 1 ]; then
+            echo "error: expected exactly one .app, found ${#apps[@]}" >&2; exit 1
+          fi
+          APP="${apps[0]}"
+          spctl --assess -vv --type exec "$APP"
+          xcrun stapler validate "$APP"
+          PLIST="$APP/Contents/Info.plist"
+          {
+            echo "APP_PATH=$APP"
+            echo "APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
+            echo "APP_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
+            echo "APP_MIN_SYSTEM=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
+          } >> "$GITHUB_ENV"
+
+      - name: Build DMG
+        run: |
+          set -euo pipefail
+          brew install create-dmg
+          scripts/release/make-dmg.sh "$APP_PATH" "$APP_VERSION" build/dmg
+          echo "DMG_PATH=build/dmg/ProjectManager-$APP_VERSION.dmg" >> "$GITHUB_ENV"
+
+      - name: Sign DMG for Sparkle
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/sparkle
+          curl -fsSL -o build/sparkle.tar.xz \
+            "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
+          tar -xf build/sparkle.tar.xz -C build/sparkle
+          OUT="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | build/sparkle/bin/sign_update --ed-key-file - "$DMG_PATH")"
+          SIG="$(printf '%s' "$OUT" | sed -E 's/.*sparkle:edSignature="([^"]+)".*/\1/')"
+          LEN="$(printf '%s' "$OUT" | sed -E 's/.*length="([0-9]+)".*/\1/')"
+          if [ -z "$SIG" ] || [ "$SIG" = "$OUT" ] || [ "$LEN" = "$OUT" ]; then
+            echo "error: could not parse sign_update output" >&2; exit 1
+          fi
+          echo "ED_SIGNATURE=$SIG" >> "$GITHUB_ENV"
+          echo "DMG_LENGTH=$LEN" >> "$GITHUB_ENV"
+
+      - name: Write appcast
+        run: |
+          set -euo pipefail
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases"
+          python3 scripts/release/appcast.py \
+            --version "$APP_VERSION" \
+            --build "$APP_BUILD" \
+            --min-system "$APP_MIN_SYSTEM" \
+            --url "$BASE/download/$TAG/$(basename "$DMG_PATH")" \
+            --length "$DMG_LENGTH" \
+            --signature "$ED_SIGNATURE" \
+            --release-notes-url "$BASE/tag/$TAG" \
+            --out build/appcast.xml
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" "$DMG_PATH" build/appcast.xml \
+            --title "Project Manager $APP_VERSION" \
+            --generate-notes \
+            --verify-tag
