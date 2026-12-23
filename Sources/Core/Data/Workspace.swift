@@ -17,7 +17,6 @@ public final class Workspace {
     public var settingsProposal: AppSettings?
     public var coordinator: [String: [CoordinatorMessage]]
     public var history: [String: [Int: [HistoryEvent]]]
-    public var questions: [Question]
     public var isPaused: Bool
     /// Repositories whose issues and comments GitHubSync has loaded once.
     public var syncedRepositories: Set<String>
@@ -43,7 +42,6 @@ public final class Workspace {
         settingsProposal: AppSettings? = nil,
         coordinator: [String: [CoordinatorMessage]] = [:],
         history: [String: [Int: [HistoryEvent]]] = [:],
-        questions: [Question] = [],
         isPaused: Bool = false,
         syncedRepositories: Set<String> = [],
         syncErrors: [String: String] = [:]
@@ -60,7 +58,6 @@ public final class Workspace {
         self.settingsProposal = settingsProposal
         self.coordinator = coordinator
         self.history = history
-        self.questions = questions
         self.isPaused = isPaused
         self.syncedRepositories = syncedRepositories
         self.syncErrors = syncErrors
@@ -172,13 +169,16 @@ public final class Workspace {
         return usage.highestPercent >= settings.usageLimitPercent
     }
 
-    public var questionCount: Int { questions.count }
-
-    public func question(for issue: Issue) -> Question? {
-        questions.first {
-            $0.repositoryID == issue.repositoryID
-                && $0.issueNumber == issue.number
+    /// Open issues marked `blocked` in one repository.
+    public func blockedIssues(in repositoryID: String) -> [Issue] {
+        (issues[repositoryID] ?? []).filter {
+            $0.isBlocked && !$0.status.isClosed
         }
+    }
+
+    /// Open issues marked `blocked`, across all repositories.
+    public var blockedCount: Int {
+        repositories.reduce(0) { $0 + blockedIssues(in: $1.id).count }
     }
 
     public func settings(for repositoryID: String) -> RepositorySettings {

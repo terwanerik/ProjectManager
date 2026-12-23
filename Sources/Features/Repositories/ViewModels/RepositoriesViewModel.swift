@@ -97,8 +97,7 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
                 repository: repository,
                 openIssues: issues.filter { !$0.status.isClosed }.count,
                 runningAgents: workspace.activeRuns(in: repository.id).count,
-                questions: workspace.questions
-                    .filter { $0.repositoryID == repository.id }.count,
+                blocked: workspace.blockedIssues(in: repository.id).count,
                 isLoading: !workspace.syncedRepositories
                     .contains(repository.id) && issues.isEmpty
             )
@@ -197,7 +196,6 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
         workspace.history[id] = nil
         workspace.syncErrors[id] = nil
         workspace.syncedRepositories.remove(id)
-        workspace.questions.removeAll { $0.repositoryID == id }
     }
 }
 

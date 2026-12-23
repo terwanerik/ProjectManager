@@ -13,14 +13,10 @@ struct BackgroundLoopTests {
         let notifications: MockNotificationService
     }
 
-    private let question = Question(
-        id: 3,
-        repositoryID: F.repository.id,
-        issueNumber: 1,
-        role: .code,
-        prompt: "Which way?",
-        options: [],
-        kind: .answer
+    private let blockedIssue = F.issue(
+        1,
+        status: .inProgress,
+        labels: [IssueLabel.blocked]
     )
 
     private actor SleepLog {
@@ -39,6 +35,7 @@ struct BackgroundLoopTests {
     private func rig(
         isPaused: Bool = false,
         repository: Repository = F.repository,
+        issues: [ProjectManager.Issue] = [],
         sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in
             try await Task.sleep(for: .seconds(3600))
         }
@@ -55,6 +52,7 @@ struct BackgroundLoopTests {
             for: [repository.id]
         )
         let github = MockGitHubService(
+            issues: [F.repository.id: issues],
             collaborators: [F.repository.id: ["me"]]
         )
         let notifications = MockNotificationService()
@@ -71,7 +69,7 @@ struct BackgroundLoopTests {
                 )
             ),
             writeSettings: { $0.appending(path: "settings.json") },
-            engine: MockPipelineEngine(actions: [.askUser(question)])
+            engine: MockPipelineEngine()
         )
         let loop = BackgroundLoop(
             workspace: workspace,
@@ -89,19 +87,19 @@ struct BackgroundLoopTests {
     }
 
     @Test func iterationTicksAndNotifies() async {
-        let rig = rig()
+        let rig = rig(issues: [blockedIssue])
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.questions == [question])
+        #expect(rig.workspace.blockedCount == 1)
         #expect(
             await rig.notifications.calls
-                == ["notify \(F.repository.id)#3", "setBadge 1"]
+                == ["notify \(F.repository.id)#1", "setBadge 1"]
         )
     }
 
     @Test func pausedSkipsTheTick() async {
         let rig = rig(isPaused: true)
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.questions.isEmpty)
+        #expect(rig.workspace.blockedCount == 0)
         #expect(await rig.notifications.calls == ["setBadge 0"])
     }
 
@@ -116,7 +114,7 @@ struct BackgroundLoopTests {
         )
         let rig = rig(repository: placeholder)
         await rig.loop.iterate(repositoryID: placeholder.id)
-        #expect(rig.workspace.questions.isEmpty)
+        #expect(rig.workspace.blockedCount == 0)
     }
 
     @Test func placeholderRepositoryIsRetriedSoon() async {
@@ -176,17 +174,45 @@ struct BackgroundLoopTests {
             )
         ]
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.questions.isEmpty)
+        #expect(rig.workspace.blockedCount == 0)
     }
 
-    @Test func aQuestionNotifiesOnce() async {
-        let rig = rig()
+    @Test func aBlockedIssueNotifiesOnce() async {
+        let rig = rig(issues: [blockedIssue])
         await rig.loop.iterate(repositoryID: F.repository.id)
         await rig.loop.iterate(repositoryID: F.repository.id)
         let notifies = await rig.notifications.calls.filter {
             $0.hasPrefix("notify")
         }
         #expect(notifies.count == 1)
+    }
+
+    @Test func dockBadgeCountsBlockedIssues() async {
+        let rig = rig(issues: [blockedIssue, F.issue(2, status: .todo)])
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        #expect(await rig.notifications.badge == 1)
+    }
+
+    @Test func blockingAgainAfterUnblockingNotifiesAgain() async throws {
+        let rig = rig(issues: [blockedIssue])
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        try await rig.github.removeLabel(
+            IssueLabel.blocked,
+            from: 1,
+            in: F.repository
+        )
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        #expect(await rig.notifications.badge == 0)
+        try await rig.github.addLabel(
+            IssueLabel.blocked,
+            to: 1,
+            in: F.repository
+        )
+        await rig.loop.iterate(repositoryID: F.repository.id)
+        let notifies = await rig.notifications.calls.filter {
+            $0.hasPrefix("notify")
+        }
+        #expect(notifies.count == 2)
         #expect(await rig.notifications.badge == 1)
     }
 

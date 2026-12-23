@@ -5,7 +5,8 @@ nonisolated public enum PipelineAction: Sendable, Hashable, Codable {
     case setStatus(issue: Int, IssueStatus)
     case addLabel(issue: Int, String)
     case removeLabel(issue: Int, String)
-    case askUser(Question)
+    /// Posts a stamped comment on the issue.
+    case comment(issue: Int, role: AgentRole, text: String)
     case stopRun(UUID)
     case markProcessed(commentID: Int)
     /// Points an open pull request at another base branch.

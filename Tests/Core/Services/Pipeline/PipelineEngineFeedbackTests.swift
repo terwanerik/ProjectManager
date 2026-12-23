@@ -62,17 +62,19 @@ struct PipelineEngineFeedbackTests {
         )
     }
 
-    @Test func failedRunsAfterTheFeedbackAskAndBlock() {
+    @Test func failedRunsAfterTheFeedbackCommentAndBlock() {
         let runs = (0..<3).map { _ in F.run(.code, .failed, age: -100) }
         let actions = F.actions(
             snapshot([F.comment(10, path: "A.swift")], runs: runs)
         )
         #expect(actions.count == 2)
-        guard case .askUser(let question) = actions[0] else {
-            Testing.Issue.record("Expected a question")
-            return
-        }
-        #expect(question.issueNumber == 1)
+        #expect(
+            actions[0] == .comment(
+                issue: 1,
+                role: .code,
+                text: PipelineText.attemptLimit(issue: 1)
+            )
+        )
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
 

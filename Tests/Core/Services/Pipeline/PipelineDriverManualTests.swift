@@ -69,7 +69,7 @@ struct PipelineDriverManualTests {
         await rig.driver.waitForRuns()
         #expect(rig.workspace.runs.count == 4)
         #expect(rig.workspace.issues[F.repository.id]?[0].status == .inProgress)
-        #expect(rig.workspace.questions.isEmpty)
+        #expect(rig.workspace.comments[F.repository.id] == nil)
     }
 
     @Test func manualStartWaitsWhileAnotherRunIsActive() async {

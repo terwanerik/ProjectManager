@@ -53,27 +53,16 @@ struct RepositoriesViewModelTests {
         #expect(workspace.settings.cooldownSeconds == 900)
     }
 
-    @Test func rowsCountOpenIssuesAndQuestions() {
+    @Test func rowsCountOpenAndBlockedIssues() {
         let (viewModel, workspace) = make()
         workspace.issues[tracked.id] = [
             issue(1, .todo),
-            issue(2, .inProgress),
+            issue(2, .inProgress, labels: [IssueLabel.blocked]),
             issue(3, .done)
-        ]
-        workspace.questions = [
-            Question(
-                id: 1,
-                repositoryID: tracked.id,
-                issueNumber: 2,
-                role: .code,
-                prompt: "?",
-                options: [],
-                kind: .answer
-            )
         ]
         let row = viewModel.rows.first
         #expect(row?.openIssues == 2)
-        #expect(row?.questions == 1)
+        #expect(row?.blocked == 1)
         #expect(row?.runningAgents == 0)
     }
 
@@ -169,7 +158,8 @@ struct RepositoriesViewModelTests {
 
     private func issue(
         _ number: Int,
-        _ status: IssueStatus
+        _ status: IssueStatus,
+        labels: [String] = []
     ) -> ProjectManager.Issue {
         ProjectManager.Issue(
             number: number,
@@ -179,7 +169,7 @@ struct RepositoriesViewModelTests {
             body: "",
             author: "me",
             status: status,
-            labels: [],
+            labels: labels,
             assignees: [],
             updatedAt: Date(timeIntervalSince1970: 0)
         )

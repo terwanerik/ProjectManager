@@ -210,19 +210,20 @@ struct PipelineEngineIssueTests {
         #expect(F.actions(snapshot).isEmpty)
     }
 
-    @Test func attemptLimitAsksTheUser() {
+    @Test func attemptLimitCommentsAndBlocks() {
         let snapshot = F.snapshot(
             issues: [F.issue(1, status: .todo, labels: ["ready"])],
             runs: (0..<3).map { _ in F.run(.code, .failed) }
         )
         let actions = F.actions(snapshot)
         #expect(actions.count == 2)
-        guard case .askUser(let question) = actions[0] else {
-            Testing.Issue.record("Expected a question")
-            return
-        }
-        #expect(question.issueNumber == 1)
-        #expect(question.kind == .answer)
+        #expect(
+            actions[0] == .comment(
+                issue: 1,
+                role: .code,
+                text: PipelineText.attemptLimit(issue: 1)
+            )
+        )
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
 
@@ -312,18 +313,20 @@ struct PipelineEngineIssueTests {
         #expect(actions.isEmpty)
     }
 
-    @Test func stalledIssueAtTheAttemptLimitAsksTheUser() {
+    @Test func stalledIssueAtTheAttemptLimitCommentsAndBlocks() {
         let snapshot = F.snapshot(
             issues: [F.issue(1, status: .inProgress, labels: ["ready"])],
             runs: (0..<3).map { _ in F.run(.code, .failed) }
         )
         let actions = F.actions(snapshot)
         #expect(actions.count == 2)
-        guard case .askUser(let question) = actions.first else {
-            Testing.Issue.record("Expected a question")
-            return
-        }
-        #expect(question.issueNumber == 1)
+        #expect(
+            actions.first == .comment(
+                issue: 1,
+                role: .code,
+                text: PipelineText.attemptLimit(issue: 1)
+            )
+        )
         #expect(actions.last == .addLabel(issue: 1, "blocked"))
     }
 

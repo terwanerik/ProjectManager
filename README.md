@@ -23,13 +23,13 @@ Project Manager turns your GitHub issue board into a relay of Claude Code agents
 
 <img src="docs/images/coordinator.png" alt="The Coordinator chat" width="800">
 
-**Issue inspector:** stage progress, the agent's question, and the comments.
+**Issue inspector:** stage progress, the history, and the comments.
 
-<img src="docs/images/inspector.png" alt="The issue inspector with an open question from Code" width="320">
+<img src="docs/images/inspector.png" alt="The issue inspector" width="320">
 
 ## How it works
 
-1. A new issue lands in Backlog. Triage writes an analysis into the issue, sets its type and marks it `ready`. If it has a blocking question, it asks and marks it `blocked`; once you answer, Triage removes `blocked` and adds `ready`.
+1. A new issue lands in Backlog. Triage writes an analysis into the issue, sets its type and marks it `ready`. If it has a blocking question, it asks and marks it `blocked`; once you reply, Triage removes `blocked` and adds `ready`.
 2. You move the issue to Todo. A Todo issue that is not yet `ready` is triaged first.
 3. Code takes the top Todo issue, sets it In progress and works on a branch in its own worktree.
 4. Build, then Test, run as subagents of Code, locally, with the commands from the repository's settings. Code fixes what they report until both pass.
@@ -41,7 +41,7 @@ You stay in control:
 - Drag cards to reorder Todo. Code takes the top one first.
 - Use the card menu to run Triage or Code by hand.
 - Stop an agent, or close an issue as won't fix, from the card menu.
-- When an agent has a question, the issue shows Needs You. Answer in the inspector, or reply on GitHub.
+- An issue marked `blocked` shows Needs You. Reply on GitHub, or in the inspector's comment box.
 
 ## Install
 

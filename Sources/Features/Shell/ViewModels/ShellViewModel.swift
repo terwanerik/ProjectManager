@@ -35,7 +35,7 @@ public protocol ShellViewModel: AnyObject, Observable {
     var storageTitle: String { get }
 
     func title(for section: RepositorySection) -> String
-    /// Questions on the board, active runs on agents; 0 hides the badge.
+    /// Blocked issues on the board, active runs on agents; 0 hides the badge.
     func badge(for section: RepositorySection) -> Int
     /// ⌘1 to ⌘4; nil outside 1...4.
     func section(forShortcut number: Int) -> RepositorySection?
@@ -76,7 +76,7 @@ public final class DefaultShellViewModel: ShellViewModel {
     public var isPaused: Bool { workspace.isPaused }
 
     public var needsAttention: Bool {
-        workspace.questions.contains { $0.repositoryID == repository.id }
+        !workspace.blockedIssues(in: repository.id).isEmpty
     }
 
     public var connectionText: String? {
@@ -190,8 +190,7 @@ public final class DefaultShellViewModel: ShellViewModel {
     public func badge(for section: RepositorySection) -> Int {
         switch section {
         case .board:
-            workspace.questions.filter { $0.repositoryID == repository.id }
-                .count
+            workspace.blockedIssues(in: repository.id).count
         case .agents:
             workspace.activeRuns(in: repository.id).count
         case .coordinator, .settings:

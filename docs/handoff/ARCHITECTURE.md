@@ -158,10 +158,6 @@ struct AppSettings
   func settings(for repositoryID: String) -> RepositorySettings
 struct DiffLine: Identifiable  // id: Int, kind: added/removed/unchanged,
                                // text
-enum QuestionKind: Hashable  // answer
-struct Question: Identifiable
-  id: Int (comment id or pr number), repositoryID, issueNumber: Int,
-  role: AgentRole, prompt: String, options: [String], kind: QuestionKind
 enum MessageAuthor: String  // you, coordinator, tool
 struct CoordinatorMessage: Identifiable
   id: String, author: MessageAuthor, text: String, date: Date?
@@ -256,7 +252,7 @@ enum PipelineAction: Hashable
   // startAgent(AgentRole, issue: Int, task: AgentTask)
   // setStatus(issue: Int, IssueStatus)
   // addLabel(issue: Int, String), removeLabel(issue: Int, String)
-  // askUser(Question)
+  // comment(issue: Int, role: AgentRole, text: String)
   // stopRun(UUID)
   // markProcessed(commentID: Int)
   // cleanUp(issue: Int, pullRequest: Int, branch: String, mergedHead: String)
@@ -302,10 +298,10 @@ ViewModels read. Fields: `account: String?`, `connection: ConnectionState`,
 `logs: [UUID: [LogEntry]]`,
 `settings: AppSettings`, `settingsProposal: AppSettings?`,
 `coordinator: [String: [CoordinatorMessage]]`,
-`history: [String: [Int: [HistoryEvent]]]`, `questions: [Question]`,
+`history: [String: [Int: [HistoryEvent]]]`,
 `isPaused: Bool`, `syncedRepositories: Set<String>`,
 `syncErrors: [String: String]`.
 Derived: `issues(in:status:)`, `progress(for: Issue) -> RelayProgress`,
-`activeRuns(in:)`, `questionCount`, `question(for: Issue)`.
+`activeRuns(in:)`, `blockedCount`, `blockedIssues(in:)`.
 `DemoData.workspace()` returns the screenshot sample (Fieldnote + fieldnote-sync,
 issues #131–#152, runs, coordinator transcript).

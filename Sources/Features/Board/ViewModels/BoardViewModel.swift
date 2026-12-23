@@ -13,7 +13,6 @@ public protocol BoardViewModel: AnyObject, Observable {
     var isNewIssuePresented: Bool { get set }
     var draftTitle: String { get set }
     var draftBody: String { get set }
-    var answerSelection: String? { get set }
     var commentDraft: String { get set }
     var errorMessage: String? { get set }
     /// The column a card is being dragged over.
@@ -62,7 +61,6 @@ public protocol BoardViewModel: AnyObject, Observable {
     func run(_ role: AgentRole, on number: Int)
     /// True for an open issue without an active run.
     func canRun(on number: Int) -> Bool
-    func sendAnswer() async
     func postComment() async
     func url(for number: Int) -> URL?
     func copyLink(of number: Int)
@@ -91,7 +89,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
     public var isNewIssuePresented = false
     public var draftTitle = ""
     public var draftBody = ""
-    public var answerSelection: String?
     public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
@@ -195,7 +192,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
 
     public func select(_ number: Int) {
         if selectedIssueNumber != number {
-            answerSelection = nil
             commentDraft = ""
         }
         selectedIssueNumber = number
@@ -205,7 +201,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
     public func deselect() {
         selectedIssueNumber = nil
         isInspectorPresented = false
-        answerSelection = nil
         commentDraft = ""
     }
 
@@ -410,7 +405,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
                 ? nil : markdown(issue.body),
             comments: commentContents(for: number),
             progress: workspace.progress(for: issue),
-            needs: workspace.question(for: issue).map(needsContent),
             history: workspace.history[repository.id]?[number] ?? [],
             assignees: issue.assignees.isEmpty
                 ? text.unassigned
@@ -420,41 +414,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
             stackChild: IssueStack.child(of: number, in: stacks)
                 .map { stackLink($0, prefix: text.stackedBelow) }
         )
-    }
-
-    public func sendAnswer() async {
-        guard
-            let number = selectedIssueNumber,
-            let issue = issue(number),
-            let question = workspace.question(for: issue),
-            let answer = effectiveAnswer(for: question)
-        else { return }
-        do {
-            let comment = try await github.postComment(
-                answer,
-                on: number,
-                in: repository
-            )
-            workspace.comments[repository.id, default: [:]][
-                number,
-                default: []
-            ].append(comment)
-            if issue.isBlocked {
-                try await github.removeLabel(
-                    IssueLabel.blocked,
-                    from: number,
-                    in: repository
-                )
-                update(number) { issue in
-                    issue.labels.removeAll { $0 == IssueLabel.blocked }
-                }
-            }
-            workspace.questions.removeAll { $0.id == question.id }
-            answerSelection = nil
-        } catch {
-            logger.error("Answer failed: \(error.localizedDescription)")
-            errorMessage = error.localizedDescription
-        }
     }
 
     public var canPostComment: Bool {
@@ -813,7 +772,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
         queueIndex: Int,
         pullRequest: PullRequest?
     ) -> IssueCardFooter {
-        if workspace.question(for: issue) != nil {
+        if issue.isBlocked {
             return .needs(text.needsYou)
         }
         let active = workspace.activeRuns(in: repository.id)
@@ -839,30 +798,6 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
     }
 
-    private func needsContent(for question: Question) -> NeedsYouContent {
-        let role = question.role.name
-        switch question.kind {
-        case .answer:
-            return NeedsYouContent(
-                title: String(
-                    localized: "Board.NeedsYou.QuestionTitle",
-                    defaultValue: "\(role) has a question"
-                ),
-                prompt: question.prompt,
-                options: question.options,
-                primaryTitle: text.sendAnswer,
-                secondaryTitle: text.replyOnGitHub
-            )
-        }
-    }
-
-    /// The first option counts as chosen until the user picks another.
-    private func effectiveAnswer(for question: Question) -> String? {
-        if let answerSelection, question.options.contains(answerSelection) {
-            return answerSelection
-        }
-        return question.options.first
-    }
 }
 
 /// Fixed content for previews of states the workspace can't easily show.
@@ -876,7 +811,6 @@ public final class MockBoardViewModel: BoardViewModel {
     public var isNewIssuePresented = false
     public var draftTitle = ""
     public var draftBody = ""
-    public var answerSelection: String?
     public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
@@ -912,7 +846,6 @@ public final class MockBoardViewModel: BoardViewModel {
     public func deselect() {
         selectedIssueNumber = nil
         isInspectorPresented = false
-        answerSelection = nil
         commentDraft = ""
     }
     public func beginNewIssue(in status: IssueStatus) {}
@@ -932,7 +865,6 @@ public final class MockBoardViewModel: BoardViewModel {
     public func stopAgent(on number: Int) async {}
     public func run(_ role: AgentRole, on number: Int) {}
     public func canRun(on number: Int) -> Bool { true }
-    public func sendAnswer() async {}
     public func postComment() async {}
     public func url(for number: Int) -> URL? { nil }
     public func copyLink(of number: Int) {}

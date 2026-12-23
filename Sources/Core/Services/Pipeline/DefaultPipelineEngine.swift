@@ -185,11 +185,10 @@ nonisolated private struct PipelinePass {
                 continue
             case .closed(let parent):
                 if isAllowed(issue), !issue.isBlocked {
-                    askAndBlock(
+                    commentAndBlock(
                         issue,
-                        id: issue.number,
                         role: .code,
-                        prompt: PipelineText.stackParentClosed(
+                        text: PipelineText.stackParentClosed(
                             issue: issue.number,
                             parent: parent
                         )
@@ -210,11 +209,10 @@ nonisolated private struct PipelinePass {
             guard !hasPendingComment(on: issue.number) else { continue }
             let attempts = codeAttempts(for: issue.number)
             guard attempts < snapshot.settings.attemptLimit else {
-                askAndBlock(
+                commentAndBlock(
                     issue,
-                    id: issue.number,
                     role: .code,
-                    prompt: PipelineText.attemptLimit(issue: issue.number)
+                    text: PipelineText.attemptLimit(issue: issue.number)
                 )
                 continue
             }
@@ -298,26 +296,13 @@ nonisolated private struct PipelinePass {
         }
     }
 
-    private mutating func askAndBlock(
+    private mutating func commentAndBlock(
         _ issue: Issue,
-        id: Int,
         role: AgentRole,
-        prompt: String,
-        kind: QuestionKind = .answer,
-        options: [String] = []
+        text: String
     ) {
         actions.append(
-            .askUser(
-                Question(
-                    id: id,
-                    repositoryID: snapshot.repository.id,
-                    issueNumber: issue.number,
-                    role: role,
-                    prompt: prompt,
-                    options: options,
-                    kind: kind
-                )
-            )
+            .comment(issue: issue.number, role: role, text: text)
         )
         actions.append(.addLabel(issue: issue.number, IssueLabel.blocked))
     }
@@ -358,11 +343,10 @@ nonisolated private struct PipelinePass {
         guard !hasPendingComment(on: number) else { return true }
         guard codeAttempts(for: number) < snapshot.settings.attemptLimit
         else {
-            askAndBlock(
+            commentAndBlock(
                 issue,
-                id: number,
                 role: .code,
-                prompt: PipelineText.attemptLimit(issue: number)
+                text: PipelineText.attemptLimit(issue: number)
             )
             return true
         }
@@ -401,11 +385,10 @@ nonisolated private struct PipelinePass {
         else { return }
         guard codeAttempts(for: number) < snapshot.settings.attemptLimit
         else {
-            askAndBlock(
+            commentAndBlock(
                 issue,
-                id: number,
                 role: .code,
-                prompt: PipelineText.attemptLimit(issue: number)
+                text: PipelineText.attemptLimit(issue: number)
             )
             return
         }
@@ -460,8 +443,8 @@ nonisolated private struct PipelinePass {
         }.count
     }
 
-    /// A newer comment of the user replaces the old one; otherwise ask.
-    /// The comment stays pending, so the app asks again if the label
+    /// A newer comment of the user replaces the old one; otherwise comment.
+    /// The comment stays pending, so the app comments again if the label
     /// could not be added.
     private mutating func handleCommentLimit(
         _ comment: Comment,
@@ -474,42 +457,34 @@ nonisolated private struct PipelinePass {
             actions.append(.markProcessed(commentID: comment.id))
             return
         }
-        actions.append(
-            .askUser(
-                Question(
-                    id: comment.id,
-                    repositoryID: snapshot.repository.id,
-                    issueNumber: issue.number,
-                    role: .triage,
-                    prompt: PipelineText.commentLimit(issue: issue.number),
-                    options: [],
-                    kind: .answer
-                )
-            )
+        guard !issue.isBlocked else { return }
+        commentAndBlock(
+            issue,
+            role: .triage,
+            text: PipelineText.commentLimit(issue: issue.number)
         )
-        if !issue.isBlocked {
-            actions.append(.addLabel(issue: issue.number, IssueLabel.blocked))
-        }
     }
 }
 
 nonisolated public enum PipelineText {
     public static func noDecision(issue: Int) -> String {
         String(
-            localized: "Pipeline.Question.NoDecision",
+            localized: "Pipeline.Comment.NoDecision",
             defaultValue: """
                 Triage read your comment on #\(issue) but did not decide \
-                what to do. How should it continue?
+                what to do, so I stopped. Reply here to say how it should \
+                continue, or close the issue.
                 """
         )
     }
 
     public static func commentLimit(issue: Int) -> String {
         String(
-            localized: "Pipeline.Question.CommentLimit",
+            localized: "Pipeline.Comment.CommentLimit",
             defaultValue: """
                 Your comment on #\(issue) could not be handled after \
-                several attempts. How should it continue?
+                several attempts, so I stopped. Reply here to say how it \
+                should continue, or close the issue.
                 """
         )
     }
@@ -531,20 +506,21 @@ nonisolated public enum PipelineText {
 
     public static func attemptLimit(issue: Int) -> String {
         String(
-            localized: "Pipeline.Question.AttemptLimit",
+            localized: "Pipeline.Comment.AttemptLimit",
             defaultValue: """
-                #\(issue) did not get past the attempt limit. How should \
-                it continue?
+                #\(issue) did not get past the attempt limit, so I \
+                stopped. Reply here to continue, or close the issue.
                 """
         )
     }
 
     public static func stackParentClosed(issue: Int, parent: Int) -> String {
         String(
-            localized: "Pipeline.Question.StackParentClosed",
+            localized: "Pipeline.Comment.StackParentClosed",
             defaultValue: """
                 #\(issue) is stacked on #\(parent), whose pull request was \
-                closed without merging. How should it continue?
+                closed without merging, so I stopped. Reply here to say how \
+                it should continue, or close the issue.
                 """
         )
     }

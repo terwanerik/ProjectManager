@@ -137,14 +137,6 @@ public struct BoardText {
         localized: "Board.Card.MergedByYou",
         defaultValue: "Merged by you"
     )
-    public var sendAnswer = String(
-        localized: "Board.NeedsYou.SendAnswer",
-        defaultValue: "Send answer"
-    )
-    public var replyOnGitHub = String(
-        localized: "Board.NeedsYou.ReplyOnGitHub",
-        defaultValue: "Reply on GitHub"
-    )
     public var history = String(
         localized: "Board.Inspector.History",
         defaultValue: "History"

@@ -220,25 +220,34 @@ public final class BackgroundLoop {
             // Paused repositories still clean up after merged pull requests.
             await driver.tick(repository, cleanUpOnly: isPaused)
         }
-        await notifyNewQuestions()
-        await notifications.setBadge(workspace.questionCount)
+        await notifyNewlyBlocked()
+        await notifications.setBadge(workspace.blockedCount)
     }
 
     private func isTracked(_ repository: Repository) -> Bool {
         workspace.repositories.contains { $0.id == repository.id }
     }
 
-    private func notifyNewQuestions() async {
-        for question in workspace.questions {
-            let key = "\(question.repositoryID)/\(question.issueNumber)/"
-                + "\(question.id)/\(String(describing: question.kind))"
-            guard notified.insert(key).inserted else { continue }
-            guard workspace.settings.notificationsEnabled else { continue }
-            let name = workspace.repositories.first {
-                $0.id == question.repositoryID
-            }?.name ?? question.repositoryID
-            await notifications.notify(question: question, repositoryName: name)
+    /// Notifies once per newly blocked issue; an issue that is no longer
+    /// blocked is forgotten, so blocking it again notifies again.
+    private func notifyNewlyBlocked() async {
+        var current: Set<String> = []
+        for repository in workspace.repositories {
+            for issue in workspace.blockedIssues(in: repository.id) {
+                let key = "\(repository.id)/\(issue.number)"
+                current.insert(key)
+                guard notified.insert(key).inserted else { continue }
+                guard workspace.settings.notificationsEnabled else {
+                    continue
+                }
+                await notifications.notify(
+                    blockedIssue: issue,
+                    repositoryID: repository.id,
+                    repositoryName: repository.name
+                )
+            }
         }
+        notified.formIntersection(current)
     }
 
     /// Poll interval, or until the rate limit resets if that is later.

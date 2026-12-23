@@ -56,25 +56,9 @@ struct BoardViewModelTests {
         )
     }
 
-    private func question(
-        _ issue: Int,
-        kind: QuestionKind = .answer
-    ) -> Question {
-        Question(
-            id: 500,
-            repositoryID: repo.id,
-            issueNumber: issue,
-            role: .code,
-            prompt: "Which one?",
-            options: ["First", "Second"],
-            kind: kind
-        )
-    }
-
     private func make(
         issues: [ProjectManager.Issue],
         runs: [AgentRun] = [],
-        questions: [Question] = [],
         pullRequests: [PullRequest] = [],
         github: MockGitHubService? = nil,
         store: MockSettingsStore = MockSettingsStore(),
@@ -86,8 +70,7 @@ struct BoardViewModelTests {
             repositories: [repo],
             issues: [repo.id: issues],
             pullRequests: [repo.id: pullRequests],
-            runs: runs,
-            questions: questions
+            runs: runs
         )
         let viewModel = DefaultBoardViewModel(
             workspace: workspace,
@@ -126,13 +109,11 @@ struct BoardViewModelTests {
     @Test func deselectClearsSelectionAndClosesInspector() {
         let (viewModel, _, _) = make(issues: [issue(1, .backlog)])
         viewModel.select(1)
-        viewModel.answerSelection = "A"
         viewModel.commentDraft = "draft"
         #expect(viewModel.isInspectorPresented)
         viewModel.deselect()
         #expect(viewModel.selectedIssueNumber == nil)
         #expect(!viewModel.isInspectorPresented)
-        #expect(viewModel.answerSelection == nil)
         #expect(viewModel.commentDraft.isEmpty)
     }
 
@@ -233,7 +214,7 @@ struct BoardViewModelTests {
     @Test func footerPriorityIsNeedsThenRoleThenNote() {
         let (viewModel, _, _) = make(
             issues: [
-                issue(1, .inProgress),
+                issue(1, .inProgress, labels: ["blocked"]),
                 issue(2, .inProgress),
                 issue(3, .todo),
                 issue(4, .todo),
@@ -242,7 +223,6 @@ struct BoardViewModelTests {
                 issue(7, .done, pullRequest: 61)
             ],
             runs: [run(1, .code, .running), run(2, .test, .running)],
-            questions: [question(1)],
             pullRequests: [
                 PullRequest(
                     number: 60,
@@ -273,34 +253,6 @@ struct BoardViewModelTests {
         #expect(card(viewModel, 6)?.pullRequest?.checks == .passing)
     }
 
-    @Test func answerPostsCommentAndRemovesBlockedLabel() async {
-        let (viewModel, workspace, github) = make(
-            issues: [issue(1, .inProgress, labels: ["blocked"])],
-            questions: [question(1)]
-        )
-        viewModel.select(1)
-        viewModel.answerSelection = "Second"
-        await viewModel.sendAnswer()
-        let calls = await github.calls
-        #expect(calls.contains("postComment o/r#1"))
-        #expect(calls.contains("removeLabel o/r#1 blocked"))
-        let comments = await github.commentLists[repo.id]?[1]
-        #expect(comments?.first?.body == "Second")
-        #expect(workspace.issues[repo.id]?.first?.isBlocked == false)
-        #expect(workspace.questions.isEmpty)
-        #expect(viewModel.errorMessage == nil)
-    }
-
-    @Test func answerDefaultsToFirstOption() async {
-        let (viewModel, _, github) = make(
-            issues: [issue(1, .inProgress)],
-            questions: [question(1)]
-        )
-        viewModel.select(1)
-        await viewModel.sendAnswer()
-        #expect(await github.commentLists[repo.id]?[1]?.first?.body == "First")
-    }
-
     @Test func newIssueIsCreatedAndMovedToTarget() async {
         let (viewModel, workspace, github) = make(issues: [])
         viewModel.beginNewIssue(in: .todo)
@@ -315,6 +267,15 @@ struct BoardViewModelTests {
         let calls = await github.calls
         #expect(calls.contains("createIssue o/r"))
         #expect(calls.contains("setStatus o/r#1 todo"))
+    }
+
+    @Test func inspectorOfABlockedIssueStillShowsItsComments() {
+        let (viewModel, _, _) = make(
+            issues: [issue(1, .inProgress, labels: ["blocked"])]
+        )
+        viewModel.select(1)
+        #expect(viewModel.inspector?.number == 1)
+        #expect(card(viewModel, 1)?.footer == .needs(viewModel.text.needsYou))
     }
 
     // MARK: Description and comments

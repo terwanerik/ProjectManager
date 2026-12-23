@@ -14,8 +14,12 @@ public actor MockNotificationService: NotificationService {
         return isAuthorized
     }
 
-    public func notify(question: Question, repositoryName: String) async {
-        calls.append("notify \(question.repositoryID)#\(question.id)")
+    public func notify(
+        blockedIssue: Issue,
+        repositoryID: String,
+        repositoryName: String
+    ) async {
+        calls.append("notify \(repositoryID)#\(blockedIssue.number)")
     }
 
     public func setBadge(_ count: Int) async {

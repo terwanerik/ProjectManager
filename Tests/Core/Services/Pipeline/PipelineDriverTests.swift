@@ -125,23 +125,33 @@ struct PipelineDriverTests {
         #expect(await rig.worktrees.existing == [worktreeURL])
     }
 
-    @Test func askUserAddsAQuestionOnce() async {
-        let question = Question(
-            id: 5,
-            repositoryID: F.repository.id,
-            issueNumber: 1,
-            role: .code,
-            prompt: "Which one?",
-            options: [],
-            kind: .answer
-        )
+    @Test func commentActionPostsAStampedCommentAndRecordsHistory() async {
         let rig = rig(
-            issues: [F.issue(1, labels: ["blocked"])],
-            engine: MockPipelineEngine(actions: [.askUser(question)])
+            engine: MockPipelineEngine(
+                actions: [.comment(issue: 1, role: .code, text: "Which one?")]
+            )
         )
         await rig.driver.tick(F.repository)
+        let posted = rig.workspace.comments[F.repository.id]?[1] ?? []
+        #expect(posted.count == 1)
+        #expect(posted.first?.marker?.role == .code)
+        #expect(posted.first?.body.contains("Which one?") == true)
+        let history = rig.workspace.history[F.repository.id]?[1] ?? []
+        #expect(history.map(\.text) == ["Commented: blocked"])
+        let calls = await rig.github.calls
+        #expect(calls.filter { $0.hasPrefix("postComment") }.count == 1)
+    }
+
+    @Test func failedCommentActionRecordsNothing() async {
+        let rig = rig(
+            engine: MockPipelineEngine(
+                actions: [.comment(issue: 1, role: .code, text: "Which one?")]
+            )
+        )
+        await rig.github.setPostCommentError(.offline)
         await rig.driver.tick(F.repository)
-        #expect(rig.workspace.questions == [question])
+        #expect(rig.workspace.comments[F.repository.id]?[1] == nil)
+        #expect(rig.workspace.history[F.repository.id]?[1] == nil)
     }
 
     @Test func labelActionsReachGitHubAndTheWorkspace() async {

@@ -116,7 +116,6 @@ public final class PipelineDriver {
         }
         defer { ticking.remove(repository.id) }
         if !cleanUpOnly {
-            pruneQuestions(in: repository)
             await startManual(in: repository)
         }
         guard let processedIDs = await loadProcessed(for: repository) else {
@@ -211,22 +210,6 @@ public final class PipelineDriver {
     /// Waits for every started agent run to finish (tests, shutdown).
     public func waitForRuns() async {
         while let task = tasks.values.first { await task.value }
-    }
-
-    /// Drops questions that were answered: the issue is no longer blocked.
-    private func pruneQuestions(in repository: Repository) {
-        let before = workspace.questions.count
-        workspace.questions.removeAll { question in
-            guard question.repositoryID == repository.id else { return false }
-            return !(issue(question.issueNumber, in: repository)?
-                .isBlocked ?? false)
-        }
-        let removed = before - workspace.questions.count
-        if removed > 0 {
-            logger.debug(
-                "Pruned \(removed, privacy: .public) answered questions"
-            )
-        }
     }
 
     /// Reads the processed file once; before that `processed` is `nil`.
@@ -425,8 +408,15 @@ public final class PipelineDriver {
                 updateIssue(number, in: repository) {
                     $0.labels.removeAll { $0 == label }
                 }
-            case .askUser(let question):
-                addQuestion(question)
+            case .comment(let number, let role, let text):
+                let posted = await postStampedComment(
+                    text,
+                    role: role,
+                    runID: UUID(),
+                    on: number,
+                    in: repository
+                )
+                if posted { recordBlocked(role, issue: number, in: repository) }
             case .stopRun(let id):
                 await stop(id)
             case .markProcessed(let id):
@@ -563,24 +553,6 @@ public final class PipelineDriver {
                 .firstIndex(where: { $0.number == number })
         else { return }
         change(&workspace.pullRequests[repository.id, default: []][index])
-    }
-
-    private func addQuestion(_ question: Question) {
-        let exists = workspace.questions.contains {
-            $0.id == question.id && $0.kind == question.kind
-                && $0.repositoryID == question.repositoryID
-        }
-        guard !exists else { return }
-        workspace.questions.append(question)
-        record(
-            question.repositoryID,
-            question.issueNumber,
-            question.role,
-            String(
-                localized: "Pipeline.History.Asked",
-                defaultValue: "Asked you a question"
-            )
-        )
     }
 
     private func record(
@@ -897,9 +869,8 @@ extension PipelineDriver {
             guard !issue.isBlocked else { return true }
             await ask(
                 issue,
-                id: number,
                 role: .code,
-                prompt: PipelineText.attemptLimit(issue: number),
+                text: PipelineText.attemptLimit(issue: number),
                 in: repository
             )
             return true
@@ -1435,9 +1406,8 @@ extension PipelineDriver {
             if let issue = issue(number, in: repository), !issue.isBlocked {
                 await ask(
                     issue,
-                    id: commentID,
                     role: .triage,
-                    prompt: PipelineText.noDecision(issue: number),
+                    text: PipelineText.noDecision(issue: number),
                     in: repository
                 )
             }
@@ -1477,9 +1447,27 @@ extension PipelineDriver {
             #\(number, privacy: .public)
             """
         )
+        _ = await postStampedComment(
+            text,
+            role: .triage,
+            runID: run.id,
+            on: number,
+            in: repository
+        )
+    }
+
+    /// Posts the text stamped as an agent comment and mirrors it in the
+    /// workspace. False when GitHub refused it; the failure is logged.
+    private func postStampedComment(
+        _ text: String,
+        role: AgentRole,
+        runID: UUID,
+        on number: Int,
+        in repository: Repository
+    ) async -> Bool {
         do {
             let comment = try await github.postComment(
-                AgentMarker(role: .triage, runID: run.id).stamp(text),
+                AgentMarker(role: role, runID: runID).stamp(text),
                 on: number,
                 in: repository
             )
@@ -1487,6 +1475,7 @@ extension PipelineDriver {
                 number,
                 default: []
             ].append(comment)
+            return true
         } catch {
             logger.error(
                 """
@@ -1494,30 +1483,43 @@ extension PipelineDriver {
                 \(error.localizedDescription, privacy: .public)
                 """
             )
+            return false
         }
     }
 
+    private func recordBlocked(
+        _ role: AgentRole,
+        issue number: Int,
+        in repository: Repository
+    ) {
+        record(
+            repository.id,
+            number,
+            role,
+            String(
+                localized: "Pipeline.History.Blocked",
+                defaultValue: "Commented: blocked"
+            )
+        )
+    }
+
+    /// Comments first; the `blocked` label only follows a posted comment,
+    /// so a failed post is retried on the next tick.
     private func ask(
         _ issue: Issue,
-        id: Int,
         role: AgentRole,
-        prompt: String,
+        text: String,
         in repository: Repository
     ) async {
-        await execute(
-            .askUser(
-                Question(
-                    id: id,
-                    repositoryID: repository.id,
-                    issueNumber: issue.number,
-                    role: role,
-                    prompt: prompt,
-                    options: [],
-                    kind: .answer
-                )
-            ),
+        let posted = await postStampedComment(
+            text,
+            role: role,
+            runID: UUID(),
+            on: issue.number,
             in: repository
         )
+        guard posted else { return }
+        recordBlocked(role, issue: issue.number, in: repository)
         await execute(
             .addLabel(issue: issue.number, IssueLabel.blocked),
             in: repository

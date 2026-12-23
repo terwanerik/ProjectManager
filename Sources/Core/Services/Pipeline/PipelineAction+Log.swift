@@ -13,10 +13,9 @@ nonisolated extension PipelineAction {
             "addLabel(#\(issue), \(label))"
         case .removeLabel(let issue, let label):
             "removeLabel(#\(issue), \(label))"
-        case .askUser(let question):
-            "askUser(#\(question.issueNumber), id: \(question.id), "
-                + "role: \(String(describing: question.role)), "
-                + "kind: \(String(describing: question.kind)))"
+        case .comment(let issue, let role, let text):
+            "comment(#\(issue), role: \(String(describing: role)), "
+                + "\(text.count) chars)"
         case .stopRun(let id):
             "stopRun(\(id.uuidString))"
         case .markProcessed(let id):

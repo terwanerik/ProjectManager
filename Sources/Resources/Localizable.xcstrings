@@ -1068,39 +1068,6 @@
       },
       "extractionState": "manual"
     },
-    "Board.NeedsYou.QuestionTitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ has a question"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Board.NeedsYou.ReplyOnGitHub": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reply on GitHub"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Board.NeedsYou.SendAnswer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Send answer"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
     "Board.NewIssue.BodyField": {
       "localizations": {
         "en": {
@@ -1684,6 +1651,17 @@
       },
       "extractionState": "manual"
     },
+    "MenuBar.Blocked.Detail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked, waiting for you"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "MenuBar.Empty": {
       "localizations": {
         "en": {
@@ -1723,17 +1701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit Project Manager"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "MenuBar.Question.Detail": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Has a question for you"
           }
         }
       },
@@ -1838,12 +1805,45 @@
       },
       "extractionState": "manual"
     },
-    "Notification.Question.Title": {
+    "Notification.Blocked.Title": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ has a question · %2$@"
+            "value": "#%1$lld is blocked · %2$@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Comment.AttemptLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%lld did not get past the attempt limit, so I stopped. Reply here to continue, or close the issue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Comment.CommentLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your comment on #%lld could not be handled after several attempts, so I stopped. Reply here to say how it should continue, or close the issue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Comment.NoDecision": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triage read your comment on #%lld but did not decide what to do, so I stopped. Reply here to say how it should continue, or close the issue."
           }
         }
       },
@@ -1860,12 +1860,23 @@
       },
       "extractionState": "manual"
     },
-    "Pipeline.History.Asked": {
+    "Pipeline.Comment.StackParentClosed": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asked you a question"
+            "value": "#%1$lld is stacked on #%2$lld, whose pull request was closed without merging, so I stopped. Reply here to say how it should continue, or close the issue."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.History.Blocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commented: blocked"
           }
         }
       },
@@ -1877,50 +1888,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Started %@"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Pipeline.Question.AttemptLimit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "#%lld did not get past the attempt limit. How should it continue?"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Pipeline.Question.CommentLimit": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your comment on #%lld could not be handled after several attempts. How should it continue?"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Pipeline.Question.NoDecision": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Triage read your comment on #%lld but did not decide what to do. How should it continue?"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Pipeline.Question.StackParentClosed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "#%1$lld is stacked on #%2$lld, whose pull request was closed without merging. How should it continue?"
           }
         }
       },
@@ -2069,6 +2036,17 @@
       },
       "extractionState": "manual"
     },
+    "Repositories.Card.Blocked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Repositories.Card.Open": {
       "localizations": {
         "en": {
@@ -2086,17 +2064,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open issues"
-          }
-        }
-      },
-      "extractionState": "manual"
-    },
-    "Repositories.Card.Questions": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questions"
           }
         }
       },
