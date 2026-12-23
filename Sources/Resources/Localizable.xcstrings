@@ -1409,6 +1409,39 @@
       },
       "extractionState": "manual"
     },
+    "Error.UsageError.process": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not run claude: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.UsageError.unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage is not available for this login"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Error.UsageError.unreadable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the usage: %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Error.WorktreeError.gitFailed": {
       "localizations": {
         "en": {
@@ -1525,6 +1558,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume all"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Override": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 100% until reset"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Paused": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New runs wait for your usage to reset"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Resets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Session": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.StopOverride": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop override"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude usage"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Used": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ used"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "MenuBar.Usage.Week": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
           }
         }
       },
@@ -2229,6 +2350,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check for updates automatically"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.General.UsageLimit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage limit"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.General.UsageLimitHelp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running agents keep going; new runs wait."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.General.UsageLimitText": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause new agent runs at %@ of your Claude usage"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.General.UsageOverride": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 100% until it resets"
           }
         }
       },
@@ -3473,6 +3638,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Shell.MenuBar.LabelUsage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project Manager, %@ of Claude usage"
           }
         }
       },

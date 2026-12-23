@@ -39,6 +39,10 @@ The signature element: Triage, Code, Build, Test as four segments. Pass `stages`
 
 SwiftUI: `Form { Section { Picker, Toggle, LabeledContent } }.formStyle(.grouped)`. Do not rebuild these controls.
 
+## UsageRing
+
+The Claude usage as a ring: fills clockwise from 12 o'clock, with a short tick at the usage limit. Without data it shows the track and a dash. Over the limit the arc turns `attention` and a dot fills the centre. `UsageRingImage` renders it as a template image for the menu bar label. SwiftUI: stroked `Circle` and `trim`, no assets.
+
 ## Window
 
 Native window tabs hold `NavigationSplitView`: sidebar, content, `.inspector`. System chrome draws the glass.

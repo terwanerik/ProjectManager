@@ -10,6 +10,7 @@ public final class BackgroundLoop {
     private let driver: PipelineDriver
     private let notifications: any NotificationService
     private let sleep: @Sendable (Duration) async throws -> Void
+    private let onRunFinished: (@MainActor () -> Void)?
     private var tasks: [String: Task<Void, Never>] = [:]
     private var notified: Set<String> = []
     private var sleeping: Set<String> = []
@@ -26,15 +27,18 @@ public final class BackgroundLoop {
         notifications: any NotificationService,
         sleep: @escaping @Sendable (Duration) async throws -> Void = {
             try await Task.sleep(for: $0)
-        }
+        },
+        onRunFinished: (@MainActor () -> Void)? = nil
     ) {
         self.workspace = workspace
         self.sync = sync
         self.driver = driver
         self.notifications = notifications
         self.sleep = sleep
+        self.onRunFinished = onRunFinished
         driver.onRunFinished = { [weak self] id in
             self?.wake(repositoryID: id)
+            self?.onRunFinished?()
         }
     }
 

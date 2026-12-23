@@ -27,6 +27,8 @@ public final class Workspace {
     public var storageWarning: String?
     /// Runs requested from a card menu, started by the driver. Not persisted.
     public var manualStarts: [ManualStart] = []
+    /// Claude usage as last read; nil until known. Not persisted.
+    public var usage: ClaudeUsage? = nil
 
     public init(
         account: String? = nil,
@@ -143,6 +145,30 @@ public final class Workspace {
         runs[index].state = .stopped
         runs[index].stopReason = .user
         runs[index].endedAt = date
+    }
+
+    public func isUsageOverrideActive(at date: Date = .now) -> Bool {
+        guard let until = settings.usageOverrideUntil else { return false }
+        return until > date
+    }
+
+    /// Lifts the usage limit until the earliest known reset, or until
+    /// usage drops, when no reset date is known.
+    public func startUsageOverride(at date: Date = .now) {
+        settings.usageOverrideStartPercent = usage?.highestPercent
+        settings.usageOverrideUntil = usage?.earliestReset ?? .distantFuture
+    }
+
+    public func endUsageOverride() {
+        settings.usageOverrideStartPercent = nil
+        settings.usageOverrideUntil = nil
+    }
+
+    /// True when usage is at or above the limit and you have not
+    /// overridden it. Unknown usage never blocks.
+    public var isOverUsageLimit: Bool {
+        guard let usage, !isUsageOverrideActive() else { return false }
+        return usage.highestPercent >= settings.usageLimitPercent
     }
 
     public var questionCount: Int { questions.count }

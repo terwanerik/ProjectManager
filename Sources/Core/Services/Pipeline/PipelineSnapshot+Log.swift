@@ -7,7 +7,8 @@ nonisolated extension PipelineSnapshot {
         var lines = [
             "repo=\(repository.id) paused=\(settings.isPaused) "
                 + "attemptLimit=\(settings.attemptLimit) "
-                + "cooldown=\(Int(cooldown))s allowed=[\(users)] "
+                + "cooldown=\(Int(cooldown))s "
+                + "usageBlocked=\(usageBlocked) allowed=[\(users)] "
                 + "processed=\(processedCommentIDs.count) "
                 + "issues=\(issues.count) prs=\(pullRequests.count) "
                 + "runs=\(runs.count)"

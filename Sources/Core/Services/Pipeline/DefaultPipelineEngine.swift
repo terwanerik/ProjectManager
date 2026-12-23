@@ -18,7 +18,7 @@ nonisolated private struct PipelinePass {
     /// Issues that have, or just got, an active run.
     var busy: Set<Int>
     /// One agent per repository: false while one runs, after this pass
-    /// started one, and during the cooldown.
+    /// started one, during the cooldown, and while usage is over the limit.
     var canStart: Bool
     var actions: [PipelineAction] = []
 
@@ -37,6 +37,7 @@ nonisolated private struct PipelinePass {
             snapshot.now.timeIntervalSince($0) < snapshot.cooldown
         } ?? false
         self.canStart = active.isEmpty && !isCoolingDown
+            && !snapshot.usageBlocked
     }
 
     mutating func evaluate() {
