@@ -33,6 +33,8 @@ public protocol BoardViewModel: AnyObject, Observable {
 
     func refresh() async
     func select(_ number: Int)
+    /// Clears the selection and closes the inspector.
+    func deselect()
     func beginNewIssue(in status: IssueStatus)
     func submitNewIssue() async
     func dragItem(for number: Int) -> IssueDragItem
@@ -162,6 +164,13 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
         selectedIssueNumber = number
         isInspectorPresented = true
+    }
+
+    public func deselect() {
+        selectedIssueNumber = nil
+        isInspectorPresented = false
+        answerSelection = nil
+        commentDraft = ""
     }
 
     public func dragItem(for number: Int) -> IssueDragItem {
@@ -634,6 +643,12 @@ public final class MockBoardViewModel: BoardViewModel {
 
     public func refresh() async { refreshCount += 1 }
     public func select(_ number: Int) { selectedIssueNumber = number }
+    public func deselect() {
+        selectedIssueNumber = nil
+        isInspectorPresented = false
+        answerSelection = nil
+        commentDraft = ""
+    }
     public func beginNewIssue(in status: IssueStatus) {}
     public func submitNewIssue() async {}
     public func dragItem(for number: Int) -> IssueDragItem {

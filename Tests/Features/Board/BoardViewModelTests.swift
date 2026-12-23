@@ -123,6 +123,19 @@ struct BoardViewModelTests {
         #expect(columns.map(\.showsAdd) == [true, true, false, false, false])
     }
 
+    @Test func deselectClearsSelectionAndClosesInspector() {
+        let (viewModel, _, _) = make(issues: [issue(1, .backlog)])
+        viewModel.select(1)
+        viewModel.answerSelection = "A"
+        viewModel.commentDraft = "draft"
+        #expect(viewModel.isInspectorPresented)
+        viewModel.deselect()
+        #expect(viewModel.selectedIssueNumber == nil)
+        #expect(!viewModel.isInspectorPresented)
+        #expect(viewModel.answerSelection == nil)
+        #expect(viewModel.commentDraft.isEmpty)
+    }
+
     @Test func refreshForcesASyncOfTheRepository() async {
         let sync = MockIssueSyncService()
         let (viewModel, _, _) = make(issues: [], sync: sync)
