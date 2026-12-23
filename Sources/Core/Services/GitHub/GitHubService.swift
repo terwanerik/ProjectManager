@@ -32,6 +32,12 @@ nonisolated public protocol GitHubService: Sendable {
         from issue: Int,
         in repository: Repository
     ) async throws(GitHubError)
+    /// Points an open pull request at another base branch.
+    func updatePullRequestBase(
+        _ number: Int,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError)
     func closeIssue(
         _ number: Int,
         reason: IssueCloseReason,

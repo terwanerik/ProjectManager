@@ -160,7 +160,8 @@ struct DefaultWorktreeServiceTests {
 
     private func prepare(
         root: URL,
-        runner: MockProcessRunner
+        runner: MockProcessRunner,
+        base: String = "main"
     ) async throws -> URL {
         let service = DefaultWorktreeService(
             runner: runner,
@@ -171,7 +172,8 @@ struct DefaultWorktreeServiceTests {
             repository(),
             clone: URL(filePath: "/tmp/some-clone"),
             issue: 7,
-            branch: "issue/7-x"
+            branch: "issue/7-x",
+            base: base
         )
     }
 
@@ -227,6 +229,26 @@ struct DefaultWorktreeServiceTests {
         #expect(!calls.contains { $0.contains("--set-upstream-to") })
     }
 
+    @Test func prepareStartsStackedBranchFromParentBranch() async throws {
+        let root = temporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let runner = MockProcessRunner(
+            outputs: [probeKey: output("", status: 1)]
+        )
+        let url = try await prepare(
+            root: root,
+            runner: runner,
+            base: "pm/issue-5"
+        )
+        let calls = await runner.calls
+        #expect(
+            calls.contains(
+                "git worktree add --no-track -B issue/7-x "
+                    + "\(url.path) origin/pm/issue-5"
+            )
+        )
+    }
+
     @Test func prepareThrowsWhenFolderIsNotARepository() async throws {
         let runner = MockProcessRunner(outputs: [
             "git rev-parse --git-dir": output("", status: 128)
@@ -242,7 +264,8 @@ struct DefaultWorktreeServiceTests {
                 target,
                 clone: URL(filePath: "/tmp/some-clone"),
                 issue: 7,
-                branch: "b"
+                branch: "b",
+                base: "main"
             )
         }
     }

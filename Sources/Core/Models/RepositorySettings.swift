@@ -17,6 +17,9 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     /// Todo issue numbers in the order you queued them. Optional so older
     /// settings files still decode.
     public var queueOrder: [Int]?
+    /// Groups of Todo issues built on each other. Optional so older
+    /// settings files still decode.
+    public var stacks: [IssueStack]?
 
     public var id: String { repositoryID }
 
@@ -35,7 +38,8 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         localPath: String? = nil,
         buildCommand: String? = nil,
         testCommand: String? = nil,
-        queueOrder: [Int]? = nil
+        queueOrder: [Int]? = nil,
+        stacks: [IssueStack]? = nil
     ) {
         self.repositoryID = repositoryID
         self.pollInterval = pollInterval
@@ -48,6 +52,7 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         self.buildCommand = buildCommand
         self.testCommand = testCommand
         self.queueOrder = queueOrder
+        self.stacks = stacks
     }
 
     public static func defaults(

@@ -148,7 +148,10 @@ public final class PipelineDriver {
         }
         for action in actions {
             if cleanUpOnly {
-                guard case .cleanUp = action else { continue }
+                switch action {
+                case .cleanUp, .retarget: break
+                default: continue
+                }
             }
             await execute(action, in: repository)
         }
@@ -429,6 +432,15 @@ public final class PipelineDriver {
             case .markProcessed(let id):
                 processed?.insert(id)
                 await persist()
+            case .retarget(let number, let base):
+                try await github.updatePullRequestBase(
+                    number,
+                    base: base,
+                    in: repository
+                )
+                updatePullRequest(number, in: repository) {
+                    $0.baseBranch = base
+                }
             case .cleanUp(let number, let pullRequest, let branch, let head):
                 await cleanUp(
                     repository,
@@ -509,6 +521,36 @@ public final class PipelineDriver {
                 .firstIndex(where: { $0.number == number })
         else { return }
         change(&workspace.issues[repository.id, default: []][index])
+    }
+
+    /// The parent's branch when the issue is stacked on an open pull
+    /// request; nil for the default branch.
+    private func stackBase(
+        for issue: Int,
+        in repository: Repository
+    ) -> String? {
+        let base = StackBase.branch(
+            for: issue,
+            stacks: workspace.settings(for: repository.id).stacks ?? [],
+            pullRequests: workspace.pullRequests[repository.id] ?? [],
+            defaultBranch: repository.defaultBranch
+        )
+        return base == repository.defaultBranch ? nil : base
+    }
+
+    /// The open pull request a stacked Code run builds on.
+    private func stackParentPullRequest(
+        for task: AgentTask,
+        in repository: Repository
+    ) -> Int? {
+        guard
+            case .code(_, _, let base?) = task,
+            let parent = IssueBranch.issue(from: base)
+        else { return nil }
+        return StackBase.parentPullRequest(
+            of: parent,
+            in: workspace.pullRequests[repository.id] ?? []
+        )?.number
     }
 
     private func updatePullRequest(
@@ -616,7 +658,11 @@ extension PipelineDriver {
                 repository,
                 .code,
                 issue: number,
-                task: .code(brief: nil, commentID: nil),
+                task: .code(
+                    brief: nil,
+                    commentID: nil,
+                    baseBranch: stackBase(for: number, in: repository)
+                ),
                 ignoresAttemptLimit: true
             )
         default:
@@ -899,7 +945,8 @@ extension PipelineDriver {
                 repository,
                 clone: URL(filePath: localPath),
                 issue: number,
-                branch: branch
+                branch: branch,
+                base: task.baseBranch ?? repository.defaultBranch
             )
             let prepareMs = Int(
                 (ContinuousClock.now - prepareStart) / .milliseconds(1)
@@ -923,7 +970,11 @@ extension PipelineDriver {
                     repository: repository,
                     runID: runID,
                     context: text,
-                    settings: settings
+                    settings: settings,
+                    stackParentPullRequest: stackParentPullRequest(
+                        for: task,
+                        in: repository
+                    )
                 ),
                 worktree: worktree,
                 settingsFile: settingsFile,
@@ -1301,7 +1352,11 @@ extension PipelineDriver {
                 await release(task)
             }
         case "code":
-            let task = AgentTask.code(brief: brief, commentID: commentID)
+            let task = AgentTask.code(
+                brief: brief,
+                commentID: commentID,
+                baseBranch: stackBase(for: number, in: repository)
+            )
             if let other = blockingPullRequest(for: number, in: repository) {
                 await explainOtherPullRequest(
                     other,

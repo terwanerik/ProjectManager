@@ -34,7 +34,8 @@ public actor DefaultWorktreeService: WorktreeService {
         _ repository: Repository,
         clone: URL,
         issue: Int,
-        branch: String
+        branch: String,
+        base: String
     ) async throws(WorktreeError) -> URL {
         let worktree = paths.worktree(for: repository.id, issue: issue)
         let fileManager = FileManager.default
@@ -54,7 +55,7 @@ public actor DefaultWorktreeService: WorktreeService {
         try await addWorktree(
             at: worktree,
             branch: branch,
-            defaultBranch: repository.defaultBranch,
+            base: base,
             clone: clone
         )
         return worktree
@@ -545,7 +546,7 @@ public actor DefaultWorktreeService: WorktreeService {
     private func addWorktree(
         at worktree: URL,
         branch: String,
-        defaultBranch: String,
+        base: String,
         clone: URL
     ) async throws(WorktreeError) {
         // Start from the remote branch so a re-prepare keeps the pull
@@ -574,7 +575,7 @@ public actor DefaultWorktreeService: WorktreeService {
             try await git(
                 [
                     "worktree", "add", "--no-track", "-B", branch,
-                    worktree.path, "origin/\(defaultBranch)"
+                    worktree.path, "origin/\(base)"
                 ],
                 in: clone
             )

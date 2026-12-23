@@ -79,6 +79,22 @@ nonisolated private struct PipelinePass {
                 !busy.contains(issue),
                 !snapshot.cleanedPullRequests.contains(pullRequest.number)
             else { continue }
+            // Children of a stack go back to the default branch first;
+            // deleting the branch under them would close their pull
+            // requests.
+            let children = snapshot.pullRequests.filter {
+                $0.state == .open
+                    && $0.baseBranch == pullRequest.headBranch
+            }
+            for child in children {
+                actions.append(
+                    .retarget(
+                        pullRequest: child.number,
+                        base: snapshot.repository.defaultBranch
+                    )
+                )
+            }
+            guard children.isEmpty else { continue }
             actions.append(
                 .cleanUp(
                     issue: issue,
@@ -158,9 +174,29 @@ nonisolated private struct PipelinePass {
         let stalled = snapshot.issues.filter { $0.status == .inProgress }
         let todo = TodoQueue.ordered(
             snapshot.issues.filter { $0.status == .todo },
-            by: snapshot.settings.queueOrder ?? []
+            by: snapshot.settings.queueOrder ?? [],
+            stacks: stacks
         )
         for issue in stalled + todo {
+            switch stackGate(for: issue) {
+            case .go:
+                break
+            case .wait:
+                continue
+            case .closed(let parent):
+                if isAllowed(issue), !issue.isBlocked {
+                    askAndBlock(
+                        issue,
+                        id: issue.number,
+                        role: .code,
+                        prompt: PipelineText.stackParentClosed(
+                            issue: issue.number,
+                            parent: parent
+                        )
+                    )
+                }
+                continue
+            }
             guard
                 isAllowed(issue),
                 issue.isReady,
@@ -189,10 +225,63 @@ nonisolated private struct PipelinePass {
             start(
                 .code,
                 issue: issue.number,
-                task: .code(brief: nil, commentID: nil)
+                task: .code(
+                    brief: nil,
+                    commentID: nil,
+                    baseBranch: stackBaseBranch(for: issue.number)
+                )
             )
             return
         }
+    }
+
+    private var stacks: [IssueStack] { snapshot.settings.stacks ?? [] }
+
+    /// The parent's branch while its pull request is open; nil for the
+    /// default branch.
+    private func stackBaseBranch(for issue: Int) -> String? {
+        let base = StackBase.branch(
+            for: issue,
+            stacks: stacks,
+            pullRequests: snapshot.pullRequests,
+            defaultBranch: snapshot.repository.defaultBranch
+        )
+        return base == snapshot.repository.defaultBranch ? nil : base
+    }
+
+    private enum StackGate {
+        case go
+        case wait
+        case closed(parent: Int)
+    }
+
+    /// A stacked issue starts once its parent has an open or merged
+    /// pull request.
+    private func stackGate(for issue: Issue) -> StackGate {
+        guard let parent = IssueStack.parent(of: issue.number, in: stacks)
+        else { return .go }
+        if let pullRequest = StackBase.parentPullRequest(
+            of: parent,
+            in: snapshot.pullRequests
+        ) {
+            switch pullRequest.state {
+            case .merged:
+                return .go
+            case .closed:
+                return .closed(parent: parent)
+            case .open:
+                return busy.contains(parent) ? .wait : .go
+            }
+        }
+        // A parent that is gone (closed without a pull request) no
+        // longer holds the child back.
+        guard
+            let parentIssue = snapshot.issues.first(where: {
+                $0.number == parent
+            }),
+            !parentIssue.status.isClosed
+        else { return .go }
+        return .wait
     }
 
     /// An issue with an open pull request and no active run is In review.
@@ -446,6 +535,16 @@ nonisolated public enum PipelineText {
             defaultValue: """
                 #\(issue) did not get past the attempt limit. How should \
                 it continue?
+                """
+        )
+    }
+
+    public static func stackParentClosed(issue: Int, parent: Int) -> String {
+        String(
+            localized: "Pipeline.Question.StackParentClosed",
+            defaultValue: """
+                #\(issue) is stacked on #\(parent), whose pull request was \
+                closed without merging. How should it continue?
                 """
         )
     }

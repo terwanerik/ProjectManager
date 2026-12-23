@@ -7,6 +7,8 @@ public actor MockWorktreeService: WorktreeService {
     public var error: WorktreeError?
     public var sweepResult = WorktreeSweep()
     public private(set) var calls: [String] = []
+    /// The base branch of each `prepare` call.
+    public private(set) var bases: [String] = []
 
     public init(
         root: URL = URL(filePath: "/tmp/pm-worktrees"),
@@ -30,9 +32,11 @@ public actor MockWorktreeService: WorktreeService {
         _ repository: Repository,
         clone: URL,
         issue: Int,
-        branch: String
+        branch: String,
+        base: String
     ) async throws(WorktreeError) -> URL {
         calls.append("prepare \(repository.id)#\(issue) \(branch)")
+        bases.append(base)
         if let error { throw error }
         let url = root.appending(path: "\(repository.name)/\(issue)")
         if !existing.contains(url) { existing.append(url) }

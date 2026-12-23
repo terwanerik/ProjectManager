@@ -4,10 +4,12 @@ import Foundation
 nonisolated public enum TodoQueue {
     /// Issues listed in `order` come first, in its sequence; the rest
     /// follow oldest update first. Numbers in `order` without an issue
-    /// are ignored.
+    /// are ignored. The members of a stack stay together, in stack
+    /// order, where its first member sits.
     public static func ordered(
         _ issues: [Issue],
-        by order: [Int]
+        by order: [Int],
+        stacks: [IssueStack] = []
     ) -> [Issue] {
         let byNumber = Dictionary(
             issues.map { ($0.number, $0) },
@@ -22,6 +24,31 @@ nonisolated public enum TodoQueue {
         let rest = issues
             .filter { !seen.contains($0.number) }
             .sorted { $0.updatedAt < $1.updatedAt }
-        return listed + rest
+        return grouped(listed + rest, by: stacks)
+    }
+
+    private static func grouped(
+        _ issues: [Issue],
+        by stacks: [IssueStack]
+    ) -> [Issue] {
+        guard !stacks.isEmpty else { return issues }
+        let byNumber = Dictionary(
+            issues.map { ($0.number, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var emitted = Set<UUID>()
+        var result: [Issue] = []
+        for issue in issues {
+            guard let stack = IssueStack.stack(
+                containing: issue.number,
+                in: stacks
+            ) else {
+                result.append(issue)
+                continue
+            }
+            guard emitted.insert(stack.id).inserted else { continue }
+            result += stack.issues.compactMap { byNumber[$0] }
+        }
+        return result
     }
 }

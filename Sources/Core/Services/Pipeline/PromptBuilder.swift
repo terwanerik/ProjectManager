@@ -16,7 +16,8 @@ nonisolated public struct PromptBuilder: Sendable {
         repository: Repository,
         runID: UUID,
         context: String? = nil,
-        settings: RepositorySettings
+        settings: RepositorySettings,
+        stackParentPullRequest: Int? = nil
     ) -> String {
         var parts = [
             "You are the \(role.name) agent for \(repository.id), working "
@@ -33,7 +34,8 @@ nonisolated public struct PromptBuilder: Sendable {
                 task: task,
                 issue: issue,
                 repository: repository,
-                settings: settings
+                settings: settings,
+                stackParentPullRequest: stackParentPullRequest
             )
         )
         parts.append(Self.rules(role: role, issue: issue, runID: runID))
@@ -61,7 +63,8 @@ nonisolated public struct PromptBuilder: Sendable {
         task: AgentTask,
         issue: Issue,
         repository: Repository,
-        settings: RepositorySettings
+        settings: RepositorySettings,
+        stackParentPullRequest: Int?
     ) -> String {
         switch task {
         case .triageNew:
@@ -95,11 +98,13 @@ nonisolated public struct PromptBuilder: Sendable {
             and add the label \
             `\(IssueLabel.blocked)`.
             """
-        case .code(let brief, _):
+        case .code(let brief, _, let stackBase):
             Self.codeInstructions(
                 brief: brief,
                 issue: issue.number,
                 baseBranch: repository.defaultBranch,
+                stackBase: stackBase,
+                stackParentPullRequest: stackParentPullRequest,
                 settings: settings
             )
         case .fixConflicts(let pullRequest, let baseBranch):
@@ -188,6 +193,8 @@ nonisolated public struct PromptBuilder: Sendable {
         brief: String?,
         issue: Int,
         baseBranch: String,
+        stackBase: String?,
+        stackParentPullRequest: Int?,
         settings: RepositorySettings
     ) -> String {
         var text = """
@@ -217,6 +224,20 @@ nonisolated public struct PromptBuilder: Sendable {
             a draft, ask your question in an issue comment and add the \
             label `\(IssueLabel.blocked)`.
             """
+        if let stackBase, stackBase != baseBranch {
+            let pullRequestText = stackParentPullRequest
+                .map { "#\($0)" } ?? "of that branch"
+            text += """
+
+
+                This branch is stacked on `\(stackBase)` (PR \
+                \(pullRequestText)), not on `\(baseBranch)`. Open the pull \
+                request with `--base \(stackBase)`, and put \
+                `Stacked on \(pullRequestText)` plus `Closes #\(issue)` in \
+                the body. If the branch conflicts, merge \
+                `origin/\(stackBase)`.
+                """
+        }
         if let brief {
             text += "\n\n" + quote("Brief from Triage", brief)
         }
