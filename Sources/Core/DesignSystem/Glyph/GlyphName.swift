@@ -3,6 +3,7 @@ nonisolated public enum GlyphName: String, CaseIterable, Sendable {
     case actions
     case agents
     case app
+    case archive
     case board
     case build
     case check

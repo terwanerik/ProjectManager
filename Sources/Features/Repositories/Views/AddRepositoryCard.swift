@@ -43,7 +43,14 @@ public struct AddRepositoryCard: View {
                         style: StrokeStyle(dash: [Padding.xxs])
                     )
             }
-            .contentShape(.rect)
+            .contentShape(
+                .interaction,
+                RoundedRectangle(cornerRadius: Radius.card)
+            )
+            .contentShape(
+                .focusEffect,
+                RoundedRectangle(cornerRadius: Radius.card)
+            )
         }
         .buttonStyle(.plain)
         .disabled(isAdding)
