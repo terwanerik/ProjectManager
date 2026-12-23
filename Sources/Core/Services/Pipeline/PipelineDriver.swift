@@ -319,7 +319,8 @@ public final class PipelineDriver {
             processedCommentIDs: processed,
             cleanedPullRequests: cleanedPullRequests(in: repository),
             now: now(),
-            cooldown: TimeInterval(workspace.settings.cooldownSeconds)
+            cooldown: TimeInterval(workspace.settings.cooldownSeconds),
+            usageBlocked: workspace.isOverUsageLimit
         )
     }
 
@@ -566,6 +567,10 @@ extension PipelineDriver {
     /// the active run wakes the loop.
     private func startManual(in repository: Repository) async {
         guard workspace.activeRuns(in: repository.id).isEmpty else { return }
+        guard !workspace.isOverUsageLimit else {
+            logger.info("Manual start held back: usage over the limit")
+            return
+        }
         guard
             let index = workspace.manualStarts.firstIndex(
                 where: { $0.repositoryID == repository.id }

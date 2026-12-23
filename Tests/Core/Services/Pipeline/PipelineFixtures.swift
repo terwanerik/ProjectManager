@@ -129,7 +129,8 @@ enum PipelineFixtures {
         processed: Set<Int> = [],
         cleaned: Set<Int> = [],
         settings: RepositorySettings = .defaults(for: repository.id),
-        cooldown: TimeInterval = 0
+        cooldown: TimeInterval = 0,
+        usageBlocked: Bool = false
     ) -> PipelineSnapshot {
         PipelineSnapshot(
             repository: repository,
@@ -142,7 +143,8 @@ enum PipelineFixtures {
             processedCommentIDs: processed,
             cleanedPullRequests: cleaned,
             now: now,
-            cooldown: cooldown
+            cooldown: cooldown,
+            usageBlocked: usageBlocked
         )
     }
 
