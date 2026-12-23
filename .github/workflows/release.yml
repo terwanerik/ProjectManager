@@ -8,17 +8,20 @@ on:
       tag:
         description: 'Existing tag to release, e.g. v1.2.0'
         required: true
+      dry_run:
+        description: 'Build everything but create no release; upload the DMG and appcast as an artifact'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
-      SPARKLE_VERSION: '2.6.4'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,8 +36,18 @@ jobs:
           SHA="$(git rev-list -n1 "refs/tags/$TAG")"
           echo "RELEASE_SHA=$SHA" >> "$GITHUB_ENV"
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: |
+          set -euo pipefail
+          pip install 'cryptography==44.0.0'
+          python -c "import cryptography"
+
       - name: Test release scripts
-        run: python3 -I -m unittest discover -s scripts/release
+        run: python -I -m unittest discover -s scripts/release -v
 
       - name: Download notarized app from Xcode Cloud
         env:
@@ -46,52 +59,47 @@ jobs:
           RELEASE_TAG: ${{ env.TAG }}
         run: python3 scripts/release/xcode-cloud-artifact.py build/notarized.zip
 
-      - name: Unpack and verify app
+      - name: Unpack and check app
+        run: python scripts/release/app_bundle.py build/notarized.zip build/unzipped >> "$GITHUB_ENV"
+
+      - name: Install DMG tools
         run: |
           set -euo pipefail
-          mkdir -p build/unzipped
-          ditto -x -k build/notarized.zip build/unzipped
-          apps=()
-          while IFS= read -r -d '' a; do apps+=("$a"); done \
-            < <(find build/unzipped -name '*.app' -maxdepth 4 -print0)
-          if [ "${#apps[@]}" -ne 1 ]; then
-            echo "error: expected exactly one .app, found ${#apps[@]}" >&2; exit 1
-          fi
-          APP="${apps[0]}"
-          spctl --assess -vv --type exec "$APP"
-          xcrun stapler validate "$APP"
-          PLIST="$APP/Contents/Info.plist"
-          {
-            echo "APP_PATH=$APP"
-            echo "APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
-            echo "APP_BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
-            echo "APP_MIN_SYSTEM=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
-          } >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y hfsprogs cmake libbz2-dev zlib1g-dev libssl-dev
+
+      - name: Cache libdmg-hfsplus
+        id: libdmg
+        uses: actions/cache@v4
+        with:
+          path: ~/libdmg
+          key: libdmg-hfsplus-fa1f1561cad074f5bd75811d3914a4d6191679e1-${{ runner.os }}
+
+      - name: Build libdmg-hfsplus
+        if: steps.libdmg.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git clone https://github.com/mozilla/libdmg-hfsplus build/libdmg-src
+          cd build/libdmg-src
+          git checkout fa1f1561cad074f5bd75811d3914a4d6191679e1
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+          mkdir -p ~/libdmg/bin
+          cp build/dmg/dmg build/hfs/hfsplus ~/libdmg/bin/
+
+      - name: Add DMG tools to PATH
+        run: echo "$HOME/libdmg/bin" >> "$GITHUB_PATH"
 
       - name: Build DMG
         run: |
           set -euo pipefail
-          brew install create-dmg
           scripts/release/make-dmg.sh "$APP_PATH" "$APP_VERSION" build/dmg
           echo "DMG_PATH=build/dmg/ProjectManager-$APP_VERSION.dmg" >> "$GITHUB_ENV"
 
       - name: Sign DMG for Sparkle
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: |
-          set -euo pipefail
-          mkdir -p build/sparkle
-          curl -fsSL -o build/sparkle.tar.xz \
-            "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
-          tar -xf build/sparkle.tar.xz -C build/sparkle
-          OUT="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | build/sparkle/bin/sign_update --ed-key-file - "$DMG_PATH")"
-          SIG="$(printf '%s' "$OUT" | sed -E 's/.*sparkle:edSignature="([^"]+)".*/\1/')"
-          LEN="$(printf '%s' "$OUT" | sed -E 's/.*length="([0-9]+)".*/\1/')"
-          if [ -z "$SIG" ] || [ "$SIG" = "$OUT" ] || [ "$LEN" = "$OUT" ]; then
-            echo "error: could not parse sign_update output" >&2; exit 1
-          fi
-          echo "ED_SIGNATURE=$SIG" >> "$GITHUB_ENV"
-          echo "DMG_LENGTH=$LEN" >> "$GITHUB_ENV"
+        run: python scripts/release/sparkle_sign.py "$DMG_PATH" --public-key "$SU_PUBLIC_KEY" >> "$GITHUB_ENV"
 
       - name: Write appcast
         run: |
@@ -108,6 +116,7 @@ jobs:
             --out build/appcast.xml
 
       - name: Create release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -115,3 +124,12 @@ jobs:
             --title "Project Manager $APP_VERSION" \
             --generate-notes \
             --verify-tag
+
+      - name: Upload preview
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-preview
+          path: |
+            ${{ env.DMG_PATH }}
+            build/appcast.xml
