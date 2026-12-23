@@ -37,6 +37,10 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
                     action: { openRepository(row.repositoryID) }
                 )
             }
+            if !viewModel.usageRows.isEmpty {
+                Divider()
+                UsageSection(viewModel: viewModel)
+            }
             Divider()
             HStack {
                 Button(viewModel.pauseTitle, action: viewModel.togglePause)
@@ -46,6 +50,55 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
         }
         .padding(Padding.s)
         .frame(width: 320)
+    }
+}
+
+private struct UsageSection<Model: MenuBarViewModel>: View {
+    let viewModel: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Padding.xs) {
+            Text(viewModel.usageTitle)
+                .font(.pmHeadline)
+            ForEach(viewModel.usageRows) { row in
+                UsageRowView(row: row, isOver: viewModel.isOverLimit)
+            }
+            if !viewModel.pausedText.isEmpty {
+                Text(viewModel.pausedText)
+                    .font(.pmCallout)
+                    .foregroundStyle(Palette.attention)
+            }
+            Button(
+                viewModel.overrideTitle,
+                action: viewModel.toggleOverride
+            )
+        }
+        .padding(Padding.xs)
+    }
+}
+
+private struct UsageRowView: View {
+    let row: UsageRow
+    let isOver: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Padding.xxs) {
+            HStack {
+                Text(row.title).font(.pmBody)
+                Spacer()
+                Text(row.value)
+                    .font(.pmRef)
+                    .foregroundStyle(Palette.ink2)
+            }
+            ProgressView(value: row.fraction)
+                .tint(isOver ? Palette.attention : Palette.agentCode)
+            if !row.detail.isEmpty {
+                Text(row.detail)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -115,6 +168,44 @@ private func sampleRows() -> (runs: [MenuBarRow], questions: [MenuBarRow]) {
     )
 }
 
+private func sampleUsage() -> [UsageRow] {
+    [
+        UsageRow(
+            id: "session",
+            title: "Session",
+            value: "23% used",
+            detail: "Resets 3:40 PM",
+            fraction: 0.23
+        ),
+        UsageRow(
+            id: "week",
+            title: "Week",
+            value: "61% used",
+            detail: "Resets Dec 28, 9:00 AM",
+            fraction: 0.61
+        )
+    ]
+}
+
+private func overUsage() -> [UsageRow] {
+    [
+        UsageRow(
+            id: "session",
+            title: "Session",
+            value: "86% used",
+            detail: "Resets 3:40 PM",
+            fraction: 0.86
+        ),
+        UsageRow(
+            id: "week",
+            title: "Week",
+            value: "61% used",
+            detail: "Resets Dec 28, 9:00 AM",
+            fraction: 0.61
+        )
+    ]
+}
+
 private func panel(_ model: MockMenuBarViewModel) -> some View {
     MenuBarPanel(viewModel: model, openRepository: { _ in }, openApp: {})
 }
@@ -126,7 +217,35 @@ private func panel(_ model: MockMenuBarViewModel) -> some View {
 #Preview("Typical") {
     let rows = sampleRows()
     return panel(
-        MockMenuBarViewModel(runRows: rows.runs, questionRows: rows.questions)
+        MockMenuBarViewModel(
+            runRows: rows.runs,
+            questionRows: rows.questions,
+            usageFraction: 0.61,
+            usageRows: sampleUsage()
+        )
+    )
+}
+
+#Preview("Over the limit") {
+    let rows = sampleRows()
+    return panel(
+        MockMenuBarViewModel(
+            runRows: rows.runs,
+            usageFraction: 0.86,
+            usageRows: overUsage(),
+            isOverLimit: true
+        )
+    )
+}
+
+#Preview("Override active") {
+    panel(
+        MockMenuBarViewModel(
+            usageFraction: 0.86,
+            usageRows: overUsage(),
+            isOverLimit: true,
+            isOverrideActive: true
+        )
     )
 }
 

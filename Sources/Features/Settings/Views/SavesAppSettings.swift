@@ -12,6 +12,8 @@ private struct SavesAppSettings<Model: AppSettingsViewModel>: ViewModifier {
             .onChange(of: viewModel.rexEnabled) { save() }
             .onChange(of: viewModel.notificationsEnabled) { save() }
             .onChange(of: viewModel.cooldownSeconds) { save() }
+            .onChange(of: viewModel.usageLimitPercent) { save() }
+            .onChange(of: viewModel.usageOverrideActive) { save() }
             .onChange(of: viewModel.launchAtLogin) { _, value in
                 onLaunchAtLoginChange(value)
                 save()

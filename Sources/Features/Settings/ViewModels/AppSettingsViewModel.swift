@@ -56,6 +56,19 @@ public struct AppSettingsText {
         defaultValue: "Check for updates automatically"
     )
 
+    public var usageLimit = String(
+        localized: "Settings.General.UsageLimit",
+        defaultValue: "Usage limit"
+    )
+    public var usageLimitHelp = String(
+        localized: "Settings.General.UsageLimitHelp",
+        defaultValue: "Running agents keep going; new runs wait."
+    )
+    public var usageOverride = String(
+        localized: "Settings.General.UsageOverride",
+        defaultValue: "Use 100% until it resets"
+    )
+
     public static let standard = AppSettingsText()
 
     public init() {}
@@ -74,6 +87,12 @@ public protocol AppSettingsViewModel: AnyObject, Observable {
     var automaticallyChecksForUpdates: Bool { get set }
     var cooldownSeconds: Int { get set }
     var cooldownOptions: [SettingsOption] { get }
+    var usageLimitPercent: Int { get set }
+    var usageLimitRange: ClosedRange<Int> { get }
+    var usageLimitStep: Int { get }
+    var usageLimitText: String { get }
+    var usageLimitValueText: String { get }
+    var usageOverrideActive: Bool { get set }
     var errorMessage: String? { get set }
     func refresh() async
     func save() async
@@ -169,6 +188,43 @@ public final class DefaultAppSettingsViewModel: AppSettingsViewModel {
 
     public let cooldownOptions = SettingsOption.cooldowns
 
+    public let usageLimitRange = 20...100
+    public let usageLimitStep = 5
+
+    public var usageLimitPercent: Int {
+        get { workspace.settings.usageLimitPercent }
+        set {
+            workspace.settings.usageLimitPercent = min(
+                max(newValue, usageLimitRange.lowerBound),
+                usageLimitRange.upperBound
+            )
+        }
+    }
+
+    public var usageLimitText: String {
+        let valueText = usageLimitValueText
+        return String(
+            localized: "Settings.General.UsageLimitText",
+            defaultValue:
+                "Pause new agent runs at \(valueText) of your Claude usage"
+        )
+    }
+
+    public var usageLimitValueText: String {
+        (Double(usageLimitPercent) / 100).formatted(.percent)
+    }
+
+    public var usageOverrideActive: Bool {
+        get { workspace.isUsageOverrideActive() }
+        set {
+            if newValue {
+                workspace.startUsageOverride()
+            } else {
+                workspace.endUsageOverride()
+            }
+        }
+    }
+
     public func refresh() async {
         rexAvailable = await coordinator.isAvailable()
     }
@@ -192,6 +248,10 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
     public var automaticallyChecksForUpdates = true
     public var cooldownSeconds = 300
     public let cooldownOptions = SettingsOption.cooldowns
+    public var usageLimitPercent = 80
+    public let usageLimitRange = 20...100
+    public let usageLimitStep = 5
+    public var usageOverrideActive = false
     public var errorMessage: String?
     public let text = AppSettingsText.standard
     public let accountText: String
@@ -213,6 +273,12 @@ public final class MockAppSettingsViewModel: AppSettingsViewModel {
         notificationsEnabled = true
         launchAtLogin = true
     }
+
+    public var usageLimitText: String {
+        "Pause new agent runs at \(usageLimitValueText) of your Claude usage"
+    }
+
+    public var usageLimitValueText: String { "\(usageLimitPercent)%" }
 
     public func refresh() async {}
     public func save() async {}

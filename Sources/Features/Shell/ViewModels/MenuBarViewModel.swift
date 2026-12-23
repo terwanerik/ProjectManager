@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 
 @MainActor
 public protocol MenuBarViewModel: AnyObject, Observable {
@@ -9,15 +10,35 @@ public protocol MenuBarViewModel: AnyObject, Observable {
     var pauseTitle: String { get }
     var openTitle: String { get }
     var attentionLabel: String { get }
+    /// The highest usage percent as 0 to 1; nil until usage is known.
+    var usageFraction: Double? { get }
+    var limitFraction: Double { get }
+    var isOverLimit: Bool { get }
+    var usageTitle: String { get }
+    var usageRows: [UsageRow] { get }
+    /// Set while new runs wait for usage; empty otherwise.
+    var pausedText: String { get }
+    var overrideTitle: String { get }
+    var isOverrideActive: Bool { get }
     func togglePause()
+    func toggleOverride()
 }
 
 @Observable
 public final class DefaultMenuBarViewModel: MenuBarViewModel {
     private let workspace: Workspace
+    private let settingsStore: (any SettingsStore)?
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "MenuBar"
+    )
 
-    public init(workspace: Workspace) {
+    public init(
+        workspace: Workspace,
+        settingsStore: (any SettingsStore)? = nil
+    ) {
         self.workspace = workspace
+        self.settingsStore = settingsStore
     }
 
     public var runRows: [MenuBarRow] {
@@ -89,6 +110,118 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
         workspace.isPaused.toggle()
     }
 
+    public var usageFraction: Double? {
+        workspace.usage.map { Double($0.highestPercent) / 100 }
+    }
+
+    public var limitFraction: Double {
+        Double(workspace.settings.usageLimitPercent) / 100
+    }
+
+    public var isOverLimit: Bool { workspace.isOverUsageLimit }
+
+    public var usageTitle: String {
+        String(localized: "MenuBar.Usage.Title", defaultValue: "Claude usage")
+    }
+
+    public var usageRows: [UsageRow] {
+        guard let usage = workspace.usage else { return [] }
+        var rows = [
+            usageRow(
+                id: "session",
+                title: String(
+                    localized: "MenuBar.Usage.Session",
+                    defaultValue: "Session"
+                ),
+                window: usage.session
+            )
+        ]
+        if let week = usage.week {
+            rows.append(
+                usageRow(
+                    id: "week",
+                    title: String(
+                        localized: "MenuBar.Usage.Week",
+                        defaultValue: "Week"
+                    ),
+                    window: week
+                )
+            )
+        }
+        return rows
+    }
+
+    public var pausedText: String {
+        guard workspace.isOverUsageLimit else { return "" }
+        return String(
+            localized: "MenuBar.Usage.Paused",
+            defaultValue: "New runs wait for your usage to reset"
+        )
+    }
+
+    public var overrideTitle: String {
+        isOverrideActive
+            ? String(
+                localized: "MenuBar.Usage.StopOverride",
+                defaultValue: "Stop override"
+            )
+            : String(
+                localized: "MenuBar.Usage.Override",
+                defaultValue: "Use 100% until reset"
+            )
+    }
+
+    public var isOverrideActive: Bool {
+        workspace.isUsageOverrideActive()
+    }
+
+    public func toggleOverride() {
+        if isOverrideActive {
+            workspace.endUsageOverride()
+        } else {
+            workspace.startUsageOverride()
+        }
+        guard let settingsStore else { return }
+        let settings = workspace.settings
+        Task {
+            do {
+                try await settingsStore.save(settings)
+            } catch {
+                logger.error(
+                    "Saving the override failed: \(error.localizedDescription)"
+                )
+            }
+        }
+    }
+
+    private func usageRow(
+        id: String,
+        title: String,
+        window: UsageWindow
+    ) -> UsageRow {
+        let percentText = (Double(window.percent) / 100).formatted(.percent)
+        return UsageRow(
+            id: id,
+            title: title,
+            value: String(
+                localized: "MenuBar.Usage.Used",
+                defaultValue: "\(percentText) used"
+            ),
+            detail: window.resetsAt.map(resetText) ?? "",
+            fraction: min(max(Double(window.percent) / 100, 0), 1)
+        )
+    }
+
+    private func resetText(_ date: Date) -> String {
+        let time = Calendar.current.isDateInToday(date)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(date: .abbreviated, time: .shortened)
+        return String(
+            localized: "MenuBar.Usage.Resets",
+            defaultValue: "Resets \(time)"
+        )
+    }
+
     private func heading(_ role: AgentRole, _ issue: Int?) -> String {
         guard let issue else { return role.name }
         return "\(role.name) · #\(issue)"
@@ -108,14 +241,39 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
     public let openTitle = "Open Project Manager"
     public let attentionLabel = "Needs your answer"
     public private(set) var pauseCount = 0
+    public var usageFraction: Double?
+    public var limitFraction = 0.8
+    public var isOverLimit = false
+    public let usageTitle = "Claude usage"
+    public var usageRows: [UsageRow]
+    public var pausedText: String
+    public var overrideTitle = "Use 100% until reset"
+    public var isOverrideActive = false
+    public private(set) var overrideToggleCount = 0
 
     public init(
         runRows: [MenuBarRow] = [],
-        questionRows: [MenuBarRow] = []
+        questionRows: [MenuBarRow] = [],
+        usageFraction: Double? = nil,
+        usageRows: [UsageRow] = [],
+        isOverLimit: Bool = false,
+        isOverrideActive: Bool = false
     ) {
         self.runRows = runRows
         self.questionRows = questionRows
+        self.usageFraction = usageFraction
+        self.usageRows = usageRows
+        self.isOverLimit = isOverLimit
+        self.isOverrideActive = isOverrideActive
+        pausedText = isOverLimit && !isOverrideActive
+            ? "New runs wait for your usage to reset"
+            : ""
+        overrideTitle = isOverrideActive
+            ? "Stop override"
+            : "Use 100% until reset"
     }
 
     public func togglePause() { pauseCount += 1 }
+
+    public func toggleOverride() { overrideToggleCount += 1 }
 }
