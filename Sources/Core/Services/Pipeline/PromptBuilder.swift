@@ -89,8 +89,11 @@ nonisolated public struct PromptBuilder: Sendable {
             `\(IssueLabel.blocked)` and the comment answers its question, \
             fold the answer into the `## Analysis` section (update \
             **Plan** and set **Blocking:** to none), remove the \
-            `\(IssueLabel.blocked)` label, and reply in a short comment \
-            that you did so; then decide as below. Decide what it needs: a \
+            `\(IssueLabel.blocked)` label, add the label \
+            `\(IssueLabel.ready)` if the issue does not have it yet, and \
+            reply in a short comment that you did so. Also add \
+            `\(IssueLabel.ready)` when **Blocking:** is already none and \
+            the label is missing; then decide as below. Decide what it needs: a \
             reply from the Comment agent or a change from the Code agent. \
             Put the decision and a short reason in your final answer. End \
             your reply with exactly one line: `PM-DECISION: answer` or \

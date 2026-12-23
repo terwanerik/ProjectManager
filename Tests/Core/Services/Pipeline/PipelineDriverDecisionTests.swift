@@ -31,6 +31,7 @@ struct PipelineDriverDecisionTests {
             syncedRepositories: [id]
         )
         let github = MockGitHubService(
+            issues: [id: issues],
             pullRequests: [id: pullRequests],
             collaborators: [id: ["me"]]
         )
@@ -165,6 +166,62 @@ struct PipelineDriverDecisionTests {
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
         expectAsked(rig)
+    }
+
+    // MARK: Ready safeguard
+
+    private static let unblockedBody = """
+        Original
+
+        ## Analysis
+        **Plan** x
+        **Blocking:** none
+        """
+
+    private func readyCalls(
+        labels: [String],
+        body: String
+    ) async -> [String] {
+        var issue = F.issue(1, status: .backlog, labels: labels)
+        issue.body = body
+        let rig = rig(
+            reply: "Fine.\nPM-DECISION: answer",
+            issues: [issue],
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        return await rig.github.calls.filter { $0.hasPrefix("addLabel") }
+    }
+
+    @Test func unblockedTriageAddsReady() async {
+        let calls = await readyCalls(labels: [], body: Self.unblockedBody)
+        #expect(calls.count == 1)
+        #expect(calls.first?.hasSuffix("ready") == true)
+    }
+
+    @Test func blockedIssueDoesNotGetReady() async {
+        let calls = await readyCalls(
+            labels: [IssueLabel.blocked],
+            body: Self.unblockedBody
+        )
+        #expect(calls.isEmpty)
+    }
+
+    @Test func openQuestionDoesNotGetReady() async {
+        let calls = await readyCalls(
+            labels: [],
+            body: "## Analysis\n**Blocking:** Which API?"
+        )
+        #expect(calls.isEmpty)
+    }
+
+    @Test func readyIssueGetsNoDuplicateLabel() async {
+        let calls = await readyCalls(
+            labels: [IssueLabel.ready],
+            body: Self.unblockedBody
+        )
+        #expect(calls.isEmpty)
     }
 
     // MARK: Another pull request in the way

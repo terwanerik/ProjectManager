@@ -161,6 +161,11 @@ struct PromptBuilderTests {
         #expect(!text.contains("PM-DECISION: build"))
     }
 
+    @Test func triageCommentAddsReadyAfterAnAnswer() {
+        let text = prompt(.triage, .triageComment(commentID: 5))
+        #expect(text.contains("add the label `\(IssueLabel.ready)`"))
+    }
+
     @Test func codeSpellsOutTheWorkflow() {
         let text = prompt(.code, .code(brief: nil, commentID: nil))
         #expect(text.contains("Closes #7"))
