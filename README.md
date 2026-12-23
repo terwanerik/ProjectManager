@@ -90,7 +90,7 @@ xcodebuild -project ProjectManager.xcodeproj -scheme ProjectManager -destination
 3. The `Release` GitHub workflow waits for that build, wraps the app in a DMG, signs it for Sparkle and creates the GitHub release with the DMG and `appcast.xml`.
 4. Installed apps update through Sparkle, which reads the appcast from the latest release.
 
-To rerun a failed release, start the `Release` workflow by hand and enter the tag.
+The `Release` workflow runs on Linux. To rerun a failed release, start it by hand and enter the tag. Tick `dry_run` to build everything without creating a release: the DMG and appcast are uploaded as the `release-preview` artifact.
 
 One-time setup:
 
@@ -98,7 +98,7 @@ One-time setup:
 - Run Sparkle's `generate_keys`. Add the private key as the secret `SPARKLE_PRIVATE_KEY`, and put the public key in `Sources/Project/Info.plist` as `SUPublicEDKey`.
 - Add the repository variable `XCODE_CLOUD_PRODUCT_ID` (the product ID of the Xcode Cloud workflow).
 
-To redraw the DMG background, run `swift scripts/release/render-dmg-background.swift` from the repository root.
+To redraw the DMG background, run `swift scripts/release/render-dmg-background.swift` from the repository root. Then regenerate the window layout on a Mac with `scripts/release/capture-dmg-layout.sh` and commit `Release/dmg-DS_Store`.
 
 ## License
 
