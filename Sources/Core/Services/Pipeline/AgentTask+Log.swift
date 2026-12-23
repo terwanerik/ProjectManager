@@ -6,9 +6,10 @@ nonisolated extension AgentTask {
             "triageNew"
         case .triageComment(let id):
             "triageComment(comment: \(id))"
-        case .code(let brief, let id):
+        case .code(let brief, let id, let base):
             "code(brief: \(brief.map { "\($0.count) chars" } ?? "none"), "
-                + "comment: \(id.map(String.init) ?? "none"))"
+                + "comment: \(id.map(String.init) ?? "none"), "
+                + "base: \(base ?? "default"))"
         case .answerComment(let id):
             "answerComment(comment: \(id))"
         case .prFeedback(let pr, let base, let ids):

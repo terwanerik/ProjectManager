@@ -177,6 +177,18 @@ public actor MockGitHubService: GitHubService {
         mutate(repository.id, issue) { $0.labels.removeAll { $0 == label } }
     }
 
+    public func updatePullRequestBase(
+        _ number: Int,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        try record("updatePullRequestBase \(repository.id)#\(number) \(base)")
+        for index in pullRequestLists[repository.id]?.indices ?? 0..<0
+        where pullRequestLists[repository.id]?[index].number == number {
+            pullRequestLists[repository.id]?[index].baseBranch = base
+        }
+    }
+
     public func closeIssue(
         _ number: Int,
         reason: IssueCloseReason,

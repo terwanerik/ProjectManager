@@ -258,4 +258,30 @@ struct PromptBuilderTests {
         #expect(count("<<<GITHUB DATA BEGIN>>>", in: text) == 2)
         #expect(count("<<<GITHUB DATA END>>>", in: text) == 2)
     }
+
+    @Test func stackedCodePromptTargetsTheParentBranch() {
+        let issue = F.issue(7)
+        let text = PromptBuilder().prompt(
+            role: .code,
+            task: .code(
+                brief: nil,
+                commentID: nil,
+                baseBranch: "pm/issue-6"
+            ),
+            issue: issue,
+            repository: F.repository,
+            runID: UUID(),
+            settings: .defaults(for: "o/r"),
+            stackParentPullRequest: 12
+        )
+        #expect(text.contains("--base pm/issue-6"))
+        #expect(text.contains("Stacked on #12"))
+        #expect(text.contains("Closes #7"))
+    }
+
+    @Test func rootCodePromptHasNoStackText() {
+        let text = prompt(.code, .code(brief: nil, commentID: nil))
+        #expect(!text.contains("--base"))
+        #expect(!text.contains("Stacked on"))
+    }
 }

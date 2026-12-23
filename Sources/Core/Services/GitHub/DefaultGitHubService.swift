@@ -156,6 +156,18 @@ public actor DefaultGitHubService: GitHubService {
         }
     }
 
+    public func updatePullRequestBase(
+        _ number: Int,
+        base: String,
+        in repository: Repository
+    ) async throws(GitHubError) {
+        _ = try await send(
+            "PATCH",
+            "/repos/\(repository.id)/pulls/\(number)",
+            body: ["base": base]
+        )
+    }
+
     public func closeIssue(
         _ number: Int,
         reason: IssueCloseReason,

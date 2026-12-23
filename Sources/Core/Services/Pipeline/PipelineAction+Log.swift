@@ -21,6 +21,8 @@ nonisolated extension PipelineAction {
             "stopRun(\(id.uuidString))"
         case .markProcessed(let id):
             "markProcessed(comment: \(id))"
+        case .retarget(let pr, let base):
+            "retarget(pr: \(pr), base: \(base))"
         case .cleanUp(let issue, let pr, let branch, let head):
             "cleanUp(#\(issue), pr: \(pr), branch: \(branch), "
                 + "head: \(head.prefix(7)))"

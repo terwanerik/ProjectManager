@@ -1,11 +1,14 @@
 import Foundation
 
 nonisolated public protocol WorktreeService: Sendable {
+    /// A new branch is cut from `origin/<base>`: the default branch, or
+    /// the parent's branch of a stacked issue.
     func prepare(
         _ repository: Repository,
         clone: URL,
         issue: Int,
-        branch: String
+        branch: String,
+        base: String
     ) async throws(WorktreeError) -> URL
     func hasUnpushedWork(at url: URL) async throws(WorktreeError) -> Bool
     /// Throws `.unpushedWork` unless `discardingWork`.
