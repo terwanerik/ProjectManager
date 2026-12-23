@@ -52,11 +52,15 @@ public struct BoardView<Model: BoardViewModel>: View {
                 RefreshButton(viewModel: viewModel)
             }
             ToolbarItem {
-                Toggle(
-                    viewModel.text.showClosed,
-                    isOn: $viewModel.showsClosed
-                )
+                Toggle(isOn: $viewModel.showsClosed) {
+                    Label(
+                        viewModel.text.showClosed,
+                        image: GlyphName.archive.assetName
+                    )
+                }
                 .toggleStyle(.button)
+                .labelStyle(.iconOnly)
+                .help(viewModel.text.showClosed)
             }
         }
         .inspector(isPresented: $viewModel.isInspectorPresented) {

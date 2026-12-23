@@ -152,7 +152,7 @@ public struct IssueCard: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: Radius.card)
-                .stroke(
+                .strokeBorder(
                     isSelected || content.isChecked
                         ? Color.accentColor : Palette.separator,
                     lineWidth: isSelected || content.isChecked ? 2 : 1

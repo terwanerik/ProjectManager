@@ -54,6 +54,7 @@ public struct BoardColumnView<Cards: View>: View {
                 LazyVStack(spacing: Padding.xs) {
                     cards
                 }
+                .padding(.vertical, Padding.xxs)
             }
             .scrollIndicators(.hidden)
         }
