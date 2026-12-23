@@ -21,8 +21,27 @@ struct SandboxSettingsTests {
             try settings()["permissions"] as? [String: Any]
         )
         #expect(permissions["allow"] as? [String] == [
-            "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"
+            "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch",
+            "mcp__claude-artifacts"
         ])
+    }
+
+    @Test func allowsCanvasButNotDeletingArtifacts() throws {
+        let permissions = try #require(
+            try settings()["permissions"] as? [String: Any]
+        )
+        let deny = try #require(permissions["deny"] as? [String])
+        #expect(deny.contains("mcp__claude-artifacts__delete_artifact"))
+    }
+
+    @Test func addsTheScratchDirectories() throws {
+        let permissions = try #require(
+            try settings()["permissions"] as? [String: Any]
+        )
+        #expect(
+            permissions["additionalDirectories"] as? [String]
+                == ["~/.claude/jobs", "/tmp", "/private/tmp"]
+        )
     }
 
     @Test func containsEveryDenyRule() throws {
