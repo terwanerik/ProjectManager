@@ -5,6 +5,7 @@ public actor MockWorktreeService: WorktreeService {
     public var existing: [URL]
     public var unpushed: Set<URL>
     public var error: WorktreeError?
+    public var sweepResult = WorktreeSweep()
     public private(set) var calls: [String] = []
 
     public init(
@@ -20,6 +21,10 @@ public actor MockWorktreeService: WorktreeService {
     public func setExisting(_ existing: [URL]) { self.existing = existing }
     public func setUnpushed(_ unpushed: Set<URL>) { self.unpushed = unpushed }
     public func setError(_ error: WorktreeError?) { self.error = error }
+
+    public func setSweepResult(_ result: WorktreeSweep) {
+        sweepResult = result
+    }
 
     public func prepare(
         _ repository: Repository,
@@ -72,5 +77,17 @@ public actor MockWorktreeService: WorktreeService {
         calls.append("worktrees")
         if let error { throw error }
         return existing
+    }
+
+    public func sweep(
+        _ repository: Repository,
+        clone: URL,
+        keeping issues: Set<Int>
+    ) async throws(WorktreeError) -> WorktreeSweep {
+        calls.append(
+            "sweep \(repository.id) \(clone.path) keeping \(issues.sorted())"
+        )
+        if let error { throw error }
+        return sweepResult
     }
 }

@@ -137,7 +137,19 @@ struct PipelineDriverDecisionTests {
         #expect(roles(rig) == [.triage, .code])
     }
 
-    @Test func unknownDecisionDoesNothing() async {
+    private func expectAsked(_ rig: Rig) {
+        #expect(roles(rig) == [.triage])
+        let asked = rig.workspace.questions
+        #expect(asked.count == 1)
+        #expect(asked.first?.issueNumber == 1)
+        #expect(asked.first?.role == .triage)
+        #expect(asked.first?.id == 10)
+        let labels = rig.workspace.issues[F.repository.id]?
+            .first { $0.number == 1 }?.labels ?? []
+        #expect(labels.contains(IssueLabel.blocked))
+    }
+
+    @Test func unknownDecisionAsksTheOwner() async {
         let rig = rig(
             reply: "PM-DECISION: merge",
             pullRequests: [F.pullRequest(5)],
@@ -145,14 +157,14 @@ struct PipelineDriverDecisionTests {
         )
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
-        #expect(roles(rig) == [.triage])
+        expectAsked(rig)
     }
 
-    @Test func missingDecisionDoesNothing() async {
+    @Test func missingDecisionAsksTheOwner() async {
         let rig = rig(reply: "No idea.", engine: triageComment)
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
-        #expect(roles(rig) == [.triage])
+        expectAsked(rig)
     }
 
     // MARK: Another pull request in the way

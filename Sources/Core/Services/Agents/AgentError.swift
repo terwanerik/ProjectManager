@@ -4,6 +4,7 @@ nonisolated public enum AgentError: Error, LocalizedError, Equatable {
     case claudeNotFound
     case launchFailed(String)
     case alreadyRunning
+    case sessionFailed
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +22,11 @@ nonisolated public enum AgentError: Error, LocalizedError, Equatable {
             String(
                 localized: "Error.AgentError.alreadyRunning",
                 defaultValue: "An agent is already working on this issue."
+            )
+        case .sessionFailed:
+            String(
+                localized: "Error.AgentError.sessionFailed",
+                defaultValue: "Claude reported the session as failed."
             )
         }
     }

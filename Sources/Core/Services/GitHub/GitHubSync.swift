@@ -48,7 +48,12 @@ public final class GitHubSync: IssueSyncService {
             }
             return loaded
         } catch {
-            logger.error("Repository failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Repository failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
             return repository
         }
     }
@@ -62,6 +67,12 @@ public final class GitHubSync: IssueSyncService {
     public func refresh(_ repository: Repository, force: Bool) async {
         let id = repository.id
         while let running = inFlight[id] {
+            logger.debug(
+                """
+                Refresh \(id, privacy: .public) waiting for running \
+                refresh (force=\(force, privacy: .public))
+                """
+            )
             await running.value
             if !force { return }
         }
@@ -85,7 +96,12 @@ public final class GitHubSync: IssueSyncService {
         do {
             workspace.account = try await github.currentUser()
         } catch {
-            logger.error("Account failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Account failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
         }
     }
 
@@ -93,6 +109,14 @@ public final class GitHubSync: IssueSyncService {
 
     private func sync(_ repository: Repository, force: Bool) async {
         if force { etags[repository.id] = nil }
+        let id = repository.id
+        let start = ContinuousClock.now
+        logger.debug(
+            """
+            Sync \(id, privacy: .public) start \
+            force=\(force, privacy: .public)
+            """
+        )
         do {
             try await refreshIssues(repository)
             workspace.pullRequests[repository.id] = try await github
@@ -100,6 +124,14 @@ public final class GitHubSync: IssueSyncService {
             try await refreshCollaborators(repository)
             workspace.connection = .online
             workspace.syncErrors[repository.id] = nil
+            let ms = Int((ContinuousClock.now - start) / .milliseconds(1))
+            let prs = workspace.pullRequests[id]?.count ?? 0
+            logger.debug(
+                """
+                Sync \(id, privacy: .public) done in \
+                \(ms, privacy: .public)ms: prs=\(prs, privacy: .public)
+                """
+            )
         } catch {
             apply(error, for: repository.id)
         }
@@ -110,7 +142,12 @@ public final class GitHubSync: IssueSyncService {
     ) async throws(GitHubError) {
         let id = repository.id
         let page = try await github.issues(in: repository, etag: etags[id])
-        guard let issues = page.issues else { return }
+        guard let issues = page.issues else {
+            logger.debug(
+                "Issues for \(id, privacy: .public) unchanged (etag)"
+            )
+            return
+        }
         // Show the issues now; comments follow. The etag and the sync flag
         // wait for every comment fetch, so a failed poll is retried.
         workspace.issues[id] = issues
@@ -128,6 +165,13 @@ public final class GitHubSync: IssueSyncService {
         commentsFetchedFor[id] = Dictionary(
             issues.map { ($0.number, $0.updatedAt) },
             uniquingKeysWith: { first, _ in first }
+        )
+        logger.debug(
+            """
+            Issues for \(id, privacy: .public): \
+            \(issues.count, privacy: .public), fetched comments for \
+            \(fetched.count, privacy: .public)
+            """
         )
         etags[id] = page.etag
         workspace.syncedRepositories.insert(id)
@@ -148,7 +192,12 @@ public final class GitHubSync: IssueSyncService {
     }
 
     private func apply(_ error: any Error, for repositoryID: String) {
-        logger.error("Refresh failed: \(error.localizedDescription)")
+        logger.error(
+            """
+            Refresh of \(repositoryID, privacy: .public) failed: \
+            \(error.localizedDescription, privacy: .public)
+            """
+        )
         workspace.syncErrors[repositoryID] = error.localizedDescription
         switch error as? GitHubError {
         case .offline:

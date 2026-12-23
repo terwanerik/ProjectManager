@@ -44,6 +44,16 @@ public final class BackgroundLoop {
     /// Call it after the tracked repositories change.
     public func reconcile() {
         let tracked = Set(workspace.repositories.map(\.id))
+        let toStop = tasks.keys.filter { !tracked.contains($0) }.sorted()
+        let toStart = tracked.filter { tasks[$0] == nil }.sorted()
+        if !toStop.isEmpty || !toStart.isEmpty {
+            logger.info(
+                """
+                Reconcile: start \(toStart, privacy: .public) \
+                stop \(toStop, privacy: .public)
+                """
+            )
+        }
         for (id, task) in tasks where !tracked.contains(id) {
             task.cancel()
             tasks[id] = nil
@@ -54,13 +64,48 @@ public final class BackgroundLoop {
             tasks[id] = Task { [weak self] in
                 while !Task.isCancelled {
                     guard let self else { return }
+                    let log = self.logger
+                    let start = ContinuousClock.now
+                    log.debug("Pass start \(id, privacy: .public)")
                     await self.iterate(repositoryID: id)
-                    if self.wakePending.remove(id) != nil { continue }
+                    let ms = Int(
+                        (ContinuousClock.now - start) / .milliseconds(1)
+                    )
+                    log.debug(
+                        """
+                        Pass end \(id, privacy: .public) in \
+                        \(ms, privacy: .public)ms
+                        """
+                    )
+                    if ms > 60_000 {
+                        log.error(
+                            """
+                            Pass for \(id, privacy: .public) took \
+                            \(ms, privacy: .public)ms
+                            """
+                        )
+                    }
+                    if self.wakePending.remove(id) != nil {
+                        log.info(
+                            """
+                            Woken during pass; running \
+                            \(id, privacy: .public) again
+                            """
+                        )
+                        continue
+                    }
                     let delay = self.delay(for: id)
                     self.sleeping.insert(id)
+                    log.debug(
+                        """
+                        Sleeping \(id, privacy: .public) for \
+                        \(Int(delay), privacy: .public)s
+                        """
+                    )
                     do {
                         try await self.sleep(.seconds(delay))
                     } catch {
+                        log.debug("Loop for \(id, privacy: .public) ended")
                         return
                     }
                     self.sleeping.remove(id)
@@ -70,6 +115,7 @@ public final class BackgroundLoop {
     }
 
     public func stop() {
+        logger.info("Stopping \(self.tasks.count, privacy: .public) loops")
         tasks.values.forEach { $0.cancel() }
         tasks = [:]
         sleeping = []
@@ -79,11 +125,25 @@ public final class BackgroundLoop {
     /// Runs the next pass now, so the next issue starts as soon as an
     /// agent run ends instead of after the poll interval.
     public func wake(repositoryID: String) {
-        guard tasks[repositoryID] != nil else { return }
+        guard tasks[repositoryID] != nil else {
+            logger.info(
+                "Wake \(repositoryID, privacy: .public) ignored: no loop"
+            )
+            return
+        }
         guard sleeping.remove(repositoryID) != nil else {
+            logger.info(
+                """
+                Wake \(repositoryID, privacy: .public) pending: \
+                pass running
+                """
+            )
             wakePending.insert(repositoryID)
             return
         }
+        logger.info(
+            "Wake \(repositoryID, privacy: .public): restarting loop"
+        )
         tasks[repositoryID]?.cancel()
         tasks[repositoryID] = nil
         reconcile()
@@ -95,20 +155,63 @@ public final class BackgroundLoop {
             var repository = workspace.repositories.first(
                 where: { $0.id == repositoryID }
             )
-        else { return }
+        else {
+            logger.info(
+                """
+                Pass \(repositoryID, privacy: .public): \
+                repository no longer tracked
+                """
+            )
+            return
+        }
         if repository.isPlaceholder {
             repository = await sync.resolvePlaceholder(repository)
             // GitHub may answer with another id (renamed or other case).
-            guard repository.id == repositoryID else { return reconcile() }
-            guard isTracked(repository) else { return }
+            guard repository.id == repositoryID else {
+                logger.info(
+                    """
+                    Placeholder \(repositoryID, privacy: .public) resolved \
+                    to \(repository.id, privacy: .public)
+                    """
+                )
+                return reconcile()
+            }
+            guard isTracked(repository) else {
+                logger.info(
+                    """
+                    Pass \(repositoryID, privacy: .public): \
+                    repository no longer tracked
+                    """
+                )
+                return
+            }
         }
         await sync.refreshAccountIfNeeded()
         await sync.refresh(repository)
-        guard isTracked(repository) else { return }
+        guard isTracked(repository) else {
+            logger.info(
+                """
+                Pass \(repositoryID, privacy: .public): \
+                repository no longer tracked
+                """
+            )
+            return
+        }
         let isPaused = workspace.isPaused
             || workspace.settings(for: repository.id).isPaused
+        logger.debug(
+            """
+            Pass \(repositoryID, privacy: .public) \
+            paused=\(isPaused, privacy: .public)
+            """
+        )
         if repository.isPlaceholder {
-            logger.info("Skipping pipeline: repository not loaded yet")
+            logger.info(
+                """
+                Skipping pipeline for \(repositoryID, privacy: .public): \
+                repository not loaded yet
+                """
+            )
         } else {
             // Paused repositories still clean up after merged pull requests.
             await driver.tick(repository, cleanUpOnly: isPaused)
@@ -145,7 +248,14 @@ public final class BackgroundLoop {
             workspace.settings(for: repositoryID).pollInterval
         )
         if case .rateLimited(let until) = workspace.connection {
-            return max(interval, until.timeIntervalSinceNow)
+            let seconds = max(interval, until.timeIntervalSinceNow)
+            logger.debug(
+                """
+                Rate limited; \(repositoryID, privacy: .public) waits \
+                \(Int(seconds), privacy: .public)s
+                """
+            )
+            return seconds
         }
         return interval
     }

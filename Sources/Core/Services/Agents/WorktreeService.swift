@@ -25,4 +25,14 @@ nonisolated public protocol WorktreeService: Sendable {
         branch: String,
         mergedHead: String
     ) async throws(WorktreeError)
+    /// Removes the leftovers of issues not in `keeping` (open issues and
+    /// issues with a run): the `pm/issue-N` branch, the worktree, its
+    /// settings file and DerivedData. Something is removed only when
+    /// merging it into origin's default branch changes nothing, so work
+    /// that is not on the base yet is kept and retried by a later sweep.
+    func sweep(
+        _ repository: Repository,
+        clone: URL,
+        keeping issues: Set<Int>
+    ) async throws(WorktreeError) -> WorktreeSweep
 }

@@ -1,6 +1,21 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import ProjectManager
+
+nonisolated private final class TestClock: Sendable {
+    private let date: Mutex<Date>
+
+    public init(_ date: Date) {
+        self.date = Mutex(date)
+    }
+
+    public var now: Date { date.withLock { $0 } }
+
+    public func advance(by seconds: TimeInterval) {
+        date.withLock { $0 = $0.addingTimeInterval(seconds) }
+    }
+}
 
 @MainActor
 struct PipelineDriverCleanUpTests {
@@ -11,17 +26,29 @@ struct PipelineDriverCleanUpTests {
         let workspace: Workspace
         let runner: MockAgentRunner
         let worktrees: MockWorktreeService
+        let clock: TestClock
+    }
+
+    /// The calls other than the periodic sweep.
+    private func cleanCalls(_ rig: Rig) async -> [String] {
+        await rig.worktrees.calls.filter { !$0.hasPrefix("sweep") }
+    }
+
+    private func sweepCalls(_ rig: Rig) async -> [String] {
+        await rig.worktrees.calls.filter { $0.hasPrefix("sweep") }
     }
 
     private let call = "cleanUp o/r#1 pm/issue-1 sha1 \(F.localPath)"
 
     private func rig(
         issues: [ProjectManager.Issue] = [],
+        runs: [AgentRun] = [],
         engine: any PipelineEngine = DefaultPipelineEngine()
     ) -> Rig {
         let workspace = Workspace(
             repositories: [F.repository],
             issues: [F.repository.id: issues],
+            runs: runs,
             settings: AppSettings(
                 repositories: F.settingsWithFolder([])
             ),
@@ -34,6 +61,7 @@ struct PipelineDriverCleanUpTests {
         let worktrees = MockWorktreeService()
         let root = FileManager.default.temporaryDirectory
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        let clock = TestClock(F.now)
         let driver = PipelineDriver(
             workspace: workspace,
             github: MockGitHubService(
@@ -45,13 +73,15 @@ struct PipelineDriverCleanUpTests {
             runStore: MockRunStore(),
             paths: AppPaths(root: root),
             writeSettings: { $0.appending(path: "settings.json") },
-            engine: engine
+            engine: engine,
+            now: { clock.now }
         )
         return Rig(
             driver: driver,
             workspace: workspace,
             runner: runner,
-            worktrees: worktrees
+            worktrees: worktrees,
+            clock: clock
         )
     }
 
@@ -59,7 +89,7 @@ struct PipelineDriverCleanUpTests {
         let rig = rig()
         await rig.driver.tick(F.repository)
         await rig.driver.tick(F.repository)
-        #expect(await rig.worktrees.calls == [call])
+        #expect(await cleanCalls(rig) == [call])
     }
 
     @Test(arguments: [WorktreeError.unpushedWork, .notFound])
@@ -68,7 +98,7 @@ struct PipelineDriverCleanUpTests {
         await rig.worktrees.setError(error)
         await rig.driver.tick(F.repository)
         await rig.driver.tick(F.repository)
-        #expect(await rig.worktrees.calls == [call])
+        #expect(await cleanCalls(rig) == [call])
     }
 
     @Test func gitFailureIsRetried() async {
@@ -78,7 +108,7 @@ struct PipelineDriverCleanUpTests {
         await rig.worktrees.setError(nil)
         await rig.driver.tick(F.repository)
         await rig.driver.tick(F.repository)
-        #expect(await rig.worktrees.calls == [call, call])
+        #expect(await cleanCalls(rig) == [call, call])
     }
 
     @Test func cleanUpOnlyTickStartsNoAgent() async {
@@ -99,8 +129,46 @@ struct PipelineDriverCleanUpTests {
         )
         await rig.driver.tick(F.repository, cleanUpOnly: true)
         await rig.driver.waitForRuns()
-        #expect(await rig.worktrees.calls == [call])
+        #expect(await cleanCalls(rig) == [call])
         #expect(await rig.runner.calls.isEmpty)
         #expect(rig.workspace.runs.isEmpty)
+    }
+
+    private func sweepCall(keeping: [Int]) -> String {
+        "sweep \(F.repository.id) \(F.localPath) keeping \(keeping)"
+    }
+
+    @Test func sweepRunsOnceWithinTheInterval() async {
+        let rig = rig(
+            issues: [F.issue(1, status: .done), F.issue(2)],
+            engine: MockPipelineEngine(actions: [])
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.tick(F.repository)
+        #expect(await sweepCalls(rig) == [sweepCall(keeping: [2])])
+    }
+
+    @Test func sweepRunsAgainAfterTheInterval() async {
+        let rig = rig(engine: MockPipelineEngine(actions: []))
+        await rig.driver.tick(F.repository)
+        rig.clock.advance(by: 601)
+        await rig.driver.tick(F.repository)
+        #expect(await sweepCalls(rig).count == 2)
+    }
+
+    @Test func sweepKeepsIssuesWithActiveRuns() async {
+        let rig = rig(
+            issues: [F.issue(1, status: .done)],
+            runs: [F.run(.code, .running, issue: 1)],
+            engine: MockPipelineEngine(actions: [])
+        )
+        await rig.driver.tick(F.repository)
+        #expect(await sweepCalls(rig) == [sweepCall(keeping: [1])])
+    }
+
+    @Test func sweepRunsWhilePaused() async {
+        let rig = rig(engine: MockPipelineEngine(actions: []))
+        await rig.driver.tick(F.repository, cleanUpOnly: true)
+        #expect(await sweepCalls(rig).count == 1)
     }
 }

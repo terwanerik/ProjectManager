@@ -166,6 +166,251 @@ public actor DefaultWorktreeService: WorktreeService {
         deleteDerivedData(of: worktree)
     }
 
+    public func sweep(
+        _ repository: Repository,
+        clone: URL,
+        keeping issues: Set<Int>
+    ) async throws(WorktreeError) -> WorktreeSweep {
+        let gitDir = try await git(
+            ["rev-parse", "--git-dir"],
+            in: clone,
+            allowFailure: true
+        )
+        guard gitDir.status == 0 else { throw .notARepository }
+        await attempt(["fetch", "--prune", "origin"], in: clone)
+        let head = try await git(
+            ["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
+            in: clone,
+            allowFailure: true
+        )
+        let base = head.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard head.status == 0, !base.isEmpty else {
+            logger.error(
+                """
+                Sweep \(repository.id, privacy: .public): \
+                unknown base branch, removing nothing
+                """
+            )
+            return WorktreeSweep()
+        }
+        let tree = try await git(["rev-parse", "\(base)^{tree}"], in: clone)
+        let baseTree = tree.stdout
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let candidates = try await sweepCandidates(
+            repository,
+            clone: clone
+        ).subtracting(issues).sorted()
+        var result = WorktreeSweep()
+        for number in candidates {
+            do {
+                let isRemoved = try await sweepIssue(
+                    number,
+                    repository: repository,
+                    clone: clone,
+                    base: base,
+                    baseTree: baseTree
+                )
+                if isRemoved {
+                    result.removed.append(number)
+                } else {
+                    result.kept.append(number)
+                }
+            } catch {
+                logger.error(
+                    """
+                    Sweep #\(number, privacy: .public) in \
+                    \(repository.id, privacy: .public) failed: \
+                    \(error.localizedDescription, privacy: .public)
+                    """
+                )
+                result.kept.append(number)
+            }
+        }
+        if !result.removed.isEmpty {
+            await attempt(["worktree", "prune"], in: clone)
+        }
+        logger.info(
+            """
+            Sweep \(repository.id, privacy: .public) against \
+            \(base, privacy: .public): \
+            removed \(result.removed.count, privacy: .public), \
+            kept \(result.kept.count, privacy: .public)
+            """
+        )
+        return result
+    }
+
+    // MARK: Sweep
+
+    private func sweepCandidates(
+        _ repository: Repository,
+        clone: URL
+    ) async throws(WorktreeError) -> Set<Int> {
+        var numbers: Set<Int> = []
+        let branches = try await git(
+            [
+                "for-each-ref", "--format=%(refname:short)",
+                "refs/heads/pm/"
+            ],
+            in: clone,
+            allowFailure: true
+        )
+        for line in branches.stdout.split(separator: "\n") {
+            let name = line.trimmingCharacters(in: .whitespaces)
+            guard name.hasPrefix(IssueBranch.prefix) else { continue }
+            if let number = Int(name.dropFirst(IssueBranch.prefix.count)) {
+                numbers.insert(number)
+            }
+        }
+        let folder = paths.worktree(for: repository.id, issue: 0)
+            .deletingLastPathComponent()
+        for child in try children(of: folder) {
+            let name = child.lastPathComponent
+            if name.hasSuffix(".settings.json") {
+                if let number = Int(name.dropLast(".settings.json".count)) {
+                    numbers.insert(number)
+                }
+                continue
+            }
+            var isDirectory: ObjCBool = false
+            _ = FileManager.default.fileExists(
+                atPath: child.path,
+                isDirectory: &isDirectory
+            )
+            if isDirectory.boolValue, let number = Int(name) {
+                numbers.insert(number)
+            }
+        }
+        return numbers
+    }
+
+    /// True when everything of the issue was removed, false when kept.
+    private func sweepIssue(
+        _ number: Int,
+        repository: Repository,
+        clone: URL,
+        base: String,
+        baseTree: String
+    ) async throws(WorktreeError) -> Bool {
+        let worktree = paths.worktree(for: repository.id, issue: number)
+        let branch = IssueBranch.name(for: number)
+        if FileManager.default.fileExists(
+            atPath: worktree.appending(path: ".git").path
+        ) {
+            let status = try await git(["status", "--porcelain"], in: worktree)
+            guard
+                status.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .isEmpty
+            else {
+                logger.info(
+                    """
+                    Keeping #\(number, privacy: .public): \
+                    uncommitted changes in the worktree
+                    """
+                )
+                return false
+            }
+            guard
+                try await isOnBase(
+                    "HEAD",
+                    base: base,
+                    baseTree: baseTree,
+                    in: worktree
+                )
+            else {
+                logger.info(
+                    """
+                    Keeping #\(number, privacy: .public): worktree work \
+                    is not on \(base, privacy: .public)
+                    """
+                )
+                return false
+            }
+            try await git(
+                ["worktree", "remove", "--force", worktree.path],
+                in: clone
+            )
+        }
+        let exists = try await git(
+            ["rev-parse", "--verify", "--quiet", "refs/heads/\(branch)"],
+            in: clone,
+            allowFailure: true
+        )
+        if exists.status == 0 {
+            guard
+                try await isOnBase(
+                    branch,
+                    base: base,
+                    baseTree: baseTree,
+                    in: clone
+                )
+            else {
+                logger.info(
+                    """
+                    Keeping #\(number, privacy: .public): \
+                    \(branch, privacy: .public) is not on \
+                    \(base, privacy: .public)
+                    """
+                )
+                return false
+            }
+            try await git(["branch", "-D", branch], in: clone)
+        }
+        if FileManager.default.fileExists(atPath: worktree.path) {
+            let isEmpty: Bool
+            do {
+                isEmpty = try FileManager.default
+                    .contentsOfDirectory(atPath: worktree.path).isEmpty
+            } catch {
+                logger.error(
+                    """
+                    Sweep #\(number, privacy: .public): cannot list \
+                    \(worktree.path, privacy: .public): \
+                    \(error.localizedDescription, privacy: .public)
+                    """
+                )
+                return false
+            }
+            guard isEmpty else {
+                logger.info(
+                    """
+                    Keeping #\(number, privacy: .public): folder \
+                    \(worktree.path, privacy: .public) has files but \
+                    no checkout
+                    """
+                )
+                return false
+            }
+            delete(worktree)
+        }
+        deleteSettingsFile(of: worktree)
+        deleteDerivedData(of: worktree)
+        logger.info(
+            """
+            Swept #\(number, privacy: .public) in \
+            \(repository.id, privacy: .public)
+            """
+        )
+        return true
+    }
+
+    /// Merging `reference` into `base` changes nothing: the tree is equal.
+    private func isOnBase(
+        _ reference: String,
+        base: String,
+        baseTree: String,
+        in directory: URL
+    ) async throws(WorktreeError) -> Bool {
+        let merge = try await git(
+            ["merge-tree", "--write-tree", base, reference],
+            in: directory,
+            allowFailure: true
+        )
+        guard merge.status == 0 else { return false }
+        let first = merge.stdout.split(separator: "\n").first.map(String.init)
+        return first?.trimmingCharacters(in: .whitespaces) == baseTree
+    }
+
     // MARK: Cleanup
 
     /// Commits added to the pull request on GitHub may not exist locally.
