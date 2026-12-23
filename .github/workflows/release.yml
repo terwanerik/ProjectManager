@@ -55,7 +55,6 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           XCODE_CLOUD_PRODUCT_ID: ${{ vars.XCODE_CLOUD_PRODUCT_ID }}
-          GITHUB_SHA: ${{ env.RELEASE_SHA }}
           RELEASE_TAG: ${{ env.TAG }}
         run: python3 scripts/release/xcode-cloud-artifact.py build/notarized.zip
 
