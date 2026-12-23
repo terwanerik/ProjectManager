@@ -20,7 +20,10 @@ public struct BoardView<Model: BoardViewModel>: View {
                 }
             }
             .padding(Padding.m)
-            .containerRelativeFrame(.vertical, alignment: .top)
+            // Not containerRelativeFrame: reading the scroll view's size
+            // fed back into the split view and looped layout until AppKit
+            // threw (v0.0.3 crash).
+            .frame(maxHeight: .infinity, alignment: .top)
             .background {
                 Color.clear
                     .contentShape(Rectangle())
