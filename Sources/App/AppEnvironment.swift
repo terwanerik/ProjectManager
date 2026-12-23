@@ -19,10 +19,12 @@ public final class AppEnvironment {
     public let localRepositories: any LocalRepositoryService
     public let setupService: any SetupService
     public let updates: any UpdateService
+    public let usage: any UsageService
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
     public let loop: BackgroundLoop
+    public let usagePoller: UsagePoller
     /// Set when startup could not load settings; nothing shows it yet.
     public private(set) var startupError: String?
 
@@ -50,10 +52,12 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        usage: any UsageService,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
         loop: BackgroundLoop,
+        usagePoller: UsagePoller,
         locator: DefaultExecutableLocator? = nil,
         isLive: Bool = false
     ) {
@@ -72,10 +76,12 @@ public final class AppEnvironment {
         self.localRepositories = localRepositories
         self.setupService = setupService
         self.updates = updates
+        self.usage = usage
         self.paths = paths
         self.sync = sync
         self.driver = driver
         self.loop = loop
+        self.usagePoller = usagePoller
         self.locator = locator
         self.isLive = isLive
     }
@@ -83,6 +89,17 @@ public final class AppEnvironment {
     /// `--demo`: the screenshot sample behind mocks; no loop runs.
     public static func demo() -> AppEnvironment {
         let workspace = DemoData.workspace()
+        let usage = ClaudeUsage(
+            session: UsageWindow(
+                percent: 62,
+                resetsAt: Date.now.addingTimeInterval(3600)
+            ),
+            week: UsageWindow(
+                percent: 34,
+                resetsAt: Date.now.addingTimeInterval(3 * 86400)
+            )
+        )
+        workspace.usage = usage
         return make(
             workspace: workspace,
             github: MockGitHubService(
@@ -109,6 +126,7 @@ public final class AppEnvironment {
             localRepositories: MockLocalRepositoryService(),
             setupService: MockSetupService(),
             updates: MockUpdateService(),
+            usage: MockUsageService(usage: usage),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -166,6 +184,10 @@ public final class AppEnvironment {
                 locator: locator
             ),
             updates: DefaultUpdateService(),
+            usage: DefaultUsageService(
+                runner: processRunner,
+                locator: locator
+            ),
             paths: paths,
             locator: locator,
             isLive: true
@@ -204,6 +226,7 @@ public final class AppEnvironment {
         await loadRepositories()
         await driver.resumeInterrupted()
         loop.reconcile()
+        usagePoller.start()
         // Last: the permission prompt waits for the user.
         _ = await notifications.requestAuthorization()
     }
@@ -212,6 +235,7 @@ public final class AppEnvironment {
     public func shutDown() async {
         guard isLive else { return }
         loop.stop()
+        usagePoller.stop()
     }
 
     private func loadSettings() async {
@@ -283,6 +307,7 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        usage: any UsageService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -300,6 +325,11 @@ public final class AppEnvironment {
             engine: pipeline,
             collaborators: { sync.collaborators(for: $0) }
         )
+        let poller = UsagePoller(
+            workspace: workspace,
+            service: usage,
+            settingsStore: settingsStore
+        )
         return AppEnvironment(
             workspace: workspace,
             github: github,
@@ -316,6 +346,7 @@ public final class AppEnvironment {
             localRepositories: localRepositories,
             setupService: setupService,
             updates: updates,
+            usage: usage,
             paths: paths,
             sync: sync,
             driver: driver,
@@ -323,8 +354,10 @@ public final class AppEnvironment {
                 workspace: workspace,
                 sync: sync,
                 driver: driver,
-                notifications: notifications
+                notifications: notifications,
+                onRunFinished: { poller.pollNow() }
             ),
+            usagePoller: poller,
             locator: locator,
             isLive: isLive
         )

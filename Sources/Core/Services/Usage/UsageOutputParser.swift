@@ -22,8 +22,9 @@ nonisolated public enum UsageOutputParser {
         } ?? weekLines.first
         guard let sessionLine else {
             let lowered = text.lowercased()
-            if lowered.contains("api"),
-               lowered.contains("key") || lowered.contains("subscription") {
+            let isAPIKey = lowered.contains("api")
+                && lowered.contains("key")
+            if isAPIKey || lowered.contains("subscription") {
                 throw .unavailable
             }
             throw .unreadable(String(text.prefix(200)))

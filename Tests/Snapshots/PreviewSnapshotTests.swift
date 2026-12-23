@@ -43,6 +43,7 @@ enum PreviewSnapshotFiles {
 		"LabelChip",
 		"LogView",
 		"MarkdownView",
+		"MenuBarLabel",
 		"MenuBarPanel",
 		"NeedsYouView",
 		"RelayTrack",
@@ -52,6 +53,7 @@ enum PreviewSnapshotFiles {
 		"RepositoryWindowView",
 		"RexSettingsPane",
 		"SetupView",
+		"UsageRing",
 	]
 }
 
@@ -89,6 +91,10 @@ struct ComponentSnapshotTests {
 
 	@Test func relayTrack() async throws {
 		try await verify("RelayTrack")
+	}
+
+	@Test func usageRing() async throws {
+		try await verify("UsageRing")
 	}
 }
 
@@ -138,6 +144,10 @@ struct ScreenSnapshotTests {
 
 	@Test func logView() async throws {
 		try await verify("LogView")
+	}
+
+	@Test func menuBarLabel() async throws {
+		try await verify("MenuBarLabel")
 	}
 
 	@Test func menuBarPanel() async throws {

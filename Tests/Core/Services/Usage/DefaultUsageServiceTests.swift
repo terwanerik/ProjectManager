@@ -134,7 +134,10 @@ struct DefaultUsageServiceTests {
     }
 }
 
-private final class ThreadRecordingRunner: ProcessRunner {
+/// A synchronous hop: `Thread.isMainThread` is unavailable in async code.
+nonisolated private func onMainThread() -> Bool { Thread.isMainThread }
+
+nonisolated private final class ThreadRecordingRunner: ProcessRunner {
     let stdout: String
     let mainThreadFlags = Mutex<[Bool]>([])
 
@@ -149,7 +152,7 @@ private final class ThreadRecordingRunner: ProcessRunner {
         environment: [String: String]?,
         stdin: String?
     ) async throws(ProcessError) -> ProcessOutput {
-        let isMain = Thread.isMainThread
+        let isMain = onMainThread()
         mainThreadFlags.withLock { $0.append(isMain) }
         return ProcessOutput(status: 0, stdout: stdout, stderr: "")
     }

@@ -30,6 +30,7 @@ public final class QuitHandler: NSObject, NSApplicationDelegate {
 @main
 public struct ProjectManagerApp: App {
     @State private var environment: AppEnvironment
+    @State private var menuBar: DefaultMenuBarViewModel
     @NSApplicationDelegateAdaptor private var quitHandler: QuitHandler
     @Environment(\.openWindow) private var openWindow
 
@@ -53,6 +54,12 @@ public struct ProjectManagerApp: App {
             environment = .demo()
         }
         _environment = State(initialValue: environment)
+        _menuBar = State(
+            initialValue: DefaultMenuBarViewModel(
+                workspace: environment.workspace,
+                settingsStore: environment.settingsStore
+            )
+        )
         quitHandler.onLaunch = { await environment.start() }
         quitHandler.onQuit = { await environment.shutDown() }
     }
@@ -89,22 +96,14 @@ public struct ProjectManagerApp: App {
 
         MenuBarExtra {
             MenuBarPanel(
-                viewModel: DefaultMenuBarViewModel(
-                    workspace: environment.workspace
-                ),
+                viewModel: menuBar,
                 openRepository: {
                     openWindow(value: WindowTarget.repository(id: $0))
                 },
                 openApp: { openWindow(value: WindowTarget.repositories) }
             )
         } label: {
-            Image(glyph: .app)
-                .accessibilityLabel(
-                    String(
-                        localized: "Shell.MenuBar.Label",
-                        defaultValue: "Project Manager"
-                    )
-                )
+            MenuBarLabel(viewModel: menuBar)
         }
         .menuBarExtraStyle(.window)
     }

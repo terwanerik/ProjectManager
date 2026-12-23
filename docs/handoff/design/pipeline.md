@@ -31,6 +31,12 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 7. **Failure** that Code cannot fix within the set number of attempts → the app asks you instead. A comment or feedback whose run fails is tried again up to the attempt limit, after which the app asks you.
 8. **You merge.** The issue closes and lands in Done.
 
+## No new runs while usage ≥ limit
+
+While the highest Claude usage percent (session or week) is at or above the usage limit (General settings, 80% by default), no new agent run starts. Manual starts from a card menu wait too. Running agents are never stopped. Unknown usage never blocks. Runs resume when usage drops below the limit or resets.
+
+**Override.** "Use 100% until reset" (menu bar panel or General settings) lifts the limit. It ends at the earliest known reset, or, when no reset date is known, when the usage percent drops below where it was when the override began. "Stop override" ends it at once.
+
 ## Findings
 
 A bug or loose end that is out of scope becomes a new Backlog issue, with "Filed by Code from #142". Triage and Code search open issues first to avoid duplicates.

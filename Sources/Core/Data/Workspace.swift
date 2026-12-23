@@ -152,6 +152,18 @@ public final class Workspace {
         return until > date
     }
 
+    /// Lifts the usage limit until the earliest known reset, or until
+    /// usage drops, when no reset date is known.
+    public func startUsageOverride(at date: Date = .now) {
+        settings.usageOverrideStartPercent = usage?.highestPercent
+        settings.usageOverrideUntil = usage?.earliestReset ?? .distantFuture
+    }
+
+    public func endUsageOverride() {
+        settings.usageOverrideStartPercent = nil
+        settings.usageOverrideUntil = nil
+    }
+
     /// True when usage is at or above the limit and you have not
     /// overridden it. Unknown usage never blocks.
     public var isOverUsageLimit: Bool {

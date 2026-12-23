@@ -1,3 +1,5 @@
+import Foundation
+
 nonisolated public struct AppSettings: Sendable, Hashable, Codable {
     public var claudePath: String = ""
     public var rexEnabled: Bool = true
