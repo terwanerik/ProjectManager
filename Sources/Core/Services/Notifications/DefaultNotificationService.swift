@@ -26,21 +26,25 @@ public actor DefaultNotificationService: NotificationService {
         }
     }
 
-    public func notify(question: Question, repositoryName: String) async {
+    public func notify(
+        blockedIssue: Issue,
+        repositoryID: String,
+        repositoryName: String
+    ) async {
         let content = UNMutableNotificationContent()
         content.title = String(
-            localized: "Notification.Question.Title",
+            localized: "Notification.Blocked.Title",
             defaultValue:
-                "\(question.role.name) has a question · \(repositoryName)"
+                "#\(blockedIssue.number) is blocked · \(repositoryName)"
         )
-        content.body = question.prompt
+        content.body = blockedIssue.title
         content.sound = .default
         content.userInfo = [
-            "repositoryID": question.repositoryID,
-            "issueNumber": question.issueNumber
+            "repositoryID": repositoryID,
+            "issueNumber": blockedIssue.number
         ]
         let request = UNNotificationRequest(
-            identifier: "question-\(question.repositoryID)-\(question.id)",
+            identifier: "blocked-\(repositoryID)-\(blockedIssue.number)",
             content: content,
             trigger: nil
         )

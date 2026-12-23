@@ -14,9 +14,9 @@ public struct RepositoriesText {
         localized: "Repositories.Card.Agents",
         defaultValue: "Running agents"
     )
-    public var questions = String(
-        localized: "Repositories.Card.Questions",
-        defaultValue: "Questions"
+    public var blocked = String(
+        localized: "Repositories.Card.Blocked",
+        defaultValue: "Blocked"
     )
     public var open = String(
         localized: "Repositories.Card.Open",

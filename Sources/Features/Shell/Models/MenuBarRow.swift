@@ -9,7 +9,7 @@ public struct MenuBarRow: Identifiable, Equatable {
     public let caption: String
     /// Shows a running timer when set.
     public let startedAt: Date?
-    public let isQuestion: Bool
+    public let isBlocked: Bool
     public let repositoryID: String
 
     public init(
@@ -20,7 +20,7 @@ public struct MenuBarRow: Identifiable, Equatable {
         detail: String,
         caption: String,
         startedAt: Date?,
-        isQuestion: Bool,
+        isBlocked: Bool,
         repositoryID: String
     ) {
         self.id = id
@@ -30,7 +30,7 @@ public struct MenuBarRow: Identifiable, Equatable {
         self.detail = detail
         self.caption = caption
         self.startedAt = startedAt
-        self.isQuestion = isQuestion
+        self.isBlocked = isBlocked
         self.repositoryID = repositoryID
     }
 }

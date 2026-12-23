@@ -45,10 +45,10 @@ public struct RepositoryCard: View {
                 LabeledContent(text.agents) {
                     Text(row.runningAgents, format: .number)
                 }
-                LabeledContent(text.questions) {
-                    Text(row.questions, format: .number)
+                LabeledContent(text.blocked) {
+                    Text(row.blocked, format: .number)
                         .foregroundStyle(
-                            row.questions > 0
+                            row.blocked > 0
                                 ? Palette.attention : Palette.ink
                         )
                 }
@@ -87,7 +87,7 @@ private func previewCard(_ row: RepositoryRowContent) -> some View {
 
 private func previewRow(
     name: String = "Fieldnote",
-    questions: Int = 0,
+    blocked: Int = 0,
     isLoading: Bool = false
 ) -> RepositoryRowContent {
     RepositoryRowContent(
@@ -100,13 +100,13 @@ private func previewRow(
         ),
         openIssues: 12,
         runningAgents: 1,
-        questions: questions,
+        blocked: blocked,
         isLoading: isLoading
     )
 }
 
 #Preview("Typical") {
-    previewCard(previewRow(questions: 2))
+    previewCard(previewRow(blocked: 2))
 }
 
 #Preview("Loading, long strings") {

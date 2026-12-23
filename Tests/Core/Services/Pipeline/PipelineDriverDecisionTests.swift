@@ -16,7 +16,6 @@ struct PipelineDriverDecisionTests {
         reply: String = "",
         pullRequests: [PullRequest] = [],
         issues: [ProjectManager.Issue] = [F.issue(1, status: .inProgress)],
-        questions: [Question] = [],
         engine: any PipelineEngine = MockPipelineEngine()
     ) -> Rig {
         let id = F.repository.id
@@ -27,7 +26,6 @@ struct PipelineDriverDecisionTests {
             settings: AppSettings(
                 repositories: F.settingsWithFolder([])
             ),
-            questions: questions,
             syncedRepositories: [id]
         )
         let github = MockGitHubService(
@@ -140,17 +138,22 @@ struct PipelineDriverDecisionTests {
 
     private func expectAsked(_ rig: Rig) {
         #expect(roles(rig) == [.triage])
-        let asked = rig.workspace.questions
-        #expect(asked.count == 1)
-        #expect(asked.first?.issueNumber == 1)
-        #expect(asked.first?.role == .triage)
-        #expect(asked.first?.id == 10)
+        let posted = rig.workspace.comments[F.repository.id]?[1] ?? []
+        #expect(posted.count == 1)
+        #expect(posted.first?.marker?.role == .triage)
+        #expect(posted.first?.isFromAgent == true)
+        #expect(
+            posted.first?.body.contains(PipelineText.noDecision(issue: 1))
+                == true
+        )
+        let history = rig.workspace.history[F.repository.id]?[1] ?? []
+        #expect(history.filter { $0.text == "Commented: blocked" }.count == 1)
         let labels = rig.workspace.issues[F.repository.id]?
             .first { $0.number == 1 }?.labels ?? []
         #expect(labels.contains(IssueLabel.blocked))
     }
 
-    @Test func unknownDecisionAsksTheOwner() async {
+    @Test func unknownDecisionCommentsAndBlocks() async {
         let rig = rig(
             reply: "PM-DECISION: merge",
             pullRequests: [F.pullRequest(5)],
@@ -161,7 +164,7 @@ struct PipelineDriverDecisionTests {
         expectAsked(rig)
     }
 
-    @Test func missingDecisionAsksTheOwner() async {
+    @Test func missingDecisionCommentsAndBlocks() async {
         let rig = rig(reply: "No idea.", engine: triageComment)
         await rig.driver.tick(F.repository)
         await rig.driver.waitForRuns()
@@ -305,38 +308,50 @@ struct PipelineDriverDecisionTests {
         #expect(comments(rig).count == 1)
     }
 
-    // MARK: Questions
+    // MARK: Escalation comments
 
-    private func question(
-        _ id: Int,
-        _ kind: QuestionKind
-    ) -> Question {
-        Question(
-            id: id,
-            repositoryID: F.repository.id,
-            issueNumber: 1,
-            role: .code,
-            prompt: "?",
-            options: [],
-            kind: kind
-        )
+    @Test func escalationCommentIsPostedOnceThroughGitHub() async {
+        let rig = rig(reply: "No idea.", engine: triageComment)
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        let calls = await rig.github.calls
+        #expect(calls.filter { $0.hasPrefix("postComment") }.count == 1)
+        #expect(calls.contains { $0.hasPrefix("addLabel") })
     }
 
-    @Test func answeredQuestionIsDropped() async {
-        let rig = rig(
-            issues: [F.issue(1, labels: [])],
-            questions: [question(1, .answer)]
-        )
+    @Test func escalationCommentIsNotHumanInputOnTheNextTick() async {
+        let rig = rig(reply: "No idea.", engine: triageComment)
         await rig.driver.tick(F.repository)
-        #expect(rig.workspace.questions.isEmpty)
+        await rig.driver.waitForRuns()
+        let posted = rig.workspace.comments[F.repository.id]?[1] ?? []
+        guard let body = posted.first?.body else {
+            Testing.Issue.record("Expected a posted comment")
+            return
+        }
+        #expect(AgentMarker.parse(body) != nil)
+        let actions = F.actions(
+            F.snapshot(
+                issues: [F.issue(1, status: .inProgress, labels: [])],
+                comments: [1: [F.comment(10, body: body)]]
+            )
+        )
+        let startsAgent = actions.contains {
+            if case .startAgent = $0 { true } else { false }
+        }
+        #expect(!startsAgent)
+        #expect(actions.contains(.markProcessed(commentID: 10)))
     }
 
-    @Test func questionOnBlockedIssueStays() async {
-        let rig = rig(
-            issues: [F.issue(1, labels: ["blocked"])],
-            questions: [question(1, .answer)]
-        )
+    @Test func failedEscalationPostAddsNoLabel() async {
+        let rig = rig(reply: "No idea.", engine: triageComment)
+        await rig.github.setPostCommentError(.offline)
         await rig.driver.tick(F.repository)
-        #expect(rig.workspace.questions.count == 1)
+        await rig.driver.waitForRuns()
+        let calls = await rig.github.calls
+        #expect(!calls.contains { $0.hasPrefix("addLabel") })
+        let labels = rig.workspace.issues[F.repository.id]?
+            .first { $0.number == 1 }?.labels ?? []
+        #expect(!labels.contains(IssueLabel.blocked))
+        #expect(rig.workspace.comments[F.repository.id]?[1] == nil)
     }
 }

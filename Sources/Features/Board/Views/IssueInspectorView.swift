@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The board's inspector: the selected issue, its question and its history.
+/// The board's inspector: the selected issue, its comments and its history.
 public struct IssueInspectorView<Model: BoardViewModel>: View {
     @State private var viewModel: Model
-    @Environment(\.openURL) private var openURL
 
     public init(viewModel: Model) {
         _viewModel = State(initialValue: viewModel)
@@ -16,13 +15,10 @@ public struct IssueInspectorView<Model: BoardViewModel>: View {
                 InspectorBody(
                     content: content,
                     text: viewModel.text,
-                    selection: $viewModel.answerSelection,
                     draft: $viewModel.commentDraft,
                     isPosting: viewModel.isPostingComment,
                     canPost: viewModel.canPostComment,
                     onPost: { Task { await viewModel.postComment() } },
-                    onPrimary: { primary(content) },
-                    onSecondary: { secondary(content) },
                     onSelect: { viewModel.select($0) }
                 )
                 .padding(Padding.m)
@@ -34,28 +30,15 @@ public struct IssueInspectorView<Model: BoardViewModel>: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
-
-    private func primary(_ content: IssueInspectorContent) {
-        Task { await viewModel.sendAnswer() }
-    }
-
-    private func secondary(_ content: IssueInspectorContent) {
-        if let url = viewModel.url(for: content.number) {
-            openURL(url)
-        }
-    }
 }
 
 private struct InspectorBody: View {
     let content: IssueInspectorContent
     let text: BoardText
-    let selection: Binding<String?>
     let draft: Binding<String>
     let isPosting: Bool
     let canPost: Bool
     let onPost: () -> Void
-    let onPrimary: () -> Void
-    let onSecondary: () -> Void
     let onSelect: (Int) -> Void
 
     var body: some View {
@@ -77,14 +60,6 @@ private struct InspectorBody: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             RelayTrack(progress: content.progress, labelled: true)
-            if let needs = content.needs {
-                NeedsYouView(
-                    content: needs,
-                    selection: selection,
-                    onPrimary: onPrimary,
-                    onSecondary: onSecondary
-                )
-            }
             DescriptionSection(
                 title: text.descriptionTitle,
                 emptyText: text.noDescription,

@@ -174,15 +174,16 @@ struct PipelineEngineConflictTests {
         #expect(starts.count == 1)
     }
 
-    @Test func attemptLimitAsksAndBlocksInsteadOfStarting() {
+    @Test func attemptLimitCommentsAndBlocksInsteadOfStarting() {
         let runs = (0..<3).map { _ in F.run(.code, .failed, age: 100) }
         let actions = F.actions(snapshot([conflicting()], runs: runs))
         #expect(actions.count == 2)
-        guard case .askUser(let question) = actions[0] else {
-            Testing.Issue.record("Expected a question")
+        guard case .comment(let issue, let role, _) = actions[0] else {
+            Testing.Issue.record("Expected a comment")
             return
         }
-        #expect(question.issueNumber == 1)
+        #expect(issue == 1)
+        #expect(role == .code)
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
 }

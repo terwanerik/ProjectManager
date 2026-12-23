@@ -6,7 +6,7 @@ import OSLog
 @MainActor
 public protocol MenuBarViewModel: AnyObject, Observable {
     var runRows: [MenuBarRow] { get }
-    var questionRows: [MenuBarRow] { get }
+    var blockedRows: [MenuBarRow] { get }
     var emptyText: String { get }
     var pauseTitle: String { get }
     var openTitle: String { get }
@@ -60,28 +60,30 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
                 detail: "\(repositoryName(run.repositoryID)) · \(run.summary)",
                 caption: run.model.displayName,
                 startedAt: run.startedAt,
-                isQuestion: false,
+                isBlocked: false,
                 repositoryID: run.repositoryID
             )
         }
     }
 
-    public var questionRows: [MenuBarRow] {
-        workspace.questions.map { question in
-            MenuBarRow(
-                id: "question-\(question.repositoryID)-\(question.id)",
-                role: question.role,
-                isRunning: false,
-                heading: heading(question.role, question.issueNumber),
-                detail: String(
-                    localized: "MenuBar.Question.Detail",
-                    defaultValue: "Has a question for you"
-                ),
-                caption: repositoryName(question.repositoryID),
-                startedAt: nil,
-                isQuestion: true,
-                repositoryID: question.repositoryID
-            )
+    public var blockedRows: [MenuBarRow] {
+        workspace.repositories.flatMap { repository in
+            workspace.blockedIssues(in: repository.id).map { issue in
+                MenuBarRow(
+                    id: "blocked-\(repository.id)-\(issue.number)",
+                    role: blockedRole(issue, in: repository.id),
+                    isRunning: false,
+                    heading: "#\(issue.number) · \(issue.title)",
+                    detail: String(
+                        localized: "MenuBar.Blocked.Detail",
+                        defaultValue: "Blocked, waiting for you"
+                    ),
+                    caption: repository.name,
+                    startedAt: nil,
+                    isBlocked: true,
+                    repositoryID: repository.id
+                )
+            }
         }
     }
 
@@ -247,6 +249,19 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
         return "\(role.name) · #\(issue)"
     }
 
+    /// The role of the issue's latest run, triage when it never ran.
+    private func blockedRole(
+        _ issue: Issue,
+        in repositoryID: String
+    ) -> AgentRole {
+        workspace.runs
+            .filter {
+                $0.repositoryID == repositoryID
+                    && $0.issueNumber == issue.number
+            }
+            .max { $0.startedAt < $1.startedAt }?.role ?? .triage
+    }
+
     private func repositoryName(_ id: String) -> String {
         workspace.repositories.first { $0.id == id }?.name ?? id
     }
@@ -255,7 +270,7 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
 @Observable
 public final class MockMenuBarViewModel: MenuBarViewModel {
     public var runRows: [MenuBarRow]
-    public var questionRows: [MenuBarRow]
+    public var blockedRows: [MenuBarRow]
     public let emptyText = "No agents running"
     public var pauseTitle = "Pause all"
     public let openTitle = "Open Project Manager"
@@ -275,14 +290,14 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
 
     public init(
         runRows: [MenuBarRow] = [],
-        questionRows: [MenuBarRow] = [],
+        blockedRows: [MenuBarRow] = [],
         usageFraction: Double? = nil,
         usageRows: [UsageRow] = [],
         isOverLimit: Bool = false,
         isOverrideActive: Bool = false
     ) {
         self.runRows = runRows
-        self.questionRows = questionRows
+        self.blockedRows = blockedRows
         self.usageFraction = usageFraction
         self.usageRows = usageRows
         self.isOverLimit = isOverLimit

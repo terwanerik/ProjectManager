@@ -25,11 +25,7 @@ Transcript of one run, parsed from Claude Code's session file. SwiftUI: `List` o
 
 ## MenuBarExtra
 
-SwiftUI `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Shows running agents and questions. Actions: Pause/Resume all, Open Project Manager, Quit Project Manager (the app has no Dock icon or main menu while no window is open).
-
-## NeedsYou
-
-The only attention-tinted block. Use it for a blocked question or an approval, one per inspector. The answer is posted to the issue as your comment.
+SwiftUI `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Shows running agents and blocked issues. Actions: Pause/Resume all, Open Project Manager, Quit Project Manager (the app has no Dock icon or main menu while no window is open).
 
 ## RelayTrack
 

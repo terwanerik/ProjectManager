@@ -132,20 +132,21 @@ struct PipelineEngineCommentTests {
         )
     }
 
-    @Test func atTheLimitTheUserIsAskedAndTheIssueBlocked() {
+    @Test func atTheLimitTheIssueGetsACommentAndIsBlocked() {
         let runs = triageRuns(3, comment: 10)
         let actions = F.actions(snapshot([F.comment(10)], runs: runs))
         #expect(actions.count == 2)
-        guard case .askUser(let question) = actions[0] else {
-            Testing.Issue.record("Expected a question")
-            return
-        }
-        #expect(question.id == 10)
-        #expect(question.role == .triage)
+        #expect(
+            actions[0] == .comment(
+                issue: 1,
+                role: .triage,
+                text: PipelineText.commentLimit(issue: 1)
+            )
+        )
         #expect(actions[1] == .addLabel(issue: 1, "blocked"))
     }
 
-    @Test func blockedIssueAsksWithoutAddingTheLabel() {
+    @Test func blockedIssueAtTheLimitGetsNoSecondComment() {
         let issue = F.issue(
             1,
             status: .inReview,
@@ -155,11 +156,7 @@ struct PipelineEngineCommentTests {
         let actions = F.actions(
             snapshot([F.comment(10)], issue: issue, runs: runs)
         )
-        #expect(actions.count == 1)
-        guard case .askUser = actions[0] else {
-            Testing.Issue.record("Expected a question")
-            return
-        }
+        #expect(actions.isEmpty)
     }
 
     @Test func newerCommentReplacesTheOneAtTheLimit() {

@@ -7,7 +7,7 @@ nonisolated public struct RepositoryRowContent: Sendable, Hashable,
     public let repository: Repository
     public let openIssues: Int
     public let runningAgents: Int
-    public let questions: Int
+    public let blocked: Int
     /// True until the repository's first sync has finished.
     public let isLoading: Bool
 
@@ -17,13 +17,13 @@ nonisolated public struct RepositoryRowContent: Sendable, Hashable,
         repository: Repository,
         openIssues: Int,
         runningAgents: Int,
-        questions: Int,
+        blocked: Int,
         isLoading: Bool = false
     ) {
         self.repository = repository
         self.openIssues = openIssues
         self.runningAgents = runningAgents
-        self.questions = questions
+        self.blocked = blocked
         self.isLoading = isLoading
     }
 }

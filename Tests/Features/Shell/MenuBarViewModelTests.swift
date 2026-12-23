@@ -15,6 +15,30 @@ struct MenuBarViewModelTests {
         return workspace
     }
 
+    @Test func blockedIssuesBecomeRows() {
+        let repository = DemoData.fieldnote
+        let workspace = Workspace(repositories: [repository])
+        workspace.issues[repository.id] = [
+            Issue(
+                number: 7,
+                nodeID: "n7",
+                repositoryID: repository.id,
+                title: "Add the login form",
+                body: "",
+                author: "me",
+                status: .inProgress,
+                labels: [IssueLabel.blocked],
+                assignees: [],
+                updatedAt: Date(timeIntervalSince1970: 0)
+            )
+        ]
+        let rows = DefaultMenuBarViewModel(workspace: workspace).blockedRows
+        #expect(rows.count == 1)
+        #expect(rows.first?.isBlocked == true)
+        #expect(rows.first?.heading == "#7 · Add the login form")
+        #expect(rows.first?.repositoryID == repository.id)
+    }
+
     @Test func noUsageMeansNoFractionAndNoRows() {
         let model = DefaultMenuBarViewModel(workspace: makeWorkspace())
         #expect(model.usageFraction == nil)

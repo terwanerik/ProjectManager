@@ -17,7 +17,7 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: Padding.xs) {
-            if viewModel.runRows.isEmpty && viewModel.questionRows.isEmpty {
+            if viewModel.runRows.isEmpty && viewModel.blockedRows.isEmpty {
                 Text(viewModel.emptyText)
                     .font(.pmCallout)
                     .foregroundStyle(Palette.ink2)
@@ -30,7 +30,7 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
                     action: { openRepository(row.repositoryID) }
                 )
             }
-            ForEach(viewModel.questionRows) { row in
+            ForEach(viewModel.blockedRows) { row in
                 MenuBarRowView(
                     row: row,
                     attentionLabel: viewModel.attentionLabel,
@@ -130,7 +130,7 @@ private struct MenuBarRowView: View {
                     Text(startedAt, style: .timer)
                         .font(.pmRef)
                         .foregroundStyle(Palette.ink2)
-                } else if row.isQuestion {
+                } else if row.isBlocked {
                     Glyph(.question)
                         .foregroundStyle(Palette.attention)
                         .accessibilityLabel(attentionLabel)
@@ -142,7 +142,7 @@ private struct MenuBarRowView: View {
     }
 }
 
-private func sampleRows() -> (runs: [MenuBarRow], questions: [MenuBarRow]) {
+private func sampleRows() -> (runs: [MenuBarRow], blocked: [MenuBarRow]) {
     (
         [
             MenuBarRow(
@@ -153,20 +153,20 @@ private func sampleRows() -> (runs: [MenuBarRow], questions: [MenuBarRow]) {
                 detail: "Fieldnote · fixing build errors",
                 caption: "Opus 5.5",
                 startedAt: .now,
-                isQuestion: false,
+                isBlocked: false,
                 repositoryID: "northwind-labs/Fieldnote"
             )
         ],
         [
             MenuBarRow(
-                id: "question",
+                id: "blocked",
                 role: .code,
                 isRunning: false,
-                heading: "Code · #142",
-                detail: "Has a question for you",
+                heading: "#142 · Add the login form",
+                detail: "Blocked, waiting for you",
                 caption: "Fieldnote",
                 startedAt: nil,
-                isQuestion: true,
+                isBlocked: true,
                 repositoryID: "northwind-labs/Fieldnote"
             )
         ]
@@ -224,7 +224,7 @@ private func panel(_ model: MockMenuBarViewModel) -> some View {
     return panel(
         MockMenuBarViewModel(
             runRows: rows.runs,
-            questionRows: rows.questions,
+            blockedRows: rows.blocked,
             usageFraction: 0.61,
             usageRows: sampleUsage()
         )
@@ -265,7 +265,7 @@ private func panel(_ model: MockMenuBarViewModel) -> some View {
                 + "then some more work that does not fit",
             caption: $0.caption,
             startedAt: $0.startedAt,
-            isQuestion: false,
+            isBlocked: false,
             repositoryID: $0.repositoryID
         )
     }
@@ -275,7 +275,7 @@ private func panel(_ model: MockMenuBarViewModel) -> some View {
 #Preview("Dark") {
     let rows = sampleRows()
     return panel(
-        MockMenuBarViewModel(runRows: rows.runs, questionRows: rows.questions)
+        MockMenuBarViewModel(runRows: rows.runs, blockedRows: rows.blocked)
     )
     .background(Palette.windowBackground)
     .preferredColorScheme(.dark)

@@ -1,20 +1,6 @@
 import Foundation
 
 extension DemoData {
-    public static let codeQuestion = Question(
-        id: 9001,
-        repositoryID: fieldnote.id,
-        issueNumber: 142,
-        role: .code,
-        prompt: "Fixing the jump changes the saved note format. "
-            + "Which do you want?",
-        options: [
-            "Migrate saved notes (recommended)",
-            "Keep the format and round on read"
-        ],
-        kind: .answer
-    )
-
     public static func issues() -> [String: [Issue]] {
         let tab = fieldnote
         return [
@@ -91,7 +77,10 @@ extension DemoData {
 
     public static func comments() -> [String: [Int: [Comment]]] {
         let question = AgentMarker(role: .code, runID: uuid(5))
-            .stamp(codeQuestion.prompt)
+            .stamp(
+                "Fixing the jump changes the saved note format. "
+                    + "Which do you want?"
+            )
         return [
             fieldnote.id: [
                 142: [

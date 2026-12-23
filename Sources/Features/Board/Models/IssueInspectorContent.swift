@@ -10,7 +10,6 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
     public let body: [MarkdownBlock]?
     public let comments: [IssueCommentContent]
     public let progress: RelayProgress
-    public let needs: NeedsYouContent?
     public let history: [HistoryEvent]
     public let assignees: String
     /// The issue this one is stacked on.
@@ -25,7 +24,6 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
         body: [MarkdownBlock]?,
         comments: [IssueCommentContent],
         progress: RelayProgress,
-        needs: NeedsYouContent?,
         history: [HistoryEvent],
         assignees: String,
         stackParent: IssueStackLink? = nil,
@@ -37,7 +35,6 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
         self.body = body
         self.comments = comments
         self.progress = progress
-        self.needs = needs
         self.history = history
         self.assignees = assignees
         self.stackParent = stackParent

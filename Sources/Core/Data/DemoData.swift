@@ -48,7 +48,6 @@ public enum DemoData {
             ),
             coordinator: coordinator(),
             history: history(),
-            questions: [codeQuestion],
             isPaused: false,
             syncedRepositories: [fieldnote.id, fieldnoteSync.id]
         )

@@ -267,9 +267,12 @@ struct PipelineDriverGateTests {
         )
         await run(rig)
         #expect(rig.workspace.runs.filter { $0.role == .code }.count == 1)
-        #expect(rig.workspace.questions.count == 1)
+        #expect(agentComments(rig).count == 1)
         let issue = rig.workspace.issues[F.repository.id]?.first
         #expect(issue?.isBlocked == true)
+        let history = rig.workspace.history[F.repository.id]?[1] ?? []
+        let blockedEvents = history.filter { $0.text == "Commented: blocked" }
+        #expect(blockedEvents.count == 1)
     }
 
     @Test func twoStartsForOneIssueGiveOneRun() async {
@@ -395,6 +398,11 @@ struct PipelineDriverGateTests {
         )
     }
 
+    private func agentComments(_ rig: Rig) -> [ProjectManager.Comment] {
+        (rig.workspace.comments[F.repository.id]?[1] ?? [])
+            .filter(\.isFromAgent)
+    }
+
     private func addComment(_ rig: Rig) async {
         await run(rig)
         rig.workspace.comments[F.repository.id] = [1: [F.comment(10)]]
@@ -427,10 +435,10 @@ struct PipelineDriverGateTests {
         await run(rig)
         await run(rig)
         #expect(rig.workspace.runs.count == 3)
-        #expect(rig.workspace.questions.isEmpty)
+        #expect(agentComments(rig).isEmpty)
         await run(rig)
         #expect(rig.workspace.runs.count == 3)
-        #expect(rig.workspace.questions.count == 1)
+        #expect(agentComments(rig).count == 1)
         let issue = rig.workspace.issues[F.repository.id]?.first
         #expect(issue?.isBlocked == true)
     }
@@ -484,7 +492,7 @@ struct PipelineDriverGateTests {
         await addFeedback(rig)
         for _ in 0..<5 { await run(rig) }
         #expect(rig.workspace.runs.count == 3)
-        #expect(rig.workspace.questions.count == 1)
+        #expect(agentComments(rig).count == 1)
     }
 
     @Test func stoppedCommentRunIsNotRetried() async {

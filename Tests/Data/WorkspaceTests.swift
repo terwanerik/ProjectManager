@@ -10,12 +10,13 @@ struct WorkspaceTests {
         _ number: Int,
         status: IssueStatus = .inProgress,
         labels: [String] = [],
-        age: TimeInterval = 0
+        age: TimeInterval = 0,
+        in repositoryID: String? = nil
     ) -> ProjectManager.Issue {
         ProjectManager.Issue(
             number: number,
             nodeID: "n\(number)",
-            repositoryID: repo,
+            repositoryID: repositoryID ?? repo,
             title: "t",
             body: "",
             author: "me",
@@ -141,15 +142,55 @@ struct WorkspaceTests {
         )
     }
 
-    @Test func demoDataHasOneQuestionAndActiveRuns() {
+    @Test func demoDataHasBlockedIssuesAndActiveRuns() {
         let workspace = DemoData.workspace()
-        #expect(workspace.questionCount == 1)
-        let blocked = workspace.issues(
-            in: DemoData.fieldnote.id,
-            status: .inProgress
-        ).first { $0.number == 142 }
-        #expect(blocked.flatMap { workspace.question(for: $0) } != nil)
+        #expect(workspace.blockedCount > 0)
+        #expect(
+            !workspace.blockedIssues(in: DemoData.fieldnote.id).isEmpty
+        )
         #expect(workspace.activeRuns(in: DemoData.fieldnote.id).count == 3)
+    }
+
+    // MARK: Blocked
+
+    private func repository(_ id: String) -> Repository {
+        Repository(
+            id: id,
+            owner: "o",
+            name: id,
+            isPrivate: false,
+            defaultBranch: "main"
+        )
+    }
+
+    @Test func blockedIssuesAreOpenIssuesWithTheLabel() {
+        let workspace = Workspace(
+            repositories: [repository(repo)],
+            issues: [
+                repo: [
+                    issue(1, labels: ["blocked"]),
+                    issue(2, labels: ["ready"]),
+                    issue(3, status: .done, labels: ["blocked"]),
+                    issue(4, status: .todo, labels: ["blocked", "ready"])
+                ]
+            ]
+        )
+        #expect(workspace.blockedIssues(in: repo).map(\.number) == [1, 4])
+        #expect(workspace.blockedIssues(in: "other").isEmpty)
+    }
+
+    @Test func blockedCountSumsAllRepositories() {
+        let other = "o/other"
+        let second = issue(9, labels: ["blocked"], in: other)
+        let workspace = Workspace(
+            repositories: [repository(repo), repository(other)],
+            issues: [
+                repo: [issue(1, labels: ["blocked"]), issue(2)],
+                other: [second]
+            ]
+        )
+        #expect(workspace.blockedCount == 2)
+        #expect(Workspace().blockedCount == 0)
     }
 
     // MARK: Usage limit
