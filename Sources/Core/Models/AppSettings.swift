@@ -7,6 +7,14 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
     public var hasCompletedSetup: Bool = false
     /// Seconds a repository rests after a successful agent run.
     public var cooldownSeconds: Int = 0
+    /// No agent starts while Claude usage is at or above this percent.
+    public var usageLimitPercent: Int = 80
+    /// Nil when no override is active; `Date.distantFuture` when active
+    /// and the reset date is unknown.
+    public var usageOverrideUntil: Date?
+    /// The highest usage percent when the override began; used to expire
+    /// it when no reset date is known.
+    public var usageOverrideStartPercent: Int?
 
     public init(
         claudePath: String = "",
@@ -15,7 +23,10 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
         launchAtLogin: Bool = true,
         repositories: [RepositorySettings] = [],
         hasCompletedSetup: Bool = false,
-        cooldownSeconds: Int = 0
+        cooldownSeconds: Int = 0,
+        usageLimitPercent: Int = 80,
+        usageOverrideUntil: Date? = nil,
+        usageOverrideStartPercent: Int? = nil
     ) {
         self.claudePath = claudePath
         self.rexEnabled = rexEnabled
@@ -24,9 +35,13 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
         self.repositories = repositories
         self.hasCompletedSetup = hasCompletedSetup
         self.cooldownSeconds = cooldownSeconds
+        self.usageLimitPercent = usageLimitPercent
+        self.usageOverrideUntil = usageOverrideUntil
+        self.usageOverrideStartPercent = usageOverrideStartPercent
     }
 
-    /// Older files lack `hasCompletedSetup` and `cooldownSeconds`.
+    /// Older files lack `hasCompletedSetup`, `cooldownSeconds` and the
+    /// usage fields.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         claudePath = try c.decode(String.self, forKey: .claudePath)
@@ -48,6 +63,18 @@ nonisolated public struct AppSettings: Sendable, Hashable, Codable {
             Int.self,
             forKey: .cooldownSeconds
         ) ?? 0
+        usageLimitPercent = try c.decodeIfPresent(
+            Int.self,
+            forKey: .usageLimitPercent
+        ) ?? 80
+        usageOverrideUntil = try c.decodeIfPresent(
+            Date.self,
+            forKey: .usageOverrideUntil
+        )
+        usageOverrideStartPercent = try c.decodeIfPresent(
+            Int.self,
+            forKey: .usageOverrideStartPercent
+        )
     }
 
     public static let defaults = AppSettings()

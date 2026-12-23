@@ -14,6 +14,8 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
     public let now: Date
     /// Rest after a successful run before the next one starts.
     public let cooldown: TimeInterval
+    /// True while Claude usage is over the limit: no agent starts.
+    public let usageBlocked: Bool
 
     public init(
         repository: Repository,
@@ -26,7 +28,8 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         processedCommentIDs: Set<Int>,
         cleanedPullRequests: Set<Int> = [],
         now: Date,
-        cooldown: TimeInterval = 0
+        cooldown: TimeInterval = 0,
+        usageBlocked: Bool = false
     ) {
         self.repository = repository
         self.settings = settings
@@ -39,5 +42,6 @@ nonisolated public struct PipelineSnapshot: Sendable, Hashable, Codable {
         self.cleanedPullRequests = cleanedPullRequests
         self.now = now
         self.cooldown = cooldown
+        self.usageBlocked = usageBlocked
     }
 }

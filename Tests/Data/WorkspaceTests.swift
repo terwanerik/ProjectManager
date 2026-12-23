@@ -151,4 +151,71 @@ struct WorkspaceTests {
         #expect(blocked.flatMap { workspace.question(for: $0) } != nil)
         #expect(workspace.activeRuns(in: DemoData.fieldnote.id).count == 3)
     }
+
+    // MARK: Usage limit
+
+    private func usageWorkspace(
+        session: Int,
+        week: Int? = nil,
+        limit: Int = 80,
+        overrideUntil: Date? = nil
+    ) -> Workspace {
+        let workspace = Workspace(
+            settings: AppSettings(
+                usageLimitPercent: limit,
+                usageOverrideUntil: overrideUntil
+            )
+        )
+        workspace.usage = ClaudeUsage(
+            session: UsageWindow(percent: session),
+            week: week.map { UsageWindow(percent: $0) }
+        )
+        return workspace
+    }
+
+    @Test func belowTheUsageLimitDoesNotBlock() {
+        #expect(!usageWorkspace(session: 79).isOverUsageLimit)
+    }
+
+    @Test func atTheUsageLimitBlocks() {
+        #expect(usageWorkspace(session: 80).isOverUsageLimit)
+    }
+
+    @Test func aboveTheUsageLimitBlocks() {
+        #expect(usageWorkspace(session: 95).isOverUsageLimit)
+    }
+
+    @Test func theWeekCanDecideTheUsageLimit() {
+        #expect(usageWorkspace(session: 10, week: 90).isOverUsageLimit)
+    }
+
+    @Test func anActiveOverrideSuppressesTheUsageLimit() {
+        let workspace = usageWorkspace(
+            session: 95,
+            overrideUntil: Date.now.addingTimeInterval(3_600)
+        )
+        #expect(workspace.isUsageOverrideActive())
+        #expect(!workspace.isOverUsageLimit)
+    }
+
+    @Test func anOverrideWithoutAResetDateStaysActive() {
+        let workspace = usageWorkspace(
+            session: 95,
+            overrideUntil: .distantFuture
+        )
+        #expect(!workspace.isOverUsageLimit)
+    }
+
+    @Test func anExpiredOverrideDoesNotSuppressTheUsageLimit() {
+        let workspace = usageWorkspace(
+            session: 95,
+            overrideUntil: Date.now.addingTimeInterval(-60)
+        )
+        #expect(!workspace.isUsageOverrideActive())
+        #expect(workspace.isOverUsageLimit)
+    }
+
+    @Test func unknownUsageDoesNotBlock() {
+        #expect(!Workspace().isOverUsageLimit)
+    }
 }
