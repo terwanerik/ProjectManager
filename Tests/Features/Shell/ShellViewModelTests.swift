@@ -108,6 +108,10 @@ struct ShellViewModelTests {
         #expect(viewModel.commands.moveToTodo == nil)
         viewModel.board.selectedIssueNumber = 7
         #expect(viewModel.commands.moveToTodo != nil)
+        viewModel.board.deselect()
+        #expect(viewModel.commands.moveToTodo == nil)
+        viewModel.board.select(7)
+        #expect(viewModel.commands.moveToTodo != nil)
         viewModel.selection = .agents
         #expect(viewModel.commands.moveToTodo == nil)
         viewModel.selection = .board

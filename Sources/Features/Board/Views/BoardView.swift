@@ -20,6 +20,12 @@ public struct BoardView<Model: BoardViewModel>: View {
                 }
             }
             .padding(Padding.m)
+            .containerRelativeFrame(.vertical, alignment: .top)
+            .background {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { viewModel.deselect() }
+            }
         }
         .overlay {
             if viewModel.isLoading {
@@ -52,7 +58,11 @@ public struct BoardView<Model: BoardViewModel>: View {
         }
         .inspector(isPresented: $viewModel.isInspectorPresented) {
             IssueInspectorView(viewModel: viewModel)
-                .inspectorColumnWidth(min: 280, ideal: 340, max: 440)
+                .inspectorColumnWidth(
+                    min: inspectorMinimumWidth,
+                    ideal: inspectorIdealWidth,
+                    max: inspectorMaximumWidth
+                )
         }
         .sheet(isPresented: $viewModel.isNewIssuePresented) {
             NewIssueSheet(viewModel: viewModel)
@@ -73,6 +83,9 @@ public struct BoardView<Model: BoardViewModel>: View {
 
 private let columnsPerScreen: CGFloat = 5
 private let minimumColumnWidth: CGFloat = 220
+private let inspectorMinimumWidth: CGFloat = 320
+private let inspectorIdealWidth: CGFloat = 440
+private let inspectorMaximumWidth: CGFloat = 720
 
 private struct LoadingOverlay: View {
     let title: String
@@ -140,6 +153,11 @@ private struct ColumnView<Model: BoardViewModel>: View {
                     viewModel: viewModel
                 )
             }
+        }
+        .background {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { viewModel.deselect() }
         }
         .dropDestination(for: IssueDragItem.self) { items, _ in
             viewModel.drop(items, on: column.status, before: nil)
