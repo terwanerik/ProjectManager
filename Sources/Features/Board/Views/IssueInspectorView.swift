@@ -22,7 +22,8 @@ public struct IssueInspectorView<Model: BoardViewModel>: View {
                     canPost: viewModel.canPostComment,
                     onPost: { Task { await viewModel.postComment() } },
                     onPrimary: { primary(content) },
-                    onSecondary: { secondary(content) }
+                    onSecondary: { secondary(content) },
+                    onSelect: { viewModel.select($0) }
                 )
                 .padding(Padding.m)
             }
@@ -55,6 +56,7 @@ private struct InspectorBody: View {
     let onPost: () -> Void
     let onPrimary: () -> Void
     let onSecondary: () -> Void
+    let onSelect: (Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Padding.m) {
@@ -65,6 +67,15 @@ private struct InspectorBody: View {
                 .fixedSize()
             Text(content.title)
                 .font(.pmTitle)
+            ForEach(
+                [content.stackParent, content.stackChild].compactMap { $0 },
+                id: \.number
+            ) { link in
+                Button(link.title) { onSelect(link.number) }
+                    .buttonStyle(.link)
+                    .font(.pmCallout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             RelayTrack(progress: content.progress, labelled: true)
             if let needs = content.needs {
                 NeedsYouView(
@@ -249,6 +260,11 @@ private struct HistoryList: View {
 
 #Preview("Typical") {
     IssueInspectorView(viewModel: BoardPreviewSupport.selectedViewModel())
+        .frame(width: 320, height: 600)
+}
+
+#Preview("Stacked") {
+    IssueInspectorView(viewModel: BoardPreviewSupport.groupedViewModel())
         .frame(width: 320, height: 600)
 }
 

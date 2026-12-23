@@ -19,6 +19,14 @@
 | General settings usage limit | A `Slider` from 20 to 100 in steps of 5 with its value beside it, and a toggle "Use 100% until it resets". Both save on change. |
 | Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions |
 
+## Board: groups (stacks)
+
+- **Multi-select.** ⌘-click on a Todo card checks it (accent outline and a check beside the ref); "Select" and "Deselect" in the card menu do the same. A group action on a checked card applies to all checked cards, in queue order.
+- **Card menu (Todo).** "Add to group ▸ <name> / New group…" and, for a member, "Remove from group" (removes the issue and everything stacked above it). "New group…" asks for the feature name in a sheet.
+- **Group header.** The Todo column shows the cards of a group together under a header "<name> · <n> issues". Its menu has "Delete group", which removes every `stack:<name>` label.
+- **Stack chip.** A card of a group shows "<name> 2/3 · on #12" under its title.
+- **Inspector.** Shows "Stacked on #12 · <title>" and "Next in the stack #14 · <title>" as links that select the neighbour.
+
 ## Menu bar and keys
 
 Every toolbar action is also a menu command.

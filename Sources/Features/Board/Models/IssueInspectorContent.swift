@@ -13,6 +13,10 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
     public let needs: NeedsYouContent?
     public let history: [HistoryEvent]
     public let assignees: String
+    /// The issue this one is stacked on.
+    public let stackParent: IssueStackLink?
+    /// The issue stacked on this one.
+    public let stackChild: IssueStackLink?
 
     public init(
         number: Int,
@@ -23,7 +27,9 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
         progress: RelayProgress,
         needs: NeedsYouContent?,
         history: [HistoryEvent],
-        assignees: String
+        assignees: String,
+        stackParent: IssueStackLink? = nil,
+        stackChild: IssueStackLink? = nil
     ) {
         self.number = number
         self.ref = ref
@@ -34,5 +40,19 @@ nonisolated public struct IssueInspectorContent: Sendable, Hashable {
         self.needs = needs
         self.history = history
         self.assignees = assignees
+        self.stackParent = stackParent
+        self.stackChild = stackChild
+    }
+}
+
+/// A link from the inspector to the neighbour in a stack.
+nonisolated public struct IssueStackLink: Sendable, Hashable {
+    public let number: Int
+    /// "Stacked on #12 · Add the login form".
+    public let title: String
+
+    public init(number: Int, title: String) {
+        self.number = number
+        self.title = title
     }
 }

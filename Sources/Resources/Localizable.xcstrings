@@ -441,6 +441,17 @@
       },
       "extractionState": "manual"
     },
+    "Board.Card.Deselect": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deselect"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Board.Card.FiledByYou": {
       "localizations": {
         "en": {
@@ -557,6 +568,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Run Triage"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Card.Select": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select"
           }
         }
       },
@@ -738,6 +760,127 @@
       },
       "extractionState": "manual"
     },
+    "Board.Group.AddTo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to group"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete group"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Exists": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A group with this name already exists."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Explanation": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The issues of a group are built on each other, in queue order, and get the label stack:<name> on GitHub."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Header": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$lld issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.NameField": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feature name"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.NameTooLong": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name is too long for a GitHub label."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.New": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New group…"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.NewTitle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Group"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Remove": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from group"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Group.Started": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This group has started, so its issues keep their order."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Board.Inspector.AgentAuthor": {
       "localizations": {
         "en": {
@@ -870,6 +1013,28 @@
       },
       "extractionState": "manual"
     },
+    "Board.Inspector.StackedBelow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next in the stack"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Inspector.StackedOn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stacked on"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Board.Inspector.Unassigned": {
       "localizations": {
         "en": {
@@ -997,6 +1162,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search issues"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Stack.Chip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld/%3$lld"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Board.Stack.ChipOnParent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld/%3$lld · on #%4$lld"
           }
         }
       },
@@ -1712,6 +1899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Triage read your comment on #%lld but did not decide what to do. How should it continue?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.StackParentClosed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%1$lld is stacked on #%2$lld, whose pull request was closed without merging. How should it continue?"
           }
         }
       },

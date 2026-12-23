@@ -67,6 +67,9 @@ public struct BoardView<Model: BoardViewModel>: View {
         .sheet(isPresented: $viewModel.isNewIssuePresented) {
             NewIssueSheet(viewModel: viewModel)
         }
+        .sheet(isPresented: $viewModel.isNewGroupPresented) {
+            NewGroupSheet(viewModel: viewModel)
+        }
         .alert(
             viewModel.text.errorTitle,
             isPresented: Binding(
@@ -177,9 +180,22 @@ private struct CardRow<Model: BoardViewModel>: View {
     let viewModel: Model
 
     var body: some View {
+        if let header = card.stack?.header, let stack = card.stack {
+            StackGroupHeader(header)
+                .contextMenu {
+                    Button(viewModel.text.deleteGroup, role: .destructive) {
+                        Task { await viewModel.deleteGroup(stack.id) }
+                    }
+                }
+        }
         let content = IssueCard(
             content: card,
             isSelected: viewModel.selectedIssueNumber == card.number
+        )
+        .highPriorityGesture(
+            TapGesture().modifiers(.command).onEnded {
+                viewModel.toggleChecked(card.number)
+            }
         )
         .onTapGesture { viewModel.select(card.number) }
         .accessibilityAddTraits(.isButton)
@@ -189,6 +205,7 @@ private struct CardRow<Model: BoardViewModel>: View {
                 number: card.number,
                 status: column.status,
                 firstTodo: column.cards.first?.number,
+                isChecked: card.isChecked,
                 viewModel: viewModel
             )
         }
@@ -207,6 +224,7 @@ private struct CardMenu<Model: BoardViewModel>: View {
     let status: IssueStatus
     /// The first Todo card, where "Move to top" inserts before.
     let firstTodo: Int?
+    let isChecked: Bool
     let viewModel: Model
     @Environment(\.openURL) private var openURL
 
@@ -222,6 +240,35 @@ private struct CardMenu<Model: BoardViewModel>: View {
             Button(viewModel.text.moveToBottom) {
                 viewModel.moveInQueue(number, before: nil)
             }
+            Divider()
+            Button(
+                isChecked
+                    ? viewModel.text.deselectCard : viewModel.text.selectCard
+            ) {
+                viewModel.toggleChecked(number)
+            }
+            Menu(viewModel.text.addToGroup) {
+                ForEach(viewModel.groups) { group in
+                    Button(group.name) {
+                        Task {
+                            await viewModel.addToGroup(
+                                group.id,
+                                issue: number
+                            )
+                        }
+                    }
+                }
+                if !viewModel.groups.isEmpty { Divider() }
+                Button(viewModel.text.newGroup) {
+                    viewModel.beginNewGroup(for: number)
+                }
+            }
+            if viewModel.isInGroup(number) {
+                Button(viewModel.text.removeFromGroup) {
+                    Task { await viewModel.removeFromGroup(number) }
+                }
+            }
+            Divider()
         }
         if viewModel.canStopAgent(on: number) {
             Button(viewModel.text.stopAgent) {
@@ -289,6 +336,39 @@ private struct NewIssueSheet<Model: BoardViewModel>: View {
     }
 }
 
+private struct NewGroupSheet<Model: BoardViewModel>: View {
+    let viewModel: Model
+
+    var body: some View {
+        @Bindable var viewModel = viewModel
+        VStack(alignment: .leading, spacing: Padding.m) {
+            Text(viewModel.text.newGroupTitle).font(.pmTitle)
+            TextField(
+                viewModel.text.groupNameField,
+                text: $viewModel.groupNameDraft
+            )
+            Text(viewModel.text.groupExplanation)
+                .font(.pmCaption)
+                .foregroundStyle(Palette.ink2)
+            HStack(spacing: Padding.xs) {
+                Spacer()
+                Button(viewModel.text.cancel) {
+                    viewModel.isNewGroupPresented = false
+                }
+                .keyboardShortcut(.cancelAction)
+                Button(viewModel.text.create) {
+                    Task { await viewModel.submitNewGroup() }
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .disabled(!viewModel.canCreateGroup)
+            }
+        }
+        .padding(Padding.l)
+        .frame(minWidth: 420)
+    }
+}
+
 #Preview("Empty") {
     BoardView(
         viewModel: BoardPreviewSupport.viewModel(
@@ -315,6 +395,11 @@ private struct NewIssueSheet<Model: BoardViewModel>: View {
 
 #Preview("Long strings") {
     BoardView(viewModel: BoardPreviewSupport.longStringsViewModel())
+        .shottyLayout(.screen)
+}
+
+#Preview("Groups") {
+    BoardView(viewModel: BoardPreviewSupport.groupedViewModel())
         .shottyLayout(.screen)
 }
 
