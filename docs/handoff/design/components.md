@@ -25,7 +25,7 @@ Transcript of one run, parsed from Claude Code's session file. SwiftUI: `List` o
 
 ## MenuBarExtra
 
-SwiftUI `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Shows running agents and questions.
+SwiftUI `MenuBarExtra` with `.menuBarExtraStyle(.window)`. Shows running agents and questions. Actions: Pause/Resume all, Open Project Manager, Quit Project Manager (the app has no Dock icon or main menu while no window is open).
 
 ## NeedsYou
 

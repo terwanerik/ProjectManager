@@ -14,6 +14,7 @@
 | Coordinator | Scrolling transcript and a composer with `.glassEffect()`. Replies render as markdown; tool output is a monospace block with `+`/`-` line colours |
 | Repository settings | `Form` with `.formStyle(.grouped)` |
 | App settings (⌘,) | `Settings` scene: GitHub account, Claude Code path, Rex, notifications |
+| Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions. Menu-bar-only mode: with no window open the Dock icon is hidden (and the Dock badge with it); it returns when a window opens. The panel has a Quit button |
 | Menu bar label | The `UsageRing` as a template image once usage is known (limit tick, attention colour and centre dot when over the limit), else the app glyph. The accessibility label adds the usage percent. |
 | Menu bar panel usage | Between the agent rows and the buttons, hidden without data: "Claude usage", a bar with value and reset time for Session and Week, "New runs wait for your usage to reset" in `attention` when over the limit, and a button "Use 100% until reset" ("Stop override" while active). |
 | General settings usage limit | A `Slider` from 20 to 100 in steps of 5 with its value beside it, and a toggle "Use 100% until it resets". Both save on change. |

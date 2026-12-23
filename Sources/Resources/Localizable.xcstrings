@@ -1530,6 +1530,17 @@
       },
       "extractionState": "manual"
     },
+    "MenuBar.Quit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Project Manager"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "MenuBar.Question.Detail": {
       "localizations": {
         "en": {

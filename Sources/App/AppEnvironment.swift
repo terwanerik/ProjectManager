@@ -19,6 +19,7 @@ public final class AppEnvironment {
     public let localRepositories: any LocalRepositoryService
     public let setupService: any SetupService
     public let updates: any UpdateService
+    public let dockVisibility: any DockVisibilityService
     public let usage: any UsageService
     public let paths: AppPaths
     public let sync: GitHubSync
@@ -52,6 +53,7 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        dockVisibility: any DockVisibilityService,
         usage: any UsageService,
         paths: AppPaths,
         sync: GitHubSync,
@@ -76,6 +78,7 @@ public final class AppEnvironment {
         self.localRepositories = localRepositories
         self.setupService = setupService
         self.updates = updates
+        self.dockVisibility = dockVisibility
         self.usage = usage
         self.paths = paths
         self.sync = sync
@@ -126,6 +129,7 @@ public final class AppEnvironment {
             localRepositories: MockLocalRepositoryService(),
             setupService: MockSetupService(),
             updates: MockUpdateService(),
+            dockVisibility: MockDockVisibilityService(),
             usage: MockUsageService(usage: usage),
             paths: .standard,
             locator: nil,
@@ -184,6 +188,7 @@ public final class AppEnvironment {
                 locator: locator
             ),
             updates: DefaultUpdateService(),
+            dockVisibility: DefaultDockVisibilityService(),
             usage: DefaultUsageService(
                 runner: processRunner,
                 locator: locator
@@ -307,6 +312,7 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        dockVisibility: any DockVisibilityService,
         usage: any UsageService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
@@ -346,6 +352,7 @@ public final class AppEnvironment {
             localRepositories: localRepositories,
             setupService: setupService,
             updates: updates,
+            dockVisibility: dockVisibility,
             usage: usage,
             paths: paths,
             sync: sync,

@@ -47,6 +47,11 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
                 Button(viewModel.openTitle, action: openApp)
                     .buttonStyle(.borderedProminent)
             }
+            Button(viewModel.quitTitle, action: viewModel.quit)
+                .buttonStyle(.plain)
+                .foregroundStyle(Palette.ink2)
+                .font(.pmCallout)
+                .padding(.horizontal, Padding.xs)
         }
         .padding(Padding.s)
         .frame(width: 320)
