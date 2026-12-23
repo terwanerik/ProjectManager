@@ -52,4 +52,60 @@ struct DefaultProcessRunnerTests {
         for await event in stream.events { events.append(event) }
         #expect(events == [.line("hello"), .exit(0)])
     }
+
+    @Test func runNeverLosesOutput() async throws {
+        let runner = runner
+        let outputs = await withTaskGroup(of: String.self) { group in
+            for _ in 0..<200 {
+                group.addTask {
+                    do {
+                        return try await runner.run(
+                            URL(filePath: "/bin/echo"),
+                            arguments: ["hello"],
+                            directory: nil,
+                            environment: nil,
+                            stdin: nil
+                        ).stdout
+                    } catch {
+                        return "error: \(error)"
+                    }
+                }
+            }
+            var all: [String] = []
+            for await output in group { all.append(output) }
+            return all
+        }
+        #expect(outputs.count == 200)
+        #expect(outputs.allSatisfy { $0 == "hello\n" })
+    }
+
+    @Test func streamNeverLosesTheLastLine() async {
+        for _ in 0..<100 {
+            let stream = runner.stream(
+                URL(filePath: "/bin/echo"),
+                arguments: ["hello"],
+                directory: nil,
+                environment: nil
+            )
+            var events: [ProcessEvent] = []
+            for await event in stream.events { events.append(event) }
+            #expect(events == [.line("hello"), .exit(0)])
+        }
+    }
+
+    @Test func runReturnsWhenAChildKeepsThePipeOpen() async throws {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let output = try await runner.run(
+            URL(filePath: "/bin/sh"),
+            arguments: ["-c", "sleep 6 & echo hi"],
+            directory: nil,
+            environment: nil,
+            stdin: nil
+        )
+        let elapsed = clock.now - start
+        #expect(output.stdout == "hi\n")
+        #expect(output.status == 0)
+        #expect(elapsed < .seconds(5))
+    }
 }

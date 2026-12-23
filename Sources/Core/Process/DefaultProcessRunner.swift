@@ -19,6 +19,19 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
         environment: [String: String]?,
         stdin: String?
     ) async throws(ProcessError) -> ProcessOutput {
+        let callID = String(UUID().uuidString.prefix(8))
+        let summary = Self.summary(
+            executable: executable,
+            arguments: arguments
+        )
+        let start = ContinuousClock.now
+        let directoryPath = directory?.path(percentEncoded: false) ?? "-"
+        logger.debug(
+            """
+            Run [\(callID, privacy: .public)] \(summary, privacy: .public) \
+            in \(directoryPath, privacy: .public)
+            """
+        )
         let process = makeProcess(
             executable,
             arguments: arguments,
@@ -32,16 +45,28 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
         process.standardError = errPipe
         process.standardInput = inPipe
 
-        let collected = Mutex((out: Data(), err: Data()))
-        outPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            collected.withLock { $0.out.append(data) }
-        }
-        errPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            collected.withLock { $0.err.append(data) }
-        }
+        let out = PipeReader(outPipe.fileHandleForReading)
+        let err = PipeReader(errPipe.fileHandleForReading)
 
+        let watchdogLogger = logger
+        let watchdog = Task {
+            var count = 0
+            while true {
+                do {
+                    try await Task.sleep(for: .seconds(30))
+                } catch {
+                    return
+                }
+                count += 1
+                watchdogLogger.error(
+                    """
+                    Still running after \(count * 30)s \
+                    [\(callID, privacy: .public)] \
+                    \(summary, privacy: .public)
+                    """
+                )
+            }
+        }
         var launchError: String?
         let status: Int32? = await withCheckedContinuation {
             (continuation: CheckedContinuation<Int32?, Never>) in
@@ -56,20 +81,58 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
                 continuation.resume(returning: nil)
             }
         }
-        outPipe.fileHandleForReading.readabilityHandler = nil
-        errPipe.fileHandleForReading.readabilityHandler = nil
-        if let launchError { throw .launchFailed(launchError) }
+        watchdog.cancel()
+        if let launchError {
+            outPipe.fileHandleForReading.readabilityHandler = nil
+            errPipe.fileHandleForReading.readabilityHandler = nil
+            logger.error(
+                """
+                Launch failed [\(callID, privacy: .public)] \
+                \(summary, privacy: .public): \
+                \(launchError, privacy: .public)
+                """
+            )
+            throw .launchFailed(launchError)
+        }
 
-        let rest = (
-            out: outPipe.fileHandleForReading.readDataToEndOfFile(),
-            err: errPipe.fileHandleForReading.readDataToEndOfFile()
-        )
-        let data = collected.withLock { $0 }
-        return ProcessOutput(
+        let stdout = await out.result(waitingAtMost: .seconds(2))
+        let stderr = await err.result(waitingAtMost: .seconds(2))
+        if stdout.timedOut || stderr.timedOut {
+            logger.error(
+                """
+                Output still open after exit \
+                [\(callID, privacy: .public)] \
+                \(summary, privacy: .public): kept what arrived
+                """
+            )
+        }
+        let output = ProcessOutput(
             status: status ?? -1,
-            stdout: String(decoding: data.out + rest.out, as: UTF8.self),
-            stderr: String(decoding: data.err + rest.err, as: UTF8.self)
+            stdout: String(decoding: stdout.data, as: UTF8.self),
+            stderr: String(decoding: stderr.data, as: UTF8.self)
         )
+        let ms = Int((ContinuousClock.now - start) / .milliseconds(1))
+        let outBytes = stdout.data.count
+        let errBytes = stderr.data.count
+        logger.debug(
+            """
+            Done [\(callID, privacy: .public)] \
+            status=\(output.status, privacy: .public) \
+            in \(ms, privacy: .public)ms \
+            out=\(outBytes, privacy: .public)B \
+            err=\(errBytes, privacy: .public)B
+            """
+        )
+        if output.status != 0 {
+            let errHead = String(output.stderr.prefix(300))
+            logger.debug(
+                """
+                Stderr [\(callID, privacy: .public)]: \
+                \(errHead, privacy: .public)
+                """
+            )
+        }
+        return output
     }
 
     public func stream(
@@ -78,6 +141,18 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
         directory: URL?,
         environment: [String: String]?
     ) -> ProcessStream {
+        let callID = String(UUID().uuidString.prefix(8))
+        let summary = Self.summary(
+            executable: executable,
+            arguments: arguments
+        )
+        logger.debug(
+            """
+            Stream [\(callID, privacy: .public)] \
+            \(summary, privacy: .public)
+            """
+        )
+        let exitLogger = logger
         let process = makeProcess(
             executable,
             arguments: arguments,
@@ -94,44 +169,57 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
         )
         let outLines = LineBuffer()
         let errLines = LineBuffer()
-        outPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            guard !data.isEmpty else {
-                handle.readabilityHandler = nil
-                return
-            }
+        let outReader = PipeReader(outPipe.fileHandleForReading) { data in
             for line in outLines.append(data) {
                 continuation.yield(.line(line))
             }
         }
-        errPipe.fileHandleForReading.readabilityHandler = { handle in
-            let data = handle.availableData
-            guard !data.isEmpty else {
-                handle.readabilityHandler = nil
-                return
-            }
+        let errReader = PipeReader(errPipe.fileHandleForReading) { data in
             for line in errLines.append(data) {
                 continuation.yield(.errorLine(line))
             }
         }
         process.terminationHandler = { finished in
-            outPipe.fileHandleForReading.readabilityHandler = nil
-            errPipe.fileHandleForReading.readabilityHandler = nil
-            let outRest = outPipe.fileHandleForReading.readDataToEndOfFile()
-            let errRest = errPipe.fileHandleForReading.readDataToEndOfFile()
-            for line in outLines.append(outRest) + outLines.flush() {
-                continuation.yield(.line(line))
+            Task {
+                let stdout = await outReader.result(waitingAtMost: .seconds(2))
+                let stderr = await errReader.result(waitingAtMost: .seconds(2))
+                if stdout.timedOut || stderr.timedOut {
+                    exitLogger.error(
+                        """
+                        Output still open after exit \
+                        [\(callID, privacy: .public)] \
+                        \(summary, privacy: .public): kept what arrived
+                        """
+                    )
+                }
+                for line in outLines.flush() {
+                    continuation.yield(.line(line))
+                }
+                for line in errLines.flush() {
+                    continuation.yield(.errorLine(line))
+                }
+                exitLogger.debug(
+                    """
+                    Exit [\(callID, privacy: .public)] \
+                    status=\(finished.terminationStatus, privacy: .public)
+                    """
+                )
+                continuation.yield(.exit(finished.terminationStatus))
+                continuation.finish()
             }
-            for line in errLines.append(errRest) + errLines.flush() {
-                continuation.yield(.errorLine(line))
-            }
-            continuation.yield(.exit(finished.terminationStatus))
-            continuation.finish()
         }
         do {
             try process.run()
         } catch {
-            logger.error("Launch failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Launch failed [\(callID, privacy: .public)] \
+                \(summary, privacy: .public): \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
+            outPipe.fileHandleForReading.readabilityHandler = nil
+            errPipe.fileHandleForReading.readabilityHandler = nil
             continuation.yield(.errorLine(error.localizedDescription))
             continuation.yield(.exit(-1))
             continuation.finish()
@@ -140,6 +228,20 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
             events: events,
             terminate: { if process.isRunning { process.terminate() } }
         )
+    }
+
+    /// The executable name and arguments, shortened for logs.
+    public nonisolated static func summary(
+        executable: URL,
+        arguments: [String]
+    ) -> String {
+        let shown = arguments.map { argument -> String in
+            let flat = argument.replacingOccurrences(of: "\n", with: "⏎")
+            guard flat.count > 60 else { return flat }
+            return "\(flat.prefix(60))…(\(flat.count) chars)"
+        }
+        return ([executable.lastPathComponent] + shown)
+            .joined(separator: " ")
     }
 
     private func makeProcess(

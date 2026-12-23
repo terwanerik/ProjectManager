@@ -404,6 +404,16 @@ nonisolated private struct PipelinePass {
 }
 
 nonisolated public enum PipelineText {
+    public static func noDecision(issue: Int) -> String {
+        String(
+            localized: "Pipeline.Question.NoDecision",
+            defaultValue: """
+                Triage read your comment on #\(issue) but did not decide \
+                what to do. How should it continue?
+                """
+        )
+    }
+
     public static func commentLimit(issue: Int) -> String {
         String(
             localized: "Pipeline.Question.CommentLimit",

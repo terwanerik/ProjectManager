@@ -85,13 +85,15 @@ struct DefaultAgentRunnerTests {
 
     private func agentsJSON(
         _ request: AgentRunRequest,
-        state: String?
+        state: String?,
+        status: String? = nil
     ) -> String {
         let value = state.map { "\"\($0)\"" } ?? "null"
+        let extra = status.map { ",\"status\":\"\($0)\"" } ?? ""
         return """
         [{"id":"ab12cd34","sessionId":
         "\(Self.realSessionID.uuidString.lowercased())",
-        "state":\(value)}]
+        "state":\(value)\(extra)}]
         """
     }
 
@@ -200,6 +202,22 @@ struct DefaultAgentRunnerTests {
             DefaultAgentRunner.sessionState(in: "nope", shortID: "ab12cd34")
                 == nil
         )
+    }
+
+    @Test func sessionStateMapsFailedAndIdle() {
+        let id = UUID().uuidString.lowercased()
+        func session(_ rest: String) -> BackgroundSession? {
+            DefaultAgentRunner.sessionState(
+                in: #"[{"id":"ab12cd34","sessionId":"\#(id)","#
+                    + rest + "}]",
+                shortID: "ab12cd34"
+            )
+        }
+        #expect(session(#""state":"failed""#)?.state == .failed)
+        #expect(
+            session(#""state":"working","status":"idle""#)?.isIdle == true
+        )
+        #expect(session(#""state":"working""#)?.isIdle == false)
     }
 
     @Test func sessionStateIgnoresOtherIDs() {
@@ -313,6 +331,7 @@ struct DefaultAgentRunnerTests {
         #expect(
             FileManager.default.fileExists(atPath: request.settingsFile.path)
         )
+        #expect(await process.calls.contains("claude stop ab12cd34"))
     }
 
     @Test func blockedSessionFinishesTheRun() async {
@@ -331,7 +350,70 @@ struct DefaultAgentRunnerTests {
             return
         }
         #expect(outcome.exitCode == 0)
-        #expect(!(await process.calls.contains("claude stop ab12cd34")))
+        #expect(await process.calls.contains("claude stop ab12cd34"))
+    }
+
+    @Test func idleWorkingSessionFinishesAfterThreePolls() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let request = request(in: folder)
+        let process = process(for: request)
+        let idle = output(
+            agentsJSON(request, state: "working", status: "idle")
+        )
+        await process.setSequence([idle, idle, idle], for: Self.agentsKey)
+        let events = await finish(runner(process, folder: folder), request)
+        guard case .finished(let outcome) = events.last else {
+            Testing.Issue.record("No finished event")
+            return
+        }
+        #expect(outcome.exitCode == 0)
+        let calls = await process.calls
+        #expect(calls.filter { $0 == Self.agentsKey }.count == 3)
+        #expect(calls.contains("claude stop ab12cd34"))
+    }
+
+    @Test func idleThatResumesWorkResetsTheCount() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let request = request(in: folder)
+        let process = process(for: request)
+        let idle = output(
+            agentsJSON(request, state: "working", status: "idle")
+        )
+        let busy = output(agentsJSON(request, state: "working"))
+        await process.setSequence(
+            [idle, idle, busy, idle, idle, idle],
+            for: Self.agentsKey
+        )
+        let events = await finish(runner(process, folder: folder), request)
+        guard case .finished(let outcome) = events.last else {
+            Testing.Issue.record("No finished event")
+            return
+        }
+        #expect(outcome.exitCode == 0)
+        let polls = await process.calls.filter { $0 == Self.agentsKey }
+        #expect(polls.count == 6)
+    }
+
+    @Test func failedSessionFailsTheRun() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let request = request(in: folder)
+        let process = process(for: request)
+        await process.setOutput(
+            output(agentsJSON(request, state: "failed")),
+            for: Self.agentsKey
+        )
+        let events = await finish(runner(process, folder: folder), request)
+        guard case .finished(let outcome) = events.last else {
+            Testing.Issue.record("No finished event")
+            return
+        }
+        #expect(outcome.exitCode == 1)
+        let expected = AgentError.sessionFailed.localizedDescription
+        #expect(outcome.resultText == expected)
+        #expect(await process.calls.contains("claude stop ab12cd34"))
     }
 
     @Test func stoppedSessionExitsWithOne() async {
@@ -350,6 +432,10 @@ struct DefaultAgentRunnerTests {
         }
         #expect(outcome.exitCode == 1)
         #expect(!outcome.timedOut)
+        let stops = await process.calls.filter {
+            $0 == "claude stop ab12cd34"
+        }
+        #expect(stops.count <= 1)
     }
 
     @Test func runningThenDoneKeepsPolling() async {
@@ -391,7 +477,11 @@ struct DefaultAgentRunnerTests {
         }
         #expect(outcome.timedOut)
         #expect(outcome.exitCode == 1)
-        #expect(await process.calls.contains("claude stop ab12cd34"))
+        let stops = await process.calls.filter {
+            $0 == "claude stop ab12cd34"
+        }
+        #expect(stops.count <= 1)
+        #expect(!stops.isEmpty)
     }
 
     @Test func launchFailureFinishesWithTheError() async {

@@ -1178,6 +1178,17 @@
       },
       "extractionState": "manual"
     },
+    "Error.AgentError.sessionFailed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude reported the session as failed."
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Error.CoordinatorError.rexUnavailable": {
       "localizations": {
         "en": {
@@ -1569,6 +1580,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your comment on #%lld could not be handled after several attempts. How should it continue?"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Pipeline.Question.NoDecision": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triage read your comment on #%lld but did not decide what to do. How should it continue?"
           }
         }
       },

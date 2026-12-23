@@ -33,6 +33,9 @@ public final class PipelineDriver {
     /// Repositories whose finished run may still start its follow-up.
     private var deciding: Set<String> = []
     private var tasks: [UUID: Task<Void, Never>] = [:]
+    /// When each repository's leftovers were last swept.
+    private var lastSweep: [String: Date] = [:]
+    private static let sweepInterval: TimeInterval = 600
 
     /// Called with the repository id after an agent run finished.
     public var onRunFinished: ((String) -> Void)?
@@ -77,29 +80,128 @@ public final class PipelineDriver {
     ) async {
         // Seeding needs the comments loaded, or old ones would look new.
         guard workspace.syncedRepositories.contains(repository.id) else {
-            logger.debug("Skipping \(repository.id): not synced yet")
+            logger.debug(
+                """
+                Skipping \(repository.id, privacy: .public): not synced yet
+                """
+            )
             return
         }
         guard workspace.settings(for: repository.id).localPath != nil else {
-            logger.info("Skipping \(repository.id): no local folder")
+            logger.info(
+                """
+                Skipping \(repository.id, privacy: .public): \
+                no local folder
+                """
+            )
             return
         }
-        guard !deciding.contains(repository.id) else { return }
-        guard ticking.insert(repository.id).inserted else { return }
+        guard !deciding.contains(repository.id) else {
+            logger.debug(
+                """
+                Skipping tick for \(repository.id, privacy: .public): \
+                a finished run is deciding its follow-up
+                """
+            )
+            return
+        }
+        guard ticking.insert(repository.id).inserted else {
+            logger.debug(
+                """
+                Skipping tick for \(repository.id, privacy: .public): \
+                a tick is already running
+                """
+            )
+            return
+        }
         defer { ticking.remove(repository.id) }
         if !cleanUpOnly {
             pruneQuestions(in: repository)
             await startManual(in: repository)
         }
         guard let processedIDs = await loadProcessed(for: repository) else {
+            logger.error(
+                """
+                Skipping tick for \(repository.id, privacy: .public): \
+                processed file not usable
+                """
+            )
             return
         }
         let snapshot = await makeSnapshot(repository, processed: processedIDs)
-        for action in engine.actions(for: snapshot) {
+        logger.debug("Snapshot\n\(snapshot.logDescription, privacy: .public)")
+        let actions = engine.actions(for: snapshot)
+        if actions.isEmpty {
+            logger.debug(
+                "Tick \(repository.id, privacy: .public): no actions"
+            )
+        } else {
+            let list = actions.map(\.logDescription).joined(separator: "; ")
+            logger.info(
+                """
+                Tick \(repository.id, privacy: .public) \
+                cleanUpOnly=\(cleanUpOnly, privacy: .public): \
+                \(actions.count, privacy: .public) actions: \
+                \(list, privacy: .public)
+                """
+            )
+        }
+        for action in actions {
             if cleanUpOnly {
                 guard case .cleanUp = action else { continue }
             }
             await execute(action, in: repository)
+        }
+        await sweepIfDue(in: repository)
+    }
+
+    /// Removes local leftovers of closed issues, at most once an interval.
+    private func sweepIfDue(in repository: Repository) async {
+        guard
+            let localPath = workspace.settings(for: repository.id).localPath
+        else { return }
+        let current = now()
+        if let last = lastSweep[repository.id],
+            current.timeIntervalSince(last) < Self.sweepInterval
+        {
+            return
+        }
+        // Set before awaiting: a failed sweep is retried next interval.
+        lastSweep[repository.id] = current
+        var keeping = Set(
+            (workspace.issues[repository.id] ?? [])
+                .filter { !$0.status.isClosed }.map(\.number)
+        )
+        for run in workspace.runs
+        where run.repositoryID == repository.id && run.state.isActive {
+            if let number = run.issueNumber { keeping.insert(number) }
+        }
+        let prefix = "\(repository.id)#"
+        for key in inFlight where key.hasPrefix(prefix) {
+            if let number = Int(key.dropFirst(prefix.count)) {
+                keeping.insert(number)
+            }
+        }
+        do {
+            let result = try await worktrees.sweep(
+                repository,
+                clone: URL(filePath: localPath),
+                keeping: keeping
+            )
+            logger.info(
+                """
+                Sweep \(repository.id, privacy: .public): \
+                removed \(result.removed, privacy: .public), \
+                kept \(result.kept, privacy: .public)
+                """
+            )
+        } catch {
+            logger.error(
+                """
+                Sweep \(repository.id, privacy: .public) failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
         }
     }
 
@@ -110,10 +212,17 @@ public final class PipelineDriver {
 
     /// Drops questions that were answered: the issue is no longer blocked.
     private func pruneQuestions(in repository: Repository) {
+        let before = workspace.questions.count
         workspace.questions.removeAll { question in
             guard question.repositoryID == repository.id else { return false }
             return !(issue(question.issueNumber, in: repository)?
                 .isBlocked ?? false)
+        }
+        let removed = before - workspace.questions.count
+        if removed > 0 {
+            logger.debug(
+                "Pruned \(removed, privacy: .public) answered questions"
+            )
         }
     }
 
@@ -123,8 +232,16 @@ public final class PipelineDriver {
         guard processed == nil else { return }
         switch await processedStore.load() {
         case .missing:
+            logger.info("Processed file missing; starting empty")
             processed = []
         case .loaded(let stored):
+            logger.info(
+                """
+                Processed file loaded: \
+                \(stored.comments.count, privacy: .public) comments, \
+                \(stored.cleaned.count, privacy: .public) cleaned
+                """
+            )
             processed = stored.comments
             cleaned = stored.cleaned
             // Older files: every repository known now was seeded.
@@ -132,6 +249,12 @@ public final class PipelineDriver {
                 ?? Set(workspace.repositories.map(\.id))
             if stored.seededRepositories == nil { await persist() }
         case .unreadable(let backup):
+            logger.error(
+                """
+                Processed file unreadable; \
+                moved aside=\(backup != nil, privacy: .public)
+                """
+            )
             warn(
                 backup.map { PipelineText.processedUnreadable(backup: $0) }
                     ?? PipelineText.processedNotMoved
@@ -165,7 +288,7 @@ public final class PipelineDriver {
     }
 
     private func warn(_ text: String) {
-        logger.error("Storage warning: \(text)")
+        logger.error("Storage warning: \(text, privacy: .public)")
         workspace.storageWarning = [workspace.storageWarning, text]
             .compactMap { $0 }.joined(separator: "\n\n")
     }
@@ -226,18 +349,41 @@ public final class PipelineDriver {
     ) async -> Set<String> {
         switch settings.allowedUsers {
         case .list(let users):
+            logger.debug(
+                """
+                Allowed users for \(repository.id, privacy: .public): \
+                \(users.count, privacy: .public)
+                """
+            )
             return Set(users)
         case .collaborators:
             // The sync caches the list; ask GitHub only without one.
             if let collaborators {
-                return Set(collaborators(repository.id))
+                let list = collaborators(repository.id)
+                logger.debug(
+                    """
+                    Allowed users for \(repository.id, privacy: .public): \
+                    \(list.count, privacy: .public)
+                    """
+                )
+                return Set(list)
             }
             do {
-                return Set(try await github.collaborators(in: repository))
+                let list = try await github.collaborators(in: repository)
+                logger.debug(
+                    """
+                    Allowed users for \(repository.id, privacy: .public): \
+                    \(list.count, privacy: .public)
+                    """
+                )
+                return Set(list)
             } catch {
                 // Empty set: nothing starts when we cannot tell who may.
                 logger.error(
-                    "Collaborators failed: \(error.localizedDescription)"
+                    """
+                    Collaborators failed: \
+                    \(error.localizedDescription, privacy: .public)
+                    """
                 )
                 return []
             }
@@ -250,6 +396,9 @@ public final class PipelineDriver {
         _ action: PipelineAction,
         in repository: Repository
     ) async {
+        logger.debug(
+            "Execute \(action.logDescription, privacy: .public)"
+        )
         do {
             switch action {
             case .startAgent(let role, let number, let task):
@@ -289,7 +438,12 @@ public final class PipelineDriver {
                 )
             }
         } catch {
-            logger.error("Action failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Action \(action.logDescription, privacy: .public) failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
         }
     }
 
@@ -303,6 +457,12 @@ public final class PipelineDriver {
         guard
             let localPath = workspace.settings(for: repository.id).localPath
         else { return }
+        logger.info(
+            """
+            Cleaning up #\(number, privacy: .public) after merged PR \
+            #\(pullRequest, privacy: .public)
+            """
+        )
         do throws(WorktreeError) {
             try await worktrees.cleanUp(
                 repository,
@@ -312,13 +472,19 @@ public final class PipelineDriver {
                 mergedHead: mergedHead
             )
         } catch {
-            logger.error("Cleanup failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Cleanup of PR #\(pullRequest, privacy: .public) failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
             // Work is never discarded, so asking again changes nothing.
             // Anything else is retried on the next tick.
             guard error == .unpushedWork || error == .notFound else { return }
         }
         cleaned.insert(cleanedKey(pullRequest, in: repository))
         await persist()
+        logger.info("Cleaned PR #\(pullRequest, privacy: .public)")
     }
 
     private func issue(_ number: Int, in repository: Repository) -> Issue? {
@@ -407,8 +573,16 @@ extension PipelineDriver {
         else { return }
         let request = workspace.manualStarts.remove(at: index)
         let number = request.issueNumber
+        logger.info(
+            """
+            Manual start \(String(describing: request.role), privacy: .public) \
+            #\(number, privacy: .public)
+            """
+        )
         guard let issue = issue(number, in: repository) else {
-            logger.info("Manual start dropped: #\(number) is gone")
+            logger.info(
+                "Manual start dropped: #\(number, privacy: .public) is gone"
+            )
             return
         }
         guard
@@ -453,7 +627,12 @@ extension PipelineDriver {
         do {
             loaded = try await runStore.load()
         } catch {
-            logger.error("Load runs failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Load runs failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
             if case .unreadable(let backup) = error {
                 warn(
                     backup.map { PipelineText.runsUnreadable(backup: $0) }
@@ -476,6 +655,14 @@ extension PipelineDriver {
             !known.contains($0.id)
         }
         let active = runs.filter(\.state.isActive)
+        let ids = active.map { $0.id.uuidString }.joined(separator: ", ")
+        logger.info(
+            """
+            Loaded \(runs.count, privacy: .public) runs; \
+            resuming \(active.count, privacy: .public): \
+            \(ids, privacy: .public)
+            """
+        )
         guard !active.isEmpty else { return }
         await saveRuns()
         for run in active {
@@ -485,16 +672,32 @@ extension PipelineDriver {
 
     private func resume(_ run: AgentRun) async {
         let notResumable = "The run could not be resumed."
+        logger.info(
+            """
+            Resuming run \(run.id, privacy: .public) session \
+            \(run.sessionID, privacy: .public) in \
+            \(run.worktreePath ?? "none", privacy: .public)
+            """
+        )
         guard
             let repository = workspace.repositories.first(
                 where: { $0.id == run.repositoryID }
             )
         else {
+            logger.error(
+                """
+                Resume of run \(run.id, privacy: .public): repository \
+                \(run.repositoryID, privacy: .public) missing
+                """
+            )
             await markFailed(run.id, notResumable)
             await release(run.task)
             return
         }
         guard let path = run.worktreePath else {
+            logger.error(
+                "Resume of run \(run.id, privacy: .public): no worktree"
+            )
             await failResume(run, notResumable, in: repository)
             return
         }
@@ -512,7 +715,12 @@ extension PipelineDriver {
             )
             launch(request, task: run.task, repository: repository)
         } catch {
-            logger.error("Resume failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Resume of run \(run.id, privacy: .public) failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
             await failResume(
                 run,
                 error.localizedDescription,
@@ -527,6 +735,12 @@ extension PipelineDriver {
         _ text: String,
         in repository: Repository
     ) async {
+        logger.info(
+            """
+            Failing resume of run \(run.id, privacy: .public): \
+            \(text, privacy: .public)
+            """
+        )
         await release(run.task)
         await markFailed(run.id, text)
         guard run.role == .code, let number = run.issueNumber else { return }
@@ -552,20 +766,50 @@ extension PipelineDriver {
         task: AgentTask,
         ignoresAttemptLimit: Bool = false
     ) async -> Bool {
-        guard let issue = issue(number, in: repository) else { return false }
+        let roleText = String(describing: role)
+        guard let issue = issue(number, in: repository) else {
+            logger.info(
+                """
+                Not starting \(roleText, privacy: .public): \
+                #\(number, privacy: .public) not found
+                """
+            )
+            return false
+        }
         let settings = workspace.settings(for: repository.id)
         let allowed = await allowedUsers(settings, repository)
         // One gate for every start; no await until the run is appended.
         guard !workspace.isPaused, !settings.isPaused else {
-            logger.info("Paused, not starting \(role.name) for #\(number)")
+            logger.info(
+                """
+                Paused, not starting \(roleText, privacy: .public) for \
+                #\(number, privacy: .public)
+                """
+            )
             return false
         }
         let key = "\(repository.id)#\(number)"
-        let hasActiveRun = workspace.runs.contains {
+        let activeRun = workspace.runs.first {
             $0.repositoryID == repository.id && $0.issueNumber == number
                 && $0.state.isActive
         }
-        guard !hasActiveRun, inFlight.insert(key).inserted else {
+        if let activeRun {
+            logger.info(
+                """
+                Not starting \(roleText, privacy: .public) for \
+                #\(number, privacy: .public): run \
+                \(activeRun.id, privacy: .public) is active
+                """
+            )
+            return false
+        }
+        guard inFlight.insert(key).inserted else {
+            logger.info(
+                """
+                Not starting \(roleText, privacy: .public) for \
+                #\(number, privacy: .public): a start is in flight
+                """
+            )
             return false
         }
         defer { inFlight.remove(key) }
@@ -591,6 +835,14 @@ extension PipelineDriver {
         if role == .code && !ignoresAttemptLimit
             && attempts >= settings.attemptLimit
         {
+            logger.info(
+                """
+                Attempt limit reached for #\(number, privacy: .public): \
+                attempts=\(attempts, privacy: .public) \
+                limit=\(settings.attemptLimit, privacy: .public) \
+                alreadyBlocked=\(issue.isBlocked, privacy: .public)
+                """
+            )
             guard !issue.isBlocked else { return true }
             await ask(
                 issue,
@@ -618,15 +870,41 @@ extension PipelineDriver {
             task: task
         )
         guard let localPath = settings.localPath else {
-            logger.info("No local folder for \(repository.id)")
+            logger.info(
+                """
+                Not starting \(roleText, privacy: .public) for \
+                #\(number, privacy: .public): no local folder for \
+                \(repository.id, privacy: .public)
+                """
+            )
             return false
         }
         do {
+            logger.info(
+                """
+                Starting \(roleText, privacy: .public) \
+                #\(number, privacy: .public) \
+                attempt \(run.attempt, privacy: .public) \
+                run \(runID, privacy: .public) \
+                task \(task.logDescription, privacy: .public)
+                """
+            )
+            let prepareStart = ContinuousClock.now
             let worktree = try await worktrees.prepare(
                 repository,
                 clone: URL(filePath: localPath),
                 issue: number,
                 branch: branch
+            )
+            let prepareMs = Int(
+                (ContinuousClock.now - prepareStart) / .milliseconds(1)
+            )
+            logger.info(
+                """
+                Worktree for run \(runID, privacy: .public) at \
+                \(worktree.path, privacy: .public) in \
+                \(prepareMs, privacy: .public)ms
+                """
             )
             run.worktreePath = worktree.path
             let text = await context(for: task, in: repository, issue)
@@ -662,10 +940,18 @@ extension PipelineDriver {
             // Handled from here on; a failed run gives the ids back.
             processed?.formUnion(task.commentIDs)
             await persist()
+            logger.info(
+                "Run \(runID, privacy: .public) saved; launching"
+            )
             launch(request, task: task, repository: repository)
             return true
         } catch {
-            logger.error("Start failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Start of run \(runID, privacy: .public) failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
             run.state = .failed
             run.endedAt = now()
             run.summary = error.localizedDescription
@@ -679,6 +965,7 @@ extension PipelineDriver {
     /// Makes the task's comments pending again, so that they are retried.
     private func release(_ task: AgentTask?) async {
         guard let ids = task?.commentIDs, !ids.isEmpty else { return }
+        logger.info("Released comments \(ids, privacy: .public)")
         processed?.subtract(ids)
         await persist()
     }
@@ -692,6 +979,7 @@ extension PipelineDriver {
         guard issue(number, in: repository)?.status == .inProgress else {
             return
         }
+        logger.info("Reset #\(number, privacy: .public) to Todo")
         await execute(.setStatus(issue: number, .todo), in: repository)
     }
 
@@ -729,8 +1017,20 @@ extension PipelineDriver {
         repository: Repository
     ) {
         let id = request.run.id
+        logger.info(
+            """
+            Launch run \(id, privacy: .public) \
+            resume=\(request.resume, privacy: .public)
+            """
+        )
         tasks[id] = Task { [self] in
             await consume(request, task: task, repository: repository)
+            logger.info(
+                """
+                Run \(id, privacy: .public) done; waking loop for \
+                \(repository.id, privacy: .public)
+                """
+            )
             tasks[id] = nil
             onRunFinished?(repository.id)
         }
@@ -747,17 +1047,46 @@ extension PipelineDriver {
             switch event {
             case .started(let id):
                 sessionID = id
+                logger.info(
+                    """
+                    Run \(request.run.id, privacy: .public) session \
+                    \(id, privacy: .public)
+                    """
+                )
                 if let index = workspace.runs.firstIndex(
                     where: { $0.id == request.run.id }
                 ) {
                     workspace.runs[index].sessionID = id
                     await saveRuns()
+                } else {
+                    logger.error(
+                        """
+                        Run \(request.run.id, privacy: .public) not found \
+                        in workspace on start
+                        """
+                    )
                 }
             case .log(let entry):
                 workspace.logs[sessionID, default: []].append(entry)
             case .finished(let result):
                 outcome = result
+                logger.info(
+                    """
+                    Run \(request.run.id, privacy: .public) outcome \
+                    exit=\(result.exitCode, privacy: .public) \
+                    timedOut=\(result.timedOut, privacy: .public) \
+                    result=\(result.resultText.count, privacy: .public) chars
+                    """
+                )
             }
+        }
+        if outcome == nil {
+            logger.error(
+                """
+                Run \(request.run.id, privacy: .public) stream ended \
+                without an outcome
+                """
+            )
         }
         await finish(request.run, outcome, task: task, repository: repository)
     }
@@ -772,7 +1101,15 @@ extension PipelineDriver {
             let index = workspace.runs.firstIndex(where: {
                 $0.id == started.id
             })
-        else { return }
+        else {
+            logger.error(
+                """
+                Finish: run \(started.id, privacy: .public) not found \
+                in workspace
+                """
+            )
+            return
+        }
         var run = workspace.runs[index]
         // A tick in between must not take the follow-up's place.
         deciding.insert(repository.id)
@@ -790,6 +1127,19 @@ extension PipelineDriver {
                 run.state = result.exitCode == 0 ? .succeeded : .failed
             }
         }
+        let issueText = run.issueNumber.map { "#\($0)" } ?? "none"
+        let stopText = run.stopReason.map { String(describing: $0) } ?? "none"
+        logger.info(
+            """
+            Finish run \(run.id, privacy: .public) \
+            role=\(String(describing: run.role), privacy: .public) \
+            issue=\(issueText, privacy: .public) \
+            state=\(String(describing: run.state), privacy: .public) \
+            stop=\(stopText, privacy: .public) \
+            stoppedByUser=\(stoppedByUser, privacy: .public) \
+            task=\(task?.logDescription ?? "none", privacy: .public)
+            """
+        )
         // Before the failed state is saved: quitting in between must not
         // lose the ids. A run the user stopped counts as handled.
         if run.state != .succeeded && !stoppedByUser {
@@ -818,6 +1168,12 @@ extension PipelineDriver {
         await removeWorktree(of: run)
         guard let number = run.issueNumber, let text = outcome?.resultText
         else { return }
+        logger.info(
+            """
+            Run \(run.id, privacy: .public) follow-up for \
+            \(task?.logDescription ?? "none", privacy: .public)
+            """
+        )
         switch task {
         case .triageComment(let commentID):
             await applyDecision(
@@ -852,12 +1208,28 @@ extension PipelineDriver {
         let feedback = (workspace.pullRequests[repository.id] ?? [])
             .first { $0.number == number }?.feedback ?? []
         let replies = ReviewReplyParser.replies(in: text)
+        logger.info(
+            """
+            Posting \(replies.count, privacy: .public) replies on PR \
+            #\(number, privacy: .public)
+            """
+        )
         for id in replies.keys.sorted() {
             guard
                 let reply = replies[id], !reply.isEmpty,
                 commentIDs.contains(id),
                 feedback.contains(where: { $0.id == id && $0.path != nil })
-            else { continue }
+            else {
+                let reason = commentIDs.contains(id)
+                    ? "not a review-thread comment" : "not in run's ids"
+                logger.info(
+                    """
+                    Skipping reply to comment \(id, privacy: .public): \
+                    \(reason, privacy: .public)
+                    """
+                )
+                continue
+            }
             do {
                 try await github.replyToReviewComment(
                     AgentMarker(role: .code, runID: run.id).stamp(reply),
@@ -867,7 +1239,10 @@ extension PipelineDriver {
                 )
             } catch {
                 logger.error(
-                    "Reply failed: \(error.localizedDescription)"
+                    """
+                    Reply failed: \
+                    \(error.localizedDescription, privacy: .public)
+                    """
                 )
             }
         }
@@ -894,6 +1269,14 @@ extension PipelineDriver {
             !$0.trimmingCharacters(in: .whitespaces).hasPrefix(prefix)
         }.joined(separator: "\n")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        logger.info(
+            """
+            Triage run \(run.id, privacy: .public) decision for \
+            #\(number, privacy: .public): \
+            \(decision ?? "none", privacy: .public) \
+            (brief \(brief.count, privacy: .public) chars)
+            """
+        )
         switch decision {
         case "answer":
             let task = AgentTask.answerComment(commentID: commentID)
@@ -903,7 +1286,15 @@ extension PipelineDriver {
                 issue: number,
                 task: task
             )
-            if !handled { await release(task) }
+            if !handled {
+                logger.info(
+                    """
+                    Follow-up for #\(number, privacy: .public) not started; \
+                    comment \(commentID, privacy: .public) released
+                    """
+                )
+                await release(task)
+            }
         case "code":
             let task = AgentTask.code(brief: brief, commentID: commentID)
             if let other = blockingPullRequest(for: number, in: repository) {
@@ -921,9 +1312,31 @@ extension PipelineDriver {
                 issue: number,
                 task: task
             )
-            if !handled { await release(task) }
+            if !handled {
+                logger.info(
+                    """
+                    Follow-up for #\(number, privacy: .public) not started; \
+                    comment \(commentID, privacy: .public) released
+                    """
+                )
+                await release(task)
+            }
         default:
-            logger.error("Triage gave no usable decision")
+            logger.error(
+                """
+                Triage run \(run.id, privacy: .public) gave no usable \
+                decision (result \(text.count, privacy: .public) chars)
+                """
+            )
+            if let issue = issue(number, in: repository), !issue.isBlocked {
+                await ask(
+                    issue,
+                    id: commentID,
+                    role: .triage,
+                    prompt: PipelineText.noDecision(issue: number),
+                    in: repository
+                )
+            }
         }
     }
 
@@ -953,6 +1366,13 @@ extension PipelineDriver {
             number: other.number,
             branch: other.headBranch
         )
+        logger.info(
+            """
+            Posting explanation about other PR \
+            #\(other.number, privacy: .public) on \
+            #\(number, privacy: .public)
+            """
+        )
         do {
             let comment = try await github.postComment(
                 AgentMarker(role: .triage, runID: run.id).stamp(text),
@@ -964,7 +1384,12 @@ extension PipelineDriver {
                 default: []
             ].append(comment)
         } catch {
-            logger.error("Comment failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Comment failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
         }
     }
 
@@ -1000,17 +1425,36 @@ extension PipelineDriver {
         let url = URL(filePath: path)
         do {
             let unpushed = try await worktrees.hasUnpushedWork(at: url)
-            guard !unpushed else { return }
+            guard !unpushed else {
+                logger.info(
+                    """
+                    Worktree kept, unpushed work: \
+                    \(path, privacy: .public)
+                    """
+                )
+                return
+            }
             try await worktrees.remove(at: url, discardingWork: false)
         } catch {
             logger.error(
-                "Worktree cleanup failed: \(error.localizedDescription)"
+                """
+                Worktree cleanup failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
             )
         }
     }
 
     /// Only the engine's time-limit rule stops runs through here.
     private func stop(_ id: UUID) async {
+        let before = workspace.runs.first { $0.id == id }
+            .map { String(describing: $0.state) } ?? "unknown"
+        logger.info(
+            """
+            Stopping run \(id, privacy: .public) for the time limit \
+            (state was \(before, privacy: .public))
+            """
+        )
         // Mark it first: `finish` may run before `runner.stop` returns.
         // A run that is no longer active keeps its state and reason.
         if let index = workspace.runs.firstIndex(where: { $0.id == id }),
@@ -1030,6 +1474,12 @@ extension PipelineDriver {
         workspace.runs[index].state = .failed
         workspace.runs[index].endedAt = now()
         workspace.runs[index].summary = text
+        logger.info(
+            """
+            Marked run \(id, privacy: .public) failed: \
+            \(text, privacy: .public)
+            """
+        )
         await saveRuns()
     }
 
@@ -1040,8 +1490,16 @@ extension PipelineDriver {
         }
         do {
             try await runStore.save(workspace.runs)
+            logger.debug(
+                "Saved \(self.workspace.runs.count, privacy: .public) runs"
+            )
         } catch {
-            logger.error("Save runs failed: \(error.localizedDescription)")
+            logger.error(
+                """
+                Save runs failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
         }
     }
 }

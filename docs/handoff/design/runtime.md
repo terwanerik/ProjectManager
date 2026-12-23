@@ -5,6 +5,7 @@
 - Each run gets its own git worktree under `~/Library/Application Support/Project Manager/worktrees/<repo>/<issue>`.
 - Claude Code runs without its own sandbox, in the run's worktree. A settings file beside the worktree allows a fixed list of tools and denies merge, close, assign, `gh api`, curl/wget, force-push and pushes to main/master. `--permission-mode dontAsk` denies anything not allowed, and `--setting-sources project,local` skips your own hooks and plugins.
 - After a run the worktree is removed. A stopped or failed run with unpushed work keeps it until you discard it (the earlier script loses that work).
+- Every 10 minutes the app sweeps issues that are closed or gone: their `pm/issue-N` branch, worktree, settings file and DerivedData are removed once merging them into origin's default branch changes nothing (so rebase merges and work that landed through another pull request count). Anything else is kept and checked again later; remote branches and Claude's session logs are never touched.
 - Memory is one folder of notes per repository, outside the worktree, that you can read and delete in Settings.
 - One lock per issue. Interrupted runs resume on launch. A run stops after its time limit.
 

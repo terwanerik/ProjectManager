@@ -56,9 +56,25 @@ public actor DefaultLogStore: LogStore {
             worktree: worktree
         )
         let (stream, continuation) = AsyncStream<[LogEntry]>.makeStream()
+        let path = file.path
+        let log = logger
         let task = Task {
+            log.debug("Following \(path, privacy: .public)")
             var last: [LogEntry]?
+            var seen: Bool?
             while !Task.isCancelled {
+                let exists = FileManager.default.fileExists(atPath: path)
+                if seen == nil, !exists {
+                    log.info(
+                        "Session file not there yet: \(path, privacy: .public)"
+                    )
+                }
+                if exists, seen != true {
+                    log.info(
+                        "Session file found: \(path, privacy: .public)"
+                    )
+                }
+                seen = exists
                 // shortcut: re-reads the whole file each poll, fine for
                 // session logs of a few MB; tail by offset if they grow.
                 let current = read(file)
@@ -72,6 +88,7 @@ public actor DefaultLogStore: LogStore {
                     break
                 }
             }
+            log.debug("Stopped following \(path, privacy: .public)")
             continuation.finish()
         }
         continuation.onTermination = { _ in task.cancel() }

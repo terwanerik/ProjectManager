@@ -3,4 +3,5 @@ nonisolated public enum BackgroundState: Sendable, Hashable {
     case running
     case done
     case stopped
+    case failed
 }
