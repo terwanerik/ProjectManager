@@ -1,17 +1,14 @@
 """Pure helpers that pick things out of App Store Connect Xcode Cloud JSON."""
 
 
-def pick_build_run(runs_json, sha, tag):
-    """Newest run for `sha` started by `tag`; a branch build of the same commit doesn't get the tag's version."""
+def pick_build_run(runs_json, tag):
+    """Newest run started by `tag`; branch builds never match."""
     refs = {
         item["id"]: item.get("attributes", {})
         for item in runs_json.get("included", [])
         if item.get("type") == "scmGitReferences"
     }
     for run in runs_json.get("data", []):
-        commit = run.get("attributes", {}).get("sourceCommit") or {}
-        if commit.get("commitSha") != sha:
-            continue
         rel = (run.get("relationships", {}).get("sourceBranchOrTag") or {}).get("data") or {}
         ref = refs.get(rel.get("id"), {})
         if ref.get("kind", "TAG") == "TAG" and (

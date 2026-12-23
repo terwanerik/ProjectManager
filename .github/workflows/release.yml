@@ -27,14 +27,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Resolve tag and commit
+      - name: Check tag
         run: |
           set -euo pipefail
           if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+){1,2}$'; then
             echo "error: bad tag '$TAG'" >&2; exit 1
           fi
-          SHA="$(git rev-list -n1 "refs/tags/$TAG")"
-          echo "RELEASE_SHA=$SHA" >> "$GITHUB_ENV"
+          git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null || { echo "error: tag $TAG not found" >&2; exit 1; }
 
       - uses: actions/setup-python@v5
         with:
