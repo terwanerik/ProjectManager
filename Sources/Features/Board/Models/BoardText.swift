@@ -214,4 +214,91 @@ public struct BoardText {
     }
 
     public init() {}
+
+    // MARK: Stacks
+
+    public var newGroup = String(
+        localized: "Board.Group.New",
+        defaultValue: "New group…"
+    )
+    public var newGroupTitle = String(
+        localized: "Board.Group.NewTitle",
+        defaultValue: "New Group"
+    )
+    public var groupNameField = String(
+        localized: "Board.Group.NameField",
+        defaultValue: "Feature name"
+    )
+    public var groupExplanation = String(
+        localized: "Board.Group.Explanation",
+        defaultValue: """
+            The issues of a group are built on each other, in queue order, \
+            and get the label stack:<name> on GitHub.
+            """
+    )
+    public var addToGroup = String(
+        localized: "Board.Group.AddTo",
+        defaultValue: "Add to group"
+    )
+    public var removeFromGroup = String(
+        localized: "Board.Group.Remove",
+        defaultValue: "Remove from group"
+    )
+    public var deleteGroup = String(
+        localized: "Board.Group.Delete",
+        defaultValue: "Delete group"
+    )
+    public var selectCard = String(
+        localized: "Board.Card.Select",
+        defaultValue: "Select"
+    )
+    public var deselectCard = String(
+        localized: "Board.Card.Deselect",
+        defaultValue: "Deselect"
+    )
+    public var groupExists = String(
+        localized: "Board.Group.Exists",
+        defaultValue: "A group with this name already exists."
+    )
+    public var groupNameTooLong = String(
+        localized: "Board.Group.NameTooLong",
+        defaultValue: "The name is too long for a GitHub label."
+    )
+    public var stackStarted = String(
+        localized: "Board.Group.Started",
+        defaultValue: "This group has started, so its issues keep their order."
+    )
+    public var stackedOn = String(
+        localized: "Board.Inspector.StackedOn",
+        defaultValue: "Stacked on"
+    )
+    public var stackedBelow = String(
+        localized: "Board.Inspector.StackedBelow",
+        defaultValue: "Next in the stack"
+    )
+
+    public func groupHeader(name: String, count: Int) -> String {
+        String(
+            localized: "Board.Group.Header",
+            defaultValue: "\(name) · \(count) issues"
+        )
+    }
+
+    public func stackChip(
+        name: String,
+        position: Int,
+        total: Int,
+        parent: Int?
+    ) -> String {
+        guard let parent else {
+            return String(
+                localized: "Board.Stack.Chip",
+                defaultValue: "\(name) \(position)/\(total)"
+            )
+        }
+        return String(
+            localized: "Board.Stack.ChipOnParent",
+            defaultValue: "\(name) \(position)/\(total) · on #\(parent)"
+        )
+    }
 }

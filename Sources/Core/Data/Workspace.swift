@@ -80,7 +80,8 @@ public final class Workspace {
         guard status != .todo else {
             return TodoQueue.ordered(
                 matching,
-                by: settings(for: repositoryID).queueOrder ?? []
+                by: settings(for: repositoryID).queueOrder ?? [],
+                stacks: settings(for: repositoryID).stacks ?? []
             )
         }
         return matching.sorted { $0.updatedAt > $1.updatedAt }

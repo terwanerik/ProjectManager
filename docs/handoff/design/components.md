@@ -17,7 +17,7 @@ The only icon set in the app. The source is `GLYPHS` in `components/bundle.js`; 
 
 ## IssueCard
 
-One plain GitHub issue. Show at most one footer state: `needs` beats `role`, which beats `note`. SwiftUI: custom content view, `.draggable` and `.contextMenu`; no glass.
+One plain GitHub issue. Show at most one footer state: `needs` beats `role`, which beats `note`. A card in a stack (group) shows a chip under the title ("auth 2/3 · on #12"); a checked card has an accent outline and a check beside its ref. `StackGroupHeader` sits above the first card of a group in the Todo column. SwiftUI: custom content view, `.draggable` and `.contextMenu`; no glass.
 
 ## LogView
 

@@ -58,6 +58,24 @@ public enum BoardPreviewSupport {
         return viewModel
     }
 
+    /// The demo board with a group of the two Todo issues, the first one
+    /// checked and the second one selected.
+    public static func groupedViewModel() -> DefaultBoardViewModel {
+        let workspace = DemoData.workspace()
+        var settings = workspace.settings.settings(for: DemoData.fieldnote.id)
+        settings.stacks = [
+            IssueStack(name: "offline", issues: [147, 144])
+        ]
+        var all = workspace.settings
+        all.repositories.removeAll { $0.repositoryID == settings.repositoryID }
+        all.repositories.append(settings)
+        workspace.settings = all
+        let viewModel = viewModel(workspace: workspace)
+        viewModel.toggleChecked(147)
+        viewModel.select(144)
+        return viewModel
+    }
+
     private static func comment(
         _ id: Int,
         _ author: String,

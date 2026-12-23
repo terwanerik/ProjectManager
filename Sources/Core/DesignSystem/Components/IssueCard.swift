@@ -18,6 +18,22 @@ nonisolated public struct IssueCardPullRequest: Sendable, Hashable {
     }
 }
 
+/// The group an issue is stacked in.
+nonisolated public struct IssueCardStack: Sendable, Hashable {
+    public let id: UUID
+    /// "auth 2/3 · on #12".
+    public let chip: String
+    /// The group header above the first card of a group, such as
+    /// "auth · 3 issues"; nil for the other cards.
+    public let header: String?
+
+    public init(id: UUID, chip: String, header: String? = nil) {
+        self.id = id
+        self.chip = chip
+        self.header = header
+    }
+}
+
 /// What an `IssueCard` shows; the ViewModel owns the text.
 nonisolated public struct IssueCardContent: Sendable, Hashable, Identifiable {
     public let number: Int
@@ -30,6 +46,9 @@ nonisolated public struct IssueCardContent: Sendable, Hashable, Identifiable {
     public let progress: RelayProgress
     public let footer: IssueCardFooter
     public let pullRequest: IssueCardPullRequest?
+    public let stack: IssueCardStack?
+    /// Picked for a group action.
+    public let isChecked: Bool
 
     public var id: Int { number }
 
@@ -41,7 +60,9 @@ nonisolated public struct IssueCardContent: Sendable, Hashable, Identifiable {
         title: String,
         progress: RelayProgress,
         footer: IssueCardFooter,
-        pullRequest: IssueCardPullRequest?
+        pullRequest: IssueCardPullRequest?,
+        stack: IssueCardStack? = nil,
+        isChecked: Bool = false
     ) {
         self.number = number
         self.ref = ref
@@ -51,6 +72,30 @@ nonisolated public struct IssueCardContent: Sendable, Hashable, Identifiable {
         self.progress = progress
         self.footer = footer
         self.pullRequest = pullRequest
+        self.stack = stack
+        self.isChecked = isChecked
+    }
+}
+
+/// The header above the cards of a group in the Todo column.
+public struct StackGroupHeader: View {
+    private let title: String
+
+    public init(_ title: String) {
+        self.title = title
+    }
+
+    public var body: some View {
+        HStack(spacing: Padding.xxs) {
+            Glyph(.pr)
+            Text(title)
+                .lineLimit(1)
+        }
+        .font(.pmCallout.weight(.semibold))
+        .foregroundStyle(Palette.ink2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Padding.xs)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -72,6 +117,10 @@ public struct IssueCard: View {
                     .foregroundStyle(Palette.ink2)
                     .lineLimit(1)
                     .fixedSize()
+                if content.isChecked {
+                    Glyph(.check)
+                        .foregroundStyle(Color.accentColor)
+                }
                 Spacer(minLength: Padding.xs)
                 ViewThatFits(in: .horizontal) {
                     chips(showReady: true)
@@ -84,6 +133,12 @@ public struct IssueCard: View {
                 .font(.pmHeadline)
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let stack = content.stack {
+                Text(stack.chip)
+                    .font(.pmCaption)
+                    .foregroundStyle(Palette.ink2)
+                    .lineLimit(1)
+            }
             RelayTrack(progress: content.progress)
             FooterRow(
                 footer: content.footer,
@@ -98,12 +153,15 @@ public struct IssueCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: Radius.card)
                 .stroke(
-                    isSelected ? Color.accentColor : Palette.separator,
-                    lineWidth: isSelected ? 2 : 1
+                    isSelected || content.isChecked
+                        ? Color.accentColor : Palette.separator,
+                    lineWidth: isSelected || content.isChecked ? 2 : 1
                 )
         )
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(
+            isSelected || content.isChecked ? .isSelected : []
+        )
     }
 
     @ViewBuilder
@@ -207,6 +265,27 @@ private func sample(
     )
 }
 
+private func stacked(
+    _ number: Int,
+    _ title: String,
+    chip: String,
+    header: String? = nil,
+    isChecked: Bool = false
+) -> IssueCardContent {
+    IssueCardContent(
+        number: number,
+        ref: "#\(number)",
+        typeName: "enhancement",
+        isReady: true,
+        title: title,
+        progress: RelayProgress(),
+        footer: .note("Queued"),
+        pullRequest: nil,
+        stack: IssueCardStack(id: UUID(), chip: chip, header: header),
+        isChecked: isChecked
+    )
+}
+
 private let running = RelayProgress(
     states: [.triage: .done, .code: .running]
 )
@@ -254,6 +333,37 @@ private struct Samples: View {
 
 #Preview("Cards") {
     Samples()
+}
+
+#Preview("Stacked and checked") {
+    VStack(spacing: Padding.xs) {
+        StackGroupHeader("auth · 3 issues")
+        IssueCard(
+            content: stacked(
+                144,
+                "Add the login form",
+                chip: "auth 1/3",
+                header: "auth · 3 issues"
+            )
+        )
+        IssueCard(
+            content: stacked(
+                145,
+                "Store the session in the keychain",
+                chip: "auth 2/3 · on #144",
+                isChecked: true
+            )
+        )
+        IssueCard(
+            content: stacked(
+                146,
+                String(repeating: "A very long stacked issue title. ", count: 3),
+                chip: "a-very-long-group-name 3/3 · on #145"
+            )
+        )
+    }
+    .frame(width: 280)
+    .padding(Padding.m)
 }
 
 #Preview("Empty card") {

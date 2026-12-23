@@ -18,12 +18,19 @@ public protocol BoardViewModel: AnyObject, Observable {
     var errorMessage: String? { get set }
     /// The column a card is being dragged over.
     var dropTarget: IssueStatus? { get set }
+    /// Todo cards picked for a group action.
+    var checkedIssues: Set<Int> { get set }
+    var isNewGroupPresented: Bool { get set }
+    var groupNameDraft: String { get set }
 
     var columns: [BoardColumnContent] { get }
     var inspector: IssueInspectorContent? { get }
     var canCreateIssue: Bool { get }
     var isPostingComment: Bool { get }
     var canPostComment: Bool { get }
+    /// The groups of this repository, for the "Add to group" menu.
+    var groups: [BoardGroupContent] { get }
+    var canCreateGroup: Bool { get }
     /// True until the repository has synced or shows its first issues.
     var isLoading: Bool { get }
     /// The last sync failure, formatted for display.
@@ -59,6 +66,19 @@ public protocol BoardViewModel: AnyObject, Observable {
     func postComment() async
     func url(for number: Int) -> URL?
     func copyLink(of number: Int)
+
+    func toggleChecked(_ number: Int)
+    /// Opens the name sheet for a new group of the card, or of all
+    /// checked cards when it is one of them.
+    func beginNewGroup(for number: Int)
+    func submitNewGroup() async
+    /// Appends the card, or all checked cards when it is one of them,
+    /// to the group in queue order.
+    func addToGroup(_ id: UUID, issue number: Int) async
+    func isInGroup(_ number: Int) -> Bool
+    /// Removes the issue and everything stacked above it.
+    func removeFromGroup(_ number: Int) async
+    func deleteGroup(_ id: UUID) async
 }
 
 @Observable
@@ -75,6 +95,9 @@ public final class DefaultBoardViewModel: BoardViewModel {
     public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
+    public var checkedIssues: Set<Int> = []
+    public var isNewGroupPresented = false
+    public var groupNameDraft = ""
     public private(set) var isPostingComment = false
     public private(set) var isRefreshing = false
 
@@ -96,6 +119,11 @@ public final class DefaultBoardViewModel: BoardViewModel {
         category: "BoardViewModel"
     )
     private var draftStatus = IssueStatus.backlog
+    /// The issues the new group will start with.
+    private var groupDraftIssues: [Int] = []
+    /// GitHub label names stop at 50 characters.
+    private static let maximumGroupNameLength =
+        50 - IssueStack.labelPrefix.count
     @ObservationIgnored private var markdownCache: [String: [MarkdownBlock]]
         = [:]
 
@@ -123,9 +151,17 @@ public final class DefaultBoardViewModel: BoardViewModel {
         let closed: [IssueStatus] = showsClosed ? [.notPlanned, .duplicate] : []
         return (IssueStatus.boardColumns + closed).map { status in
             let all = workspace.issues(in: repository.id, status: status)
+            var headed = Set<UUID>()
             let cards = all.enumerated()
                 .filter { matchesSearch($0.element) }
-                .map { card(for: $0.element, queueIndex: $0.offset) }
+                .map {
+                    card(
+                        for: $0.element,
+                        queueIndex: $0.offset,
+                        showsHeader: status == .todo,
+                        headed: &headed
+                    )
+                }
             return BoardColumnContent(
                 status: status,
                 title: status.title,
@@ -206,6 +242,12 @@ public final class DefaultBoardViewModel: BoardViewModel {
     }
 
     public func moveInQueue(_ number: Int, before target: Int?) {
+        if let stack = IssueStack.stack(containing: number, in: stacks),
+            isStarted(stack)
+        {
+            errorMessage = text.stackStarted
+            return
+        }
         var order = workspace.issues(in: repository.id, status: .todo)
             .map(\.number)
         order.removeAll { $0 == number }
@@ -214,9 +256,16 @@ public final class DefaultBoardViewModel: BoardViewModel {
         } else {
             order.append(number)
         }
+        saveSettings { $0.queueOrder = order }
+    }
+
+    /// Applies the change to this repository's settings and saves them.
+    private func saveSettings(
+        _ change: (inout RepositorySettings) -> Void
+    ) {
         var all = workspace.settings
         var repositorySettings = all.settings(for: repository.id)
-        repositorySettings.queueOrder = order
+        change(&repositorySettings)
         if let index = all.repositories.firstIndex(
             where: { $0.repositoryID == repository.id }
         ) {
@@ -230,7 +279,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
                 try await settingsStore.save(all)
             } catch {
                 logger.error(
-                    "Queue save failed: \(error.localizedDescription)"
+                    "Settings save failed: \(error.localizedDescription)"
                 )
                 errorMessage = error.localizedDescription
             }
@@ -365,7 +414,11 @@ public final class DefaultBoardViewModel: BoardViewModel {
             history: workspace.history[repository.id]?[number] ?? [],
             assignees: issue.assignees.isEmpty
                 ? text.unassigned
-                : issue.assignees.formatted()
+                : issue.assignees.formatted(),
+            stackParent: IssueStack.parent(of: number, in: stacks)
+                .map { stackLink($0, prefix: text.stackedOn) },
+            stackChild: IssueStack.child(of: number, in: stacks)
+                .map { stackLink($0, prefix: text.stackedBelow) }
         )
     }
 
@@ -441,6 +494,203 @@ public final class DefaultBoardViewModel: BoardViewModel {
         guard let url = url(for: number) else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    // MARK: Groups
+
+    private var stacks: [IssueStack] {
+        workspace.settings(for: repository.id).stacks ?? []
+    }
+
+    public var groups: [BoardGroupContent] {
+        stacks.map {
+            BoardGroupContent(id: $0.id, name: $0.name, count: $0.issues.count)
+        }
+    }
+
+    private var trimmedGroupName: String {
+        groupNameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public var canCreateGroup: Bool {
+        !trimmedGroupName.isEmpty
+            && trimmedGroupName.count <= Self.maximumGroupNameLength
+    }
+
+    public func toggleChecked(_ number: Int) {
+        if !checkedIssues.insert(number).inserted {
+            checkedIssues.remove(number)
+        }
+    }
+
+    public func isInGroup(_ number: Int) -> Bool {
+        IssueStack.stack(containing: number, in: stacks) != nil
+    }
+
+    public func beginNewGroup(for number: Int) {
+        groupDraftIssues = groupTargets(for: number)
+        groupNameDraft = ""
+        isNewGroupPresented = true
+    }
+
+    public func submitNewGroup() async {
+        let name = trimmedGroupName
+        guard canCreateGroup else {
+            if name.count > Self.maximumGroupNameLength {
+                errorMessage = text.groupNameTooLong
+            }
+            return
+        }
+        guard !stacks.contains(where: {
+            $0.name.compare(name, options: .caseInsensitive) == .orderedSame
+        }) else {
+            errorMessage = text.groupExists
+            return
+        }
+        let numbers = groupDraftIssues
+        isNewGroupPresented = false
+        groupDraftIssues = []
+        checkedIssues.subtract(numbers)
+        let stack = IssueStack(name: name, issues: numbers)
+        await leaveStacks(numbers)
+        saveSettings { $0.stacks = ($0.stacks ?? []) + [stack] }
+        for number in numbers {
+            await addLabel(stack.label, to: number)
+        }
+    }
+
+    public func addToGroup(_ id: UUID, issue number: Int) async {
+        guard let stack = stacks.first(where: { $0.id == id }) else { return }
+        let numbers = groupTargets(for: number).filter {
+            !stack.issues.contains($0)
+        }
+        checkedIssues.subtract(numbers)
+        guard !numbers.isEmpty else { return }
+        await leaveStacks(numbers)
+        saveSettings { settings in
+            guard
+                let index = settings.stacks?
+                    .firstIndex(where: { $0.id == id })
+            else { return }
+            settings.stacks?[index].issues += numbers
+        }
+        for number in numbers {
+            await addLabel(stack.label, to: number)
+        }
+    }
+
+    public func removeFromGroup(_ number: Int) async {
+        guard
+            let stack = IssueStack.stack(containing: number, in: stacks),
+            let index = stack.issues.firstIndex(of: number)
+        else { return }
+        let removed = Array(stack.issues[index...])
+        saveSettings { settings in
+            guard
+                let position = settings.stacks?
+                    .firstIndex(where: { $0.id == stack.id })
+            else { return }
+            settings.stacks?[position].issues.removeSubrange(index...)
+            if settings.stacks?[position].issues.isEmpty == true {
+                settings.stacks?.remove(at: position)
+            }
+        }
+        for member in removed {
+            await removeLabel(stack.label, from: member)
+        }
+    }
+
+    public func deleteGroup(_ id: UUID) async {
+        guard let stack = stacks.first(where: { $0.id == id }) else { return }
+        saveSettings { $0.stacks?.removeAll { $0.id == id } }
+        for member in stack.issues {
+            await removeLabel(stack.label, from: member)
+        }
+    }
+
+    /// The card, or all checked Todo cards when it is one of them, in
+    /// queue order.
+    private func groupTargets(for number: Int) -> [Int] {
+        guard checkedIssues.contains(number) else {
+            return issue(number)?.status == .todo ? [number] : []
+        }
+        return workspace.issues(in: repository.id, status: .todo)
+            .map(\.number)
+            .filter { checkedIssues.contains($0) }
+    }
+
+    /// An issue is in one group at most: leaving the old one takes the
+    /// issue, and everything stacked on it, out of that group.
+    private func leaveStacks(_ numbers: [Int]) async {
+        for number in numbers where isInGroup(number) {
+            await removeFromGroup(number)
+        }
+    }
+
+    private func addLabel(_ label: String, to number: Int) async {
+        do {
+            try await github.addLabel(label, to: number, in: repository)
+            update(number) {
+                if !$0.labels.contains(label) { $0.labels.append(label) }
+            }
+        } catch {
+            logger.error("Label failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func removeLabel(_ label: String, from number: Int) async {
+        do {
+            try await github.removeLabel(label, from: number, in: repository)
+            update(number) { $0.labels.removeAll { $0 == label } }
+        } catch {
+            logger.error("Label failed: \(error.localizedDescription)")
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// A group has started once one of its issues has a pull request or
+    /// left Todo.
+    private func isStarted(_ stack: IssueStack) -> Bool {
+        stack.issues.contains { number in
+            guard let issue = issue(number) else { return false }
+            return issue.status != .todo || pullRequest(for: issue) != nil
+        }
+    }
+
+    private func stackContent(
+        for issue: Issue,
+        showsHeader: Bool,
+        headed: inout Set<UUID>
+    ) -> IssueCardStack? {
+        guard
+            let stack = IssueStack.stack(containing: issue.number, in: stacks),
+            let index = stack.issues.firstIndex(of: issue.number)
+        else { return nil }
+        let isFirstShown = showsHeader && headed.insert(stack.id).inserted
+        return IssueCardStack(
+            id: stack.id,
+            chip: text.stackChip(
+                name: stack.name,
+                position: index + 1,
+                total: stack.issues.count,
+                parent: IssueStack.parent(of: issue.number, in: stacks)
+            ),
+            header: isFirstShown
+                ? text.groupHeader(
+                    name: stack.name,
+                    count: stack.issues.count
+                )
+                : nil
+        )
+    }
+
+    private func stackLink(_ number: Int, prefix: String) -> IssueStackLink {
+        let title = issue(number)?.title ?? ""
+        return IssueStackLink(
+            number: number,
+            title: "\(prefix) #\(number) · \(title)"
+        )
     }
 
     // MARK: Helpers
@@ -523,7 +773,12 @@ public final class DefaultBoardViewModel: BoardViewModel {
             .branch
     }
 
-    private func card(for issue: Issue, queueIndex: Int) -> IssueCardContent {
+    private func card(
+        for issue: Issue,
+        queueIndex: Int,
+        showsHeader: Bool,
+        headed: inout Set<UUID>
+    ) -> IssueCardContent {
         let pullRequest = pullRequest(for: issue)
         return IssueCardContent(
             number: issue.number,
@@ -542,7 +797,13 @@ public final class DefaultBoardViewModel: BoardViewModel {
                     number: $0,
                     checks: pullRequest?.checks ?? CheckState.none
                 )
-            }
+            },
+            stack: stackContent(
+                for: issue,
+                showsHeader: showsHeader,
+                headed: &headed
+            ),
+            isChecked: checkedIssues.contains(issue.number)
         )
     }
 
@@ -619,10 +880,15 @@ public final class MockBoardViewModel: BoardViewModel {
     public var commentDraft = ""
     public var errorMessage: String?
     public var dropTarget: IssueStatus?
+    public var checkedIssues: Set<Int> = []
+    public var isNewGroupPresented = false
+    public var groupNameDraft = ""
+    public var groups: [BoardGroupContent] = []
     public var isPostingComment = false
     public var columns: [BoardColumnContent]
     public var inspector: IssueInspectorContent?
     public var canCreateIssue = false
+    public var canCreateGroup = false
     public var isLoading = false
     public var loadError: String?
     public var isRefreshing = false
@@ -670,4 +936,15 @@ public final class MockBoardViewModel: BoardViewModel {
     public func postComment() async {}
     public func url(for number: Int) -> URL? { nil }
     public func copyLink(of number: Int) {}
+    public func toggleChecked(_ number: Int) {
+        if !checkedIssues.insert(number).inserted {
+            checkedIssues.remove(number)
+        }
+    }
+    public func beginNewGroup(for number: Int) {}
+    public func submitNewGroup() async {}
+    public func addToGroup(_ id: UUID, issue number: Int) async {}
+    public func isInGroup(_ number: Int) -> Bool { false }
+    public func removeFromGroup(_ number: Int) async {}
+    public func deleteGroup(_ id: UUID) async {}
 }

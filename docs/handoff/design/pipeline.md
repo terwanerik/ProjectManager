@@ -31,6 +31,16 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 7. **Failure** that Code cannot fix within the set number of attempts → the app asks you instead. A comment or feedback whose run fails is tried again up to the attempt limit, after which the app asks you.
 8. **You merge.** The issue closes and lands in Done.
 
+## Stacks (one-shotting several issues)
+
+A **stack** is a named group of Todo issues, created on the board and kept in the repository settings (`stacks`, ordered base to tip). Every issue in it carries the GitHub label `stack:<name>`, a mirror for visibility only: a label added or removed by hand on GitHub is not read back. An issue belongs to at most one stack. Each issue keeps its own `pm/issue-<number>` branch, Code run and pull request.
+
+- **Start condition.** A stacked issue starts only once its parent (the issue before it in the stack) has an open or merged pull request. It waits while the parent has no pull request yet, or is busy. A parent whose pull request was closed without merging blocks the child: the app asks you (`stackParentClosed`). A parent that no longer exists without a pull request does not hold the child back. The Todo queue keeps the members of a stack together, in stack order, where its first member sits.
+- **Base branch.** While the parent's pull request is open, the child's branch is cut from `origin/pm/issue-<parent>` and its pull request targets that branch (`--base pm/issue-<parent>`, with `Stacked on #<pr>` and `Closes #<issue>` in the body). Once the parent merged, or for the first issue, the base is the default branch. One agent per repository still runs at a time, so a stack builds in order.
+- **Parent merged → retarget before cleanup.** Before a merged pull request is cleaned up, every open pull request based on its branch is retargeted to the default branch. Cleanup (which deletes the branch and worktree) waits until no open pull request is based on that branch, so GitHub never closes a child because its base disappeared. After a squash merge the child may then conflict; the merge conflict rule handles that.
+- **Parent changed after review feedback.** Children are not rebased automatically. A child picks up the parent's changes only when GitHub reports it as conflicting, or when the parent merges and the child is retargeted.
+- **Reordering.** The members of a stack that has started (an issue left Todo or has a pull request) can't be reordered.
+
 ## No new runs while usage ≥ limit
 
 While the highest Claude usage percent (session or week) is at or above the usage limit (General settings, 80% by default), no new agent run starts. Manual starts from a card menu wait too. Running agents are never stopped. Unknown usage never blocks. Runs resume when usage drops below the limit or resets.
