@@ -1179,6 +1179,9 @@ extension PipelineDriver {
             \(task?.logDescription ?? "none", privacy: .public)
             """
         )
+        if run.role == .triage {
+            await markReadyIfUnblocked(number, in: repository)
+        }
         switch task {
         case .triageComment(let commentID):
             await applyDecision(
@@ -1199,6 +1202,47 @@ extension PipelineDriver {
         default:
             break
         }
+    }
+
+    /// Safeguard after a succeeded Triage run: an open issue whose analysis
+    /// has no blocking question, and that is neither `blocked` nor `ready`,
+    /// gets `ready`, so it cannot be stranded when the agent forgot the label.
+    private func markReadyIfUnblocked(
+        _ number: Int,
+        in repository: Repository
+    ) async {
+        do {
+            let page = try await github.issues(in: repository, etag: nil)
+            if let fresh = page.issues?.first(where: { $0.number == number }) {
+                updateIssue(number, in: repository) {
+                    $0.labels = fresh.labels
+                    $0.body = fresh.body
+                }
+            }
+        } catch {
+            logger.error(
+                """
+                Refresh before ready check failed: \
+                \(error.localizedDescription, privacy: .public)
+                """
+            )
+            return
+        }
+        guard
+            let issue = issue(number, in: repository),
+            !issue.isBlocked,
+            !issue.isReady,
+            AnalysisBlocking.isUnblocked(body: issue.body)
+        else { return }
+        logger.info(
+            """
+            Adding ready to #\(number, privacy: .public): analysis unblocked
+            """
+        )
+        await execute(
+            .addLabel(issue: number, IssueLabel.ready),
+            in: repository
+        )
     }
 
     /// Posts `PM-REPLY` lines as thread replies. Only ids the run was

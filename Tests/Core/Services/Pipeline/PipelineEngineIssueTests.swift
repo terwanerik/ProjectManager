@@ -114,6 +114,14 @@ struct PipelineEngineIssueTests {
         )
     }
 
+    @Test func answeredIssueIsPickedUpOnceReadyAndUnblocked() {
+        let issue = F.issue(1, status: .todo, labels: ["ready"])
+        let starts = F.actions(F.snapshot(issues: [issue])).filter {
+            if case .startAgent(.code, _, _) = $0 { true } else { false }
+        }
+        #expect(starts.count == 1)
+    }
+
     @Test func blockedTodoDoesNotStart() {
         let issue = F.issue(1, status: .todo, labels: ["ready", "blocked"])
         #expect(F.actions(F.snapshot(issues: [issue])).isEmpty)

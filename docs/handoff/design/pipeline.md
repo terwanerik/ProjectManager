@@ -22,7 +22,7 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 
 ## The relay
 
-1. **New issue** → Triage writes an analysis into the issue (original text stays on top), sets the type, adds `ready`. If it has a blocking question, it asks and adds `blocked`.
+1. **New issue** → Triage writes an analysis into the issue (original text stays on top), sets the type, adds `ready`. If it has a blocking question, it asks and adds `blocked`; once you answer it, Triage removes `blocked` and adds `ready`.
 2. **You move it to Todo.** A Todo issue without `ready` is triaged first.
 3. **Code** takes a stalled In progress issue (no active run, no pull request) first, then the top Todo issue. It sets In progress and works on a branch.
 4. **Build, then Test** run as subagents of the Code agent, locally in its worktree, with the commands from the repository's settings. Code fixes what they report until both pass, then opens the pull request ready for review. Its `PM-STAGE: <role> running|passed|failed` lines drive the Build and Test stages on the board.
