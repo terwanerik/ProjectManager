@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 
@@ -8,16 +9,26 @@ public protocol MenuBarViewModel: AnyObject, Observable {
     var emptyText: String { get }
     var pauseTitle: String { get }
     var openTitle: String { get }
+    var quitTitle: String { get }
     var attentionLabel: String { get }
     func togglePause()
+    func quit()
 }
 
 @Observable
 public final class DefaultMenuBarViewModel: MenuBarViewModel {
     private let workspace: Workspace
+    private let terminate: @MainActor () -> Void
 
-    public init(workspace: Workspace) {
+    /// `terminate` runs the app's quit path, which waits for `shutDown()`.
+    public init(
+        workspace: Workspace,
+        terminate: @escaping @MainActor () -> Void = {
+            NSApplication.shared.terminate(nil)
+        }
+    ) {
         self.workspace = workspace
+        self.terminate = terminate
     }
 
     public var runRows: [MenuBarRow] {
@@ -78,6 +89,13 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
         )
     }
 
+    public var quitTitle: String {
+        String(
+            localized: "MenuBar.Quit",
+            defaultValue: "Quit Project Manager"
+        )
+    }
+
     public var attentionLabel: String {
         String(
             localized: "MenuBar.Attention",
@@ -87,6 +105,10 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
 
     public func togglePause() {
         workspace.isPaused.toggle()
+    }
+
+    public func quit() {
+        terminate()
     }
 
     private func heading(_ role: AgentRole, _ issue: Int?) -> String {
@@ -106,8 +128,10 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
     public let emptyText = "No agents running"
     public var pauseTitle = "Pause all"
     public let openTitle = "Open Project Manager"
+    public let quitTitle = "Quit Project Manager"
     public let attentionLabel = "Needs your answer"
     public private(set) var pauseCount = 0
+    public private(set) var quitCount = 0
 
     public init(
         runRows: [MenuBarRow] = [],
@@ -118,4 +142,6 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
     }
 
     public func togglePause() { pauseCount += 1 }
+
+    public func quit() { quitCount += 1 }
 }

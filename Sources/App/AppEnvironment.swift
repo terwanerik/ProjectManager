@@ -19,6 +19,7 @@ public final class AppEnvironment {
     public let localRepositories: any LocalRepositoryService
     public let setupService: any SetupService
     public let updates: any UpdateService
+    public let dockVisibility: any DockVisibilityService
     public let paths: AppPaths
     public let sync: GitHubSync
     public let driver: PipelineDriver
@@ -50,6 +51,7 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        dockVisibility: any DockVisibilityService,
         paths: AppPaths,
         sync: GitHubSync,
         driver: PipelineDriver,
@@ -72,6 +74,7 @@ public final class AppEnvironment {
         self.localRepositories = localRepositories
         self.setupService = setupService
         self.updates = updates
+        self.dockVisibility = dockVisibility
         self.paths = paths
         self.sync = sync
         self.driver = driver
@@ -109,6 +112,7 @@ public final class AppEnvironment {
             localRepositories: MockLocalRepositoryService(),
             setupService: MockSetupService(),
             updates: MockUpdateService(),
+            dockVisibility: MockDockVisibilityService(),
             paths: .standard,
             locator: nil,
             isLive: false
@@ -166,6 +170,7 @@ public final class AppEnvironment {
                 locator: locator
             ),
             updates: DefaultUpdateService(),
+            dockVisibility: DefaultDockVisibilityService(),
             paths: paths,
             locator: locator,
             isLive: true
@@ -283,6 +288,7 @@ public final class AppEnvironment {
         localRepositories: any LocalRepositoryService,
         setupService: any SetupService,
         updates: any UpdateService,
+        dockVisibility: any DockVisibilityService,
         paths: AppPaths,
         locator: DefaultExecutableLocator?,
         isLive: Bool
@@ -316,6 +322,7 @@ public final class AppEnvironment {
             localRepositories: localRepositories,
             setupService: setupService,
             updates: updates,
+            dockVisibility: dockVisibility,
             paths: paths,
             sync: sync,
             driver: driver,

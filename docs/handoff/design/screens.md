@@ -14,7 +14,7 @@
 | Coordinator | Scrolling transcript and a composer with `.glassEffect()`. Replies render as markdown; tool output is a monospace block with `+`/`-` line colours |
 | Repository settings | `Form` with `.formStyle(.grouped)` |
 | App settings (⌘,) | `Settings` scene: GitHub account, Claude Code path, Rex, notifications |
-| Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions |
+| Background | `MenuBarExtra`, `SMAppService` login item, user notifications, Dock badge for questions. Menu-bar-only mode: with no window open the Dock icon is hidden (and the Dock badge with it); it returns when a window opens. The panel has a Quit button |
 
 ## Menu bar and keys
 

@@ -42,6 +42,8 @@ public struct MenuBarPanel<Model: MenuBarViewModel>: View {
                 Button(viewModel.pauseTitle, action: viewModel.togglePause)
                 Button(viewModel.openTitle, action: openApp)
                     .buttonStyle(.borderedProminent)
+                Spacer()
+                Button(viewModel.quitTitle, action: viewModel.quit)
             }
         }
         .padding(Padding.s)

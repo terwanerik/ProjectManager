@@ -9,10 +9,22 @@ import SwiftUI
 public final class QuitHandler: NSObject, NSApplicationDelegate {
     public var onLaunch: (() async -> Void)?
     public var onQuit: (() async -> Void)?
+    public var onReopen: (() -> Void)?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         guard let onLaunch else { return }
         Task { await onLaunch() }
+    }
+
+    /// A Finder or Dock relaunch with no window open: show one. Returns
+    /// whether AppKit should do its default reopen.
+    public func applicationShouldHandleReopen(
+        _ sender: NSApplication,
+        hasVisibleWindows flag: Bool
+    ) -> Bool {
+        guard !flag, let onReopen else { return true }
+        onReopen()
+        return false
     }
 
     public func applicationShouldTerminate(
@@ -58,8 +70,10 @@ public struct ProjectManagerApp: App {
     }
 
     public var body: some Scene {
+        let _ = installReopenHandler()
         WindowGroup(for: WindowTarget.self) { $target in
             WindowRootView(environment: environment, target: target)
+                .tracksWindowPresence(environment.dockVisibility, id: "main")
                 .frame(minWidth: 960, minHeight: 600)
                 .task {
                     await environment.start()
@@ -80,11 +94,16 @@ public struct ProjectManagerApp: App {
             id: "setup"
         ) {
             FeatureViews.setupWindow(environment: environment)
+                .tracksWindowPresence(environment.dockVisibility, id: "setup")
         }
         .windowResizability(.contentSize)
 
         Settings {
             FeatureViews.appSettings(environment: environment)
+                .tracksWindowPresence(
+                    environment.dockVisibility,
+                    id: "settings"
+                )
         }
 
         MenuBarExtra {
@@ -93,9 +112,13 @@ public struct ProjectManagerApp: App {
                     workspace: environment.workspace
                 ),
                 openRepository: {
+                    environment.dockVisibility.activateForWindow()
                     openWindow(value: WindowTarget.repository(id: $0))
                 },
-                openApp: { openWindow(value: WindowTarget.repositories) }
+                openApp: {
+                    environment.dockVisibility.activateForWindow()
+                    openWindow(value: WindowTarget.repositories)
+                }
             )
         } label: {
             Image(glyph: .app)
@@ -107,5 +130,14 @@ public struct ProjectManagerApp: App {
                 )
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private func installReopenHandler() {
+        let environment = environment
+        let openWindow = openWindow
+        quitHandler.onReopen = {
+            environment.dockVisibility.activateForWindow()
+            openWindow(value: WindowTarget.repositories)
+        }
     }
 }
