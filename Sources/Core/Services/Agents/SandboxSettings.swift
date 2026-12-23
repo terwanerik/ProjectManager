@@ -4,7 +4,15 @@ import Foundation
 nonisolated public struct SandboxSettings: Sendable {
     /// dontAsk mode denies everything not allowed; deny rules still win.
     public static let allowRules = [
-        "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"
+        "Bash", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch",
+        // The canvas (claude.ai artifacts) connector: agents publish there.
+        "mcp__claude-artifacts"
+    ]
+
+    /// Background jobs stage files in their job folder or /tmp before
+    /// publishing.
+    public static let scratchDirectories = [
+        "~/.claude/jobs", "/tmp", "/private/tmp"
     ]
 
     public static let denyRules = [
@@ -35,7 +43,8 @@ nonisolated public struct SandboxSettings: Sendable {
         "Bash(open *)",
         "Bash(osascript *)",
         "Bash(mdfind*)",
-        "Bash(mdls*)"
+        "Bash(mdls*)",
+        "mcp__claude-artifacts__delete_artifact"
     ]
 
     public init() {}
@@ -44,7 +53,8 @@ nonisolated public struct SandboxSettings: Sendable {
         let settings: [String: Any] = [
             "permissions": [
                 "allow": Self.allowRules,
-                "deny": Self.denyRules
+                "deny": Self.denyRules,
+                "additionalDirectories": Self.scratchDirectories
             ]
         ]
         return try JSONSerialization.data(
