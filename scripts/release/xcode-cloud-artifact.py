@@ -2,7 +2,7 @@
 """Wait for the Xcode Cloud build of a commit and download its notarized app.
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY, XCODE_CLOUD_PRODUCT_ID,
-GITHUB_SHA, RELEASE_TAG. Usage: xcode-cloud-artifact.py <out.zip>
+RELEASE_SHA, RELEASE_TAG. Usage: xcode-cloud-artifact.py <out.zip>
 """
 import base64
 import json
@@ -78,7 +78,8 @@ def get_json(path):
 def main():
     out = sys.argv[1]
     product = os.environ["XCODE_CLOUD_PRODUCT_ID"]
-    sha = os.environ["GITHUB_SHA"]
+    # GitHub does not let a workflow override GITHUB_SHA (the commit the workflow ran from, not the tag's).
+    sha = os.environ["RELEASE_SHA"]
     tag = os.environ["RELEASE_TAG"]
 
     deadline = time.time() + TIMEOUT_SECONDS
