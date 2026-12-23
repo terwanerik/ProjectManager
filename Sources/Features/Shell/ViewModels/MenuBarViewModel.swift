@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import OSLog
@@ -9,6 +10,7 @@ public protocol MenuBarViewModel: AnyObject, Observable {
     var emptyText: String { get }
     var pauseTitle: String { get }
     var openTitle: String { get }
+    var quitTitle: String { get }
     var attentionLabel: String { get }
     /// The highest usage percent as 0 to 1; nil until usage is known.
     var usageFraction: Double? { get }
@@ -21,6 +23,7 @@ public protocol MenuBarViewModel: AnyObject, Observable {
     var overrideTitle: String { get }
     var isOverrideActive: Bool { get }
     func togglePause()
+    func quit()
     func toggleOverride()
 }
 
@@ -28,17 +31,23 @@ public protocol MenuBarViewModel: AnyObject, Observable {
 public final class DefaultMenuBarViewModel: MenuBarViewModel {
     private let workspace: Workspace
     private let settingsStore: (any SettingsStore)?
+    private let terminate: @MainActor () -> Void
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "MenuBar"
     )
 
+    /// `terminate` runs the app's quit path, which waits for `shutDown()`.
     public init(
         workspace: Workspace,
-        settingsStore: (any SettingsStore)? = nil
+        settingsStore: (any SettingsStore)? = nil,
+        terminate: @escaping @MainActor () -> Void = {
+            NSApplication.shared.terminate(nil)
+        }
     ) {
         self.workspace = workspace
         self.settingsStore = settingsStore
+        self.terminate = terminate
     }
 
     public var runRows: [MenuBarRow] {
@@ -99,6 +108,13 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
         )
     }
 
+    public var quitTitle: String {
+        String(
+            localized: "MenuBar.Quit",
+            defaultValue: "Quit Project Manager"
+        )
+    }
+
     public var attentionLabel: String {
         String(
             localized: "MenuBar.Attention",
@@ -108,6 +124,10 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
 
     public func togglePause() {
         workspace.isPaused.toggle()
+    }
+
+    public func quit() {
+        terminate()
     }
 
     public var usageFraction: Double? {
@@ -239,8 +259,10 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
     public let emptyText = "No agents running"
     public var pauseTitle = "Pause all"
     public let openTitle = "Open Project Manager"
+    public let quitTitle = "Quit Project Manager"
     public let attentionLabel = "Needs your answer"
     public private(set) var pauseCount = 0
+    public private(set) var quitCount = 0
     public var usageFraction: Double?
     public var limitFraction = 0.8
     public var isOverLimit = false
@@ -275,5 +297,6 @@ public final class MockMenuBarViewModel: MenuBarViewModel {
 
     public func togglePause() { pauseCount += 1 }
 
+    public func quit() { quitCount += 1 }
     public func toggleOverride() { overrideToggleCount += 1 }
 }
