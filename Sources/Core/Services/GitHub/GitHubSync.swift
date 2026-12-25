@@ -159,21 +159,32 @@ public final class GitHubSync: IssueSyncService {
                 in: repository
             )
         }
+        // A comment posted here may not be in the fetch yet; keep it and
+        // fetch that issue again next poll.
+        var pending: Set<Int> = []
         for (number, comments) in fetched {
-            workspace.comments[id, default: [:]][number] = comments
+            let merged = CommentMerge.merge(
+                local: workspace.comments[id]?[number] ?? [],
+                fetched: comments
+            )
+            workspace.comments[id, default: [:]][number] = merged.comments
+            if merged.hasPending { pending.insert(number) }
         }
         commentsFetchedFor[id] = Dictionary(
-            issues.map { ($0.number, $0.updatedAt) },
+            issues.filter { !pending.contains($0.number) }
+                .map { ($0.number, $0.updatedAt) },
             uniquingKeysWith: { first, _ in first }
         )
         logger.debug(
             """
             Issues for \(id, privacy: .public): \
             \(issues.count, privacy: .public), fetched comments for \
-            \(fetched.count, privacy: .public)
+            \(fetched.count, privacy: .public), pending \
+            \(pending.count, privacy: .public)
             """
         )
-        etags[id] = page.etag
+        // Without an etag the next poll lists the issues again.
+        etags[id] = pending.isEmpty ? page.etag : nil
         workspace.syncedRepositories.insert(id)
         workspace.syncErrors[id] = nil
     }

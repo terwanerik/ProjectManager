@@ -463,6 +463,7 @@ public actor DefaultGitHubService: GitHubService {
         }
         let token = try await tokens.token()
         var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpMethod = method
         request.setValue(
             "Bearer \(token)",

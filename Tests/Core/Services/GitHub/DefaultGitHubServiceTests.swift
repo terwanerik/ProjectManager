@@ -91,6 +91,15 @@ struct DefaultGitHubServiceTests {
             == "application/vnd.github+json")
     }
 
+    @Test func requestsIgnoreTheLocalCache() async throws {
+        let (service, http) = service { _ in
+            MockHTTPClient.response(body: #"{"login":"me"}"#)
+        }
+        _ = try await service.currentUser()
+        let request = try #require(await http.requests.first)
+        #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+    }
+
     @Test func repositoryFetchesByIDAndDecodes() async throws {
         let json = """
         {"full_name":"o/r","name":"r","owner":{"login":"o"},

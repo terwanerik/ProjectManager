@@ -9,8 +9,16 @@ nonisolated public protocol HTTPClient: Sendable {
 nonisolated public struct DefaultHTTPClient: HTTPClient {
     private let session: URLSession
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = DefaultHTTPClient.makeSession()) {
         self.session = session
+    }
+
+    /// An ephemeral session without a cache, so polls always hit GitHub.
+    public static func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
     }
 
     public func send(

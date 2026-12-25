@@ -166,6 +166,71 @@ struct GitHubSyncTests {
         #expect(workspace.comments[repo.id]?[1] == [comment])
     }
 
+    @Test func postedCommentSurvivesStaleFetchAndRetries() async {
+        let old = Comment(
+            id: 1,
+            issueNumber: 1,
+            author: "me",
+            body: "old",
+            createdAt: Date(timeIntervalSince1970: 100)
+        )
+        let posted = Comment(
+            id: 2,
+            issueNumber: 1,
+            author: "me",
+            body: "posted",
+            createdAt: Date(timeIntervalSince1970: 200)
+        )
+        let github = MockGitHubService(
+            issues: [repo.id: [issue(1)]],
+            comments: [repo.id: [1: [old]]]
+        )
+        let workspace = Workspace()
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refresh(repo)
+        workspace.comments[repo.id]?[1]?.append(posted)
+        var updated = issue(1)
+        updated.updatedAt = Date(timeIntervalSince1970: 2000)
+        await github.setIssues([updated], for: repo.id)
+        await sync.refresh(repo)
+        #expect(workspace.comments[repo.id]?[1] == [old, posted])
+        await sync.refresh(repo)
+        let calls = await github.calls.filter { $0.hasPrefix("comments") }
+        #expect(calls.count == 3)
+        await github.setComments([1: [old, posted]], for: repo.id)
+        await sync.refresh(repo)
+        #expect(workspace.comments[repo.id]?[1] == [old, posted])
+        await sync.refresh(repo)
+        let after = await github.calls.filter { $0.hasPrefix("comments") }
+        #expect(after.count == 4)
+    }
+
+    @Test func localCommentOlderThanFetchedIsRemoved() async {
+        let kept = Comment(
+            id: 2,
+            issueNumber: 1,
+            author: "me",
+            body: "kept",
+            createdAt: Date(timeIntervalSince1970: 200)
+        )
+        let deleted = Comment(
+            id: 1,
+            issueNumber: 1,
+            author: "me",
+            body: "deleted",
+            createdAt: Date(timeIntervalSince1970: 100)
+        )
+        let github = MockGitHubService(
+            issues: [repo.id: [issue(1)]],
+            comments: [repo.id: [1: [kept]]]
+        )
+        let workspace = Workspace()
+        workspace.comments[repo.id] = [1: [deleted]]
+        let sync = GitHubSync(workspace: workspace, github: github)
+        await sync.refresh(repo)
+        #expect(workspace.comments[repo.id]?[1] == [kept])
+    }
+
     @Test func collaboratorsFetchedOncePerInterval() async {
         let github = MockGitHubService()
         let sync = GitHubSync(workspace: Workspace(), github: github)
