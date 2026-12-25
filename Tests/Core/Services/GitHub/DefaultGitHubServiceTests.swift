@@ -358,6 +358,92 @@ struct DefaultGitHubServiceTests {
         #expect((object as? [String: String]) == ["body": "Done"])
     }
 
+    private nonisolated static func commentJSON(_ ids: [Int]) -> String {
+        let items = ids.map {
+            """
+            {"id":\($0),"user":{"login":"me"},"body":"c\($0)",
+             "created_at":"2026-12-16T10:00:00Z"}
+            """
+        }
+        return "[" + items.joined(separator: ",") + "]"
+    }
+
+    @Test func commentsFollowLinkPagination() async throws {
+        let page2 = "https://api.github.com/repos/o/r/issues/1/comments"
+            + "?per_page=100&page=2"
+        let (service, http) = service { request throws(GitHubError) in
+            if request.url?.query?.contains("page=2") == true {
+                return MockHTTPClient.response(
+                    body: Self.commentJSON([3])
+                )
+            }
+            return MockHTTPClient.response(
+                body: Self.commentJSON([1, 2]),
+                headers: [
+                    "Link": "<\(page2)>; rel=\"next\", "
+                        + "<\(page2)>; rel=\"last\""
+                ]
+            )
+        }
+        let comments = try await service.comments(on: 1, in: repo)
+        #expect(comments.map(\.id) == [1, 2, 3])
+        let requests = await http.requests
+        #expect(requests.count == 2)
+        #expect(requests[1].url?.absoluteString == page2)
+        #expect(
+            requests[1].value(forHTTPHeaderField: "Authorization")
+                == "Bearer tok-123"
+        )
+    }
+
+    @Test func commentsSinglePageMakesOneRequest() async throws {
+        let (service, http) = service { _ in
+            MockHTTPClient.response(body: Self.commentJSON([1]))
+        }
+        let comments = try await service.comments(on: 1, in: repo)
+        #expect(comments.count == 1)
+        #expect(await http.requests.count == 1)
+    }
+
+    @Test func paginationRefusesForeignHost() async throws {
+        let (service, http) = service { _ in
+            MockHTTPClient.response(
+                body: Self.commentJSON([1]),
+                headers: [
+                    "Link": "<https://evil.example/x?page=2>; rel=\"next\""
+                ]
+            )
+        }
+        await #expect(throws: GitHubError.self) {
+            _ = try await service.comments(on: 1, in: repo)
+        }
+        #expect(await http.requests.count == 1)
+    }
+
+    @Test func nextPageURLParsesLinkHeader() throws {
+        func response(_ link: String?) -> HTTPURLResponse {
+            let headers = link.map { ["Link": $0] } ?? [:]
+            return MockHTTPClient.response(headers: headers).1
+        }
+        #expect(
+            DefaultGitHubService.nextPageURL(
+                from: response(
+                    "<https://api.github.com/a?page=1>; rel=\"prev\", "
+                        + "<https://api.github.com/a?page=9>; rel=\"last\""
+                )
+            ) == nil
+        )
+        #expect(
+            DefaultGitHubService.nextPageURL(
+                from: response(
+                    "<https://api.github.com/a?page=1>; rel=\"prev\", "
+                        + "<https://api.github.com/a?page=3>; rel=\"next\""
+                )
+            )?.absoluteString == "https://api.github.com/a?page=3"
+        )
+        #expect(DefaultGitHubService.nextPageURL(from: response(nil)) == nil)
+    }
+
     @Test func errorsNeverContainTheToken() {
         let errors: [GitHubError] = [
             .notSignedIn, .offline, .notFound, .statusUnavailable,
