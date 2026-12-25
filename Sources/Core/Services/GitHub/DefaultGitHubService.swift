@@ -399,6 +399,7 @@ public actor DefaultGitHubService: GitHubService {
             throw .notFound
         }
         var request = URLRequest(url: url)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.httpMethod = method
         request.setValue(
             "Bearer \(token)",
