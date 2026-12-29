@@ -15,9 +15,9 @@ private func verify(_ file: String) async throws {
 	try await Shotty.verifyPreviews(
 		inModule: "ProjectManager",
 		files: [file],
-		testName: "allPreviewsMatchReferences",
 		accuracy: 1.0,
-		pixelTolerance: 8
+		pixelTolerance: 8,
+		testName: "allPreviewsMatchReferences"
 	)
 }
 
