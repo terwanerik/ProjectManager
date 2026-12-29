@@ -211,6 +211,27 @@ struct BoardViewModelTests {
         )
     }
 
+    @Test func blockedIssueShowsNeedsOnlyWhileAnAgentCommentIsLast() {
+        let (viewModel, workspace, _) = make(
+            issues: [issue(1, .inProgress, labels: ["blocked"])]
+        )
+        func comment(_ id: Int, _ body: String) -> ProjectManager.Comment {
+            ProjectManager.Comment(
+                id: id,
+                issueNumber: 1,
+                author: "me",
+                body: body,
+                createdAt: Date(timeIntervalSince1970: TimeInterval(id))
+            )
+        }
+        workspace.comments[repo.id] = [
+            1: [comment(1, "🤖 Question?"), comment(2, "Answer")]
+        ]
+        #expect(card(viewModel, 1)?.footer != .needs(viewModel.text.needsYou))
+        workspace.comments[repo.id] = [1: [comment(3, "🤖 Again?")]]
+        #expect(card(viewModel, 1)?.footer == .needs(viewModel.text.needsYou))
+    }
+
     @Test func footerPriorityIsNeedsThenRoleThenNote() {
         let (viewModel, _, _) = make(
             issues: [

@@ -85,21 +85,22 @@ nonisolated public struct PromptBuilder: Sendable {
             """
         case .triageComment(let commentID):
             """
-            Comment \(commentID) is new. If the issue is labelled \
-            `\(IssueLabel.blocked)` and the comment answers its question, \
-            fold the answer into the `## Analysis` section (update \
-            **Plan** and set **Blocking:** to none), remove the \
-            `\(IssueLabel.blocked)` label, add the label \
+            Comment \(commentID) is new. The app has already removed the \
+            `\(IssueLabel.blocked)` label, because your reply counts as the \
+            answer to whatever was open. If the comment resolves what was \
+            open, fold it into the `## Analysis` section (update **Plan** \
+            and set **Blocking:** to none), add the label \
             `\(IssueLabel.ready)` if the issue does not have it yet, and \
             reply in a short comment that you did so. Also add \
             `\(IssueLabel.ready)` when **Blocking:** is already none and \
-            the label is missing; then decide as below. Decide what it needs: a \
-            reply from the Comment agent or a change from the Code agent. \
-            Put the decision and a short reason in your final answer. End \
-            your reply with exactly one line: `PM-DECISION: answer` or \
-            `PM-DECISION: code`. If you cannot decide, ask in a comment \
-            and add the label \
-            `\(IssueLabel.blocked)`.
+            the label is missing; then decide as below. Decide what it \
+            needs: a reply from the Comment agent or a change from the Code \
+            agent. Put the decision and a short reason in your final \
+            answer. End your reply with exactly one line: \
+            `PM-DECISION: answer` or `PM-DECISION: code`. If the comment \
+            does not resolve it and you still cannot decide or proceed, ask \
+            in a comment and add the label \
+            `\(IssueLabel.blocked)` again.
             """
         case .code(let brief, _, let stackBase):
             Self.codeInstructions(

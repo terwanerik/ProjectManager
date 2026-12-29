@@ -42,6 +42,51 @@ struct PipelineEngineFeedbackTests {
         )
     }
 
+    private var blockedIssue: ProjectManager.Issue {
+        F.issue(1, status: .inReview, labels: ["blocked"])
+    }
+
+    @Test func humanFeedbackOnBlockedIssueRemovesTheLabelThenCodes() {
+        let item = F.comment(10, path: "A.swift")
+        #expect(
+            F.actions(snapshot([item], issue: blockedIssue))
+                == [
+                    .removeLabel(issue: 1, "blocked"),
+                    .setStatus(issue: 1, .inProgress),
+                    .startAgent(
+                        .code,
+                        issue: 1,
+                        task: .prFeedback(
+                            pullRequest: 5,
+                            baseBranch: "main",
+                            commentIDs: [10]
+                        )
+                    )
+                ]
+        )
+    }
+
+    @Test func agentFeedbackOnBlockedIssueStartsNothing() {
+        let marker = AgentMarker(role: .code, runID: UUID())
+        let item = F.comment(10, body: marker.stamp("Done"), path: "A.swift")
+        #expect(
+            F.actions(snapshot([item], issue: blockedIssue))
+                == [.markProcessed(commentID: 10)]
+        )
+    }
+
+    @Test func blockedIssueAtTheAttemptLimitKeepsTheLabel() {
+        let runs = (0..<3).map { _ in F.run(.code, .failed, age: -100) }
+        let actions = F.actions(
+            snapshot(
+                [F.comment(10, path: "A.swift")],
+                issue: blockedIssue,
+                runs: runs
+            )
+        )
+        #expect(actions.isEmpty)
+    }
+
     @Test func olderCodeRunsDoNotStopNewFeedback() {
         let runs = (0..<3).map { _ in F.run(.code, .succeeded, age: 1000) }
         let actions = F.actions(

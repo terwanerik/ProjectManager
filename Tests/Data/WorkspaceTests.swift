@@ -144,9 +144,9 @@ struct WorkspaceTests {
 
     @Test func demoDataHasBlockedIssuesAndActiveRuns() {
         let workspace = DemoData.workspace()
-        #expect(workspace.blockedCount > 0)
+        #expect(workspace.needsYouCount > 0)
         #expect(
-            !workspace.blockedIssues(in: DemoData.fieldnote.id).isEmpty
+            !workspace.issuesNeedingYou(in: DemoData.fieldnote.id).isEmpty
         )
         #expect(workspace.activeRuns(in: DemoData.fieldnote.id).count == 3)
     }
@@ -175,11 +175,11 @@ struct WorkspaceTests {
                 ]
             ]
         )
-        #expect(workspace.blockedIssues(in: repo).map(\.number) == [1, 4])
-        #expect(workspace.blockedIssues(in: "other").isEmpty)
+        #expect(workspace.issuesNeedingYou(in: repo).map(\.number) == [1, 4])
+        #expect(workspace.issuesNeedingYou(in: "other").isEmpty)
     }
 
-    @Test func blockedCountSumsAllRepositories() {
+    @Test func needsYouCountSumsAllRepositories() {
         let other = "o/other"
         let second = issue(9, labels: ["blocked"], in: other)
         let workspace = Workspace(
@@ -189,8 +189,71 @@ struct WorkspaceTests {
                 other: [second]
             ]
         )
-        #expect(workspace.blockedCount == 2)
-        #expect(Workspace().blockedCount == 0)
+        #expect(workspace.needsYouCount == 2)
+        #expect(Workspace().needsYouCount == 0)
+    }
+
+    private func needsYouWorkspace(
+        _ issue: ProjectManager.Issue,
+        comments: [ProjectManager.Comment]
+    ) -> Workspace {
+        Workspace(
+            repositories: [repository(repo)],
+            issues: [repo: [issue]],
+            comments: [repo: [issue.number: comments]]
+        )
+    }
+
+    private func comment(
+        _ id: Int,
+        _ body: String
+    ) -> ProjectManager.Comment {
+        ProjectManager.Comment(
+            id: id,
+            issueNumber: 1,
+            author: "me",
+            body: body,
+            createdAt: Date(timeIntervalSince1970: TimeInterval(id))
+        )
+    }
+
+    @Test func needsYouWhenBlockedWithoutComments() {
+        let blocked = issue(1, labels: ["blocked"])
+        let workspace = needsYouWorkspace(blocked, comments: [])
+        #expect(workspace.needsYou(blocked))
+    }
+
+    @Test func needsYouWhenLatestCommentIsFromAnAgent() {
+        let blocked = issue(1, labels: ["blocked"])
+        let marker = AgentMarker(role: .code, runID: UUID())
+        let workspace = needsYouWorkspace(
+            blocked,
+            comments: [comment(1, "Hi"), comment(2, "🤖 Question?")]
+        )
+        #expect(workspace.needsYou(blocked))
+        let stamped = needsYouWorkspace(
+            blocked,
+            comments: [comment(1, "Hi"), comment(2, marker.stamp("Done"))]
+        )
+        #expect(stamped.needsYou(blocked))
+    }
+
+    @Test func doesNotNeedYouWhenLatestCommentIsHuman() {
+        let blocked = issue(1, labels: ["blocked"])
+        let workspace = needsYouWorkspace(
+            blocked,
+            comments: [comment(1, "🤖 Question?"), comment(2, "Answer")]
+        )
+        #expect(!workspace.needsYou(blocked))
+        #expect(workspace.issuesNeedingYou(in: repo).isEmpty)
+        #expect(workspace.needsYouCount == 0)
+    }
+
+    @Test func doesNotNeedYouWhenNotBlockedOrClosed() {
+        let plain = issue(1, labels: ["ready"])
+        #expect(!needsYouWorkspace(plain, comments: []).needsYou(plain))
+        let closed = issue(1, status: .done, labels: ["blocked"])
+        #expect(!needsYouWorkspace(closed, comments: []).needsYou(closed))
     }
 
     // MARK: Usage limit

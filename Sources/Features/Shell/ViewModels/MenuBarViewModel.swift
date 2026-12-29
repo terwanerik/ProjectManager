@@ -68,7 +68,7 @@ public final class DefaultMenuBarViewModel: MenuBarViewModel {
 
     public var blockedRows: [MenuBarRow] {
         workspace.repositories.flatMap { repository in
-            workspace.blockedIssues(in: repository.id).map { issue in
+            workspace.issuesNeedingYou(in: repository.id).map { issue in
                 MenuBarRow(
                     id: "blocked-\(repository.id)-\(issue.number)",
                     role: blockedRole(issue, in: repository.id),

@@ -26,6 +26,7 @@ public struct WindowTabbing: NSViewRepresentable {
 public final class TabbingHostView: NSView {
     public var title = ""
     public var needsAttention = false
+    private var shownAttention: Bool?
 
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -37,12 +38,19 @@ public final class TabbingHostView: NSView {
         window.tabbingMode = .preferred
         window.tabbingIdentifier = "pm"
         window.tab.title = title
+        guard shownAttention != needsAttention else { return }
+        shownAttention = needsAttention
         window.tab.accessoryView = needsAttention ? Self.dot() : nil
     }
 
-    private static func dot() -> NSView {
+    public static func dot() -> NSView {
         let side = Padding.xs
         let view = NSView(frame: NSRect(x: 0, y: 0, width: side, height: side))
+        view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            view.widthAnchor.constraint(equalToConstant: side),
+            view.heightAnchor.constraint(equalToConstant: side)
+        ])
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor(Palette.attention).cgColor
         view.layer?.cornerRadius = side / 2
