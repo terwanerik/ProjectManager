@@ -5,8 +5,8 @@ extension DemoData {
         let messages: [(MessageAuthor, String)] = [
             (.you, "Run tests only when the build passes, and use Haiku "
                 + "for comments."),
-            (.coordinator, "Comments already use Haiku 5.5. Test starts on "
-                + "every push today. This is the change for Fieldnote:"),
+            (.coordinator, "Comments already use Haiku (latest). Test starts "
+                + "on every push today. This is the change for Fieldnote:"),
             (.tool, "- test.after: push\n+ test.after: build-passed"),
             (.you, "What is waiting on me?"),
             (.coordinator, """

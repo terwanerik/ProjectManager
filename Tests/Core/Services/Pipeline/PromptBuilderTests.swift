@@ -36,6 +36,21 @@ struct PromptBuilderTests {
         return settings
     }
 
+    @Test func pinnedModelsAreSpelledAsTheirFamilyForSubagents() {
+        var settings = configured
+        settings.models[.build] = .haiku5_5
+        settings.models[.test] = .sonnet5_6
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            settings: settings
+        )
+        #expect(text.contains("(model: haiku)"))
+        #expect(text.contains("(model: sonnet)"))
+        #expect(!text.contains("claude-haiku-5-5"))
+        #expect(!text.contains("claude-sonnet-5-6"))
+    }
+
     @Test func codePromptVerifiesLocallyWithSubagents() {
         let text = prompt(
             .code,

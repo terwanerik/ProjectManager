@@ -124,8 +124,12 @@ private struct ModelsSection<Model: RepositorySettingsViewModel>: View {
                         set: { viewModel.settings.models[role] = $0 }
                     )
                 ) {
-                    ForEach(ModelChoice.allCases, id: \.self) {
-                        Text($0.displayName).tag($0)
+                    ForEach(viewModel.modelGroups) { group in
+                        Section(group.title) {
+                            ForEach(group.choices, id: \.self) {
+                                Text($0.displayName).tag($0)
+                            }
+                        }
                     }
                 } label: {
                     AgentBadge(role: role)

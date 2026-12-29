@@ -30,6 +30,50 @@ struct RepositorySettingsTests {
         #expect(settings.model(for: .code) == .sonnet)
     }
 
+    /// Settings as an older version saved them: the model names are the
+    /// bare family names.
+    private func decode(
+        models: [String: String]
+    ) throws -> RepositorySettings {
+        var object = try #require(
+            JSONSerialization.jsonObject(
+                with: JSONEncoder().encode(
+                    RepositorySettings.defaults(for: "o/r")
+                )
+            ) as? [String: Any]
+        )
+        object["models"] = models
+        return try JSONDecoder().decode(
+            RepositorySettings.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+    }
+
+    @Test func legacyModelNamesStillDecode() throws {
+        let decoded = try decode(models: [
+            "coordinator": "opus",
+            "code": "sonnet",
+            "build": "haiku"
+        ])
+        #expect(decoded.model(for: .coordinator) == .opus)
+        #expect(decoded.model(for: .code) == .sonnet)
+        #expect(decoded.model(for: .build) == .haiku)
+    }
+
+    @Test func rolesWithoutAnEntryUseTheirLatestDefault() throws {
+        let decoded = try decode(models: ["code": "sonnet"])
+        #expect(decoded.model(for: .triage) == AgentRole.triage.defaultModel)
+        #expect(decoded.model(for: .test) == AgentRole.test.defaultModel)
+        #expect(decoded.model(for: .triage).isLatest)
+        #expect(decoded.model(for: .test).isLatest)
+    }
+
+    @Test func everyDefaultModelIsALatestAlias() {
+        for role in AgentRole.allCases {
+            #expect(role.defaultModel.isLatest)
+        }
+    }
+
     @Test func appSettingsFallBackToDefaults() {
         var app = AppSettings.defaults
         #expect(app.settings(for: "x/y").repositoryID == "x/y")

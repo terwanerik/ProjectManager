@@ -8,6 +8,7 @@ struct DefaultAgentRunnerTests {
         issue: Int? = 7,
         in folder: URL,
         resume: Bool = false,
+        model: ModelChoice = .opus,
         timeLimit: Duration = .seconds(60)
     ) -> AgentRunRequest {
         AgentRunRequest(
@@ -16,7 +17,7 @@ struct DefaultAgentRunnerTests {
                 repositoryID: "o/n",
                 issueNumber: issue,
                 role: .code,
-                model: .opus,
+                model: model,
                 state: .queued,
                 sessionID: UUID(),
                 attempt: 1,
@@ -114,12 +115,19 @@ struct DefaultAgentRunnerTests {
         let request = request(in: URL(filePath: "/tmp/x"))
         #expect(DefaultAgentRunner.arguments(for: request) == [
             "--bg", "Do the thing",
-            "--model", "claude-opus-5-5",
+            "--model", "opus",
             "--settings", "/tmp/x/settings.json",
             "--setting-sources", "project,local",
             "--permission-mode", "dontAsk",
             "--name", "o/n#7 \(request.run.role.name)"
         ])
+    }
+
+    @Test func pinnedModelPassesItsFullIDToTheCLI() {
+        let request = request(in: URL(filePath: "/tmp/x"), model: .opus5_6)
+        let arguments = DefaultAgentRunner.arguments(for: request)
+        let index = arguments.firstIndex(of: "--model")
+        #expect(index.map { arguments[$0 + 1] } == "claude-opus-5-6")
     }
 
     @Test func resumeUsesResumeFlag() {

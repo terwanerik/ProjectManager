@@ -164,8 +164,8 @@ nonisolated public struct PromptBuilder: Sendable {
     /// Shared by new work and review feedback.
     private static func verification(settings: RepositorySettings) -> String {
         let (build, test) = commands(settings)
-        let buildModel = settings.model(for: .build).rawValue
-        let testModel = settings.model(for: .test).rawValue
+        let buildModel = settings.model(for: .build).family.rawValue
+        let testModel = settings.model(for: .test).family.rawValue
         return """
             Spawn a Build subagent with the Agent tool \
             (model: \(buildModel)) and give it exactly this job: run \

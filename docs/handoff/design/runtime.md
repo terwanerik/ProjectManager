@@ -23,9 +23,9 @@ Assumption to verify in a spike: reading the transcript file and sending input t
 
 | Agent | Model |
 |---|---|
-| Coordinator, Triage, Test | Sonnet 5.5 |
-| Comment, Build | Haiku 5.5 |
-| Code | Opus 5.5 |
+| Coordinator, Triage, Comment | Opus (latest) |
+| Code | Sonnet (latest) |
+| Build, Test | Haiku (latest) |
 
 ## Coming from a single-repository script
 
