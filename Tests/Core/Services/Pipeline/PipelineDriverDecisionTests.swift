@@ -136,6 +136,18 @@ struct PipelineDriverDecisionTests {
         #expect(roles(rig) == [.triage, .code])
     }
 
+    @Test func longReplyWithCodeDecisionStartsTheCodeAgent() async {
+        let rig = rig(
+            reply: String(repeating: "Change the title. ", count: 40)
+                + "\nPM-DECISION: code",
+            pullRequests: [F.pullRequest(5, isDraft: false)],
+            engine: triageComment
+        )
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(roles(rig) == [.triage, .code])
+    }
+
     private func expectAsked(_ rig: Rig) {
         #expect(roles(rig) == [.triage])
         let posted = rig.workspace.comments[F.repository.id]?[1] ?? []

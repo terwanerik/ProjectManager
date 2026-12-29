@@ -334,6 +334,30 @@ struct DefaultAgentRunnerTests {
         #expect(await process.calls.contains("claude stop ab12cd34"))
     }
 
+    @Test func resultUsesTheFullAssistantText() async {
+        let folder = tempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let request = request(in: folder)
+        let process = process(for: request)
+        await process.setOutput(
+            output(agentsJSON(request, state: "done")),
+            for: Self.agentsKey
+        )
+        let full = String(repeating: "x", count: 500) + "\nPM-DECISION: code"
+        let entries = [
+            LogEntry(id: 0, date: nil, kind: .assistant, text: "xxx…")
+        ]
+        let store = MockLogStore(logs: [Self.realSessionID: entries])
+        await store.setLastAssistantText(full, for: Self.realSessionID)
+        let runner = runner(process, folder: folder, logs: store)
+        let events = await finish(runner, request)
+        guard case .finished(let outcome) = events.last else {
+            Testing.Issue.record("No finished event")
+            return
+        }
+        #expect(outcome.resultText == full)
+    }
+
     @Test func blockedSessionFinishesTheRun() async {
         let folder = tempFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

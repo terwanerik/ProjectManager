@@ -641,7 +641,14 @@ public actor DefaultAgentRunner: AgentRunner {
             )
         }
         follow?.cancel()
-        let text = active[key]?.lastAssistant ?? ""
+        var text = active[key]?.lastAssistant ?? ""
+        if let sessionID,
+           let full = await logs.lastAssistantText(
+               sessionID: sessionID,
+               worktree: request.worktree
+           ) {
+            text = full
+        }
         let entryCount = active[key]?.yielded ?? 0
         if endedOnItsOwn,
            let entry = active[key],
