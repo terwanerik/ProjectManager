@@ -405,6 +405,49 @@ struct DefaultGitHubServiceTests {
         )
     }
 
+    @Test func repositoriesFollowLinkPagination() async throws {
+        func json(_ name: String) -> String {
+            "[{\"full_name\":\"o/\(name)\",\"name\":\"\(name)\","
+                + "\"owner\":{\"login\":\"o\"},\"private\":false,"
+                + "\"default_branch\":\"main\"}]"
+        }
+        let page2 = "https://api.github.com/user/repos"
+            + "?per_page=100&sort=pushed&page=2"
+        let (service, http) = service { request throws(GitHubError) in
+            if request.url?.query?.contains("page=2") == true {
+                return MockHTTPClient.response(body: json("b"))
+            }
+            return MockHTTPClient.response(
+                body: json("a"),
+                headers: ["Link": "<\(page2)>; rel=\"next\""]
+            )
+        }
+        let repositories = try await service.repositories()
+        #expect(repositories.map(\.id) == ["o/a", "o/b"])
+        let requests = await http.requests
+        #expect(requests.count == 2)
+        #expect(requests[1].url?.absoluteString == page2)
+    }
+
+    @Test func collaboratorsFollowLinkPagination() async throws {
+        let page2 = "https://api.github.com/repos/o/r/collaborators"
+            + "?per_page=100&permission=push&page=2"
+        let (service, http) = service { request throws(GitHubError) in
+            if request.url?.query?.contains("page=2") == true {
+                return MockHTTPClient.response(body: "[{\"login\":\"b\"}]")
+            }
+            return MockHTTPClient.response(
+                body: "[{\"login\":\"a\"}]",
+                headers: ["Link": "<\(page2)>; rel=\"next\""]
+            )
+        }
+        let logins = try await service.collaborators(in: repo)
+        #expect(logins == ["a", "b"])
+        let requests = await http.requests
+        #expect(requests.count == 2)
+        #expect(requests[1].url?.absoluteString == page2)
+    }
+
     @Test func commentsSinglePageMakesOneRequest() async throws {
         let (service, http) = service { _ in
             MockHTTPClient.response(body: Self.commentJSON([1]))

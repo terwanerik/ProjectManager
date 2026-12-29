@@ -255,7 +255,7 @@ public final class AppEnvironment {
     }
 
     /// Swaps the placeholders for GitHub's repositories. One that the list
-    /// misses (it holds only the first 100) is fetched on its own.
+    /// misses (no access, or SSO not authorised) is fetched on its own.
     private func loadRepositories() async {
         var byID: [String: Repository] = [:]
         do {
