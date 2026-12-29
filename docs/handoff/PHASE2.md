@@ -384,8 +384,8 @@ Screenshots: ScreenCoordinator-*, ScreenSettings-*.
   with the `rex` instructions.
 - RepositorySettingsView: `Form` `.formStyle(.grouped)`: Polling interval
   picker (1, 5, 15 min), per-agent model `Picker`s (AgentBadge label),
-  attempt limit stepper (1–5), time limit picker (30, 60, 120 min), who can
-  start agents (collaborators / listed users text field), workflow approval
+  attempt limit stepper (1–5), time limit picker (30, 60, 120, 240 min), who
+  can start agents (collaborators / listed users text field), workflow approval
   toggle, publish toggle, runner toggle, Memory section ("Notes for this
   repository" with Reveal and Delete buttons → `AppPaths.memory`),
   pause toggle. Saves through SettingsStore.
