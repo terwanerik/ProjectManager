@@ -310,4 +310,51 @@ struct PromptBuilderTests {
         #expect(!text.contains("--base"))
         #expect(!text.contains("Stacked on"))
     }
+
+    private func expectStartUpToDate(_ text: String, base: String) {
+        #expect(text.contains("run `git fetch origin`"))
+        #expect(
+            text.contains(
+                "`git merge-base --is-ancestor origin/\(base) HEAD`"
+            )
+        )
+    }
+
+    @Test func codePromptStartsUpToDateWithTheDefaultBranch() {
+        let text = prompt(.code, .code(brief: nil, commentID: nil))
+        expectStartUpToDate(text, base: "main")
+    }
+
+    @Test func stackedCodePromptStartsUpToDateWithTheParent() {
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil, baseBranch: "pm/issue-3")
+        )
+        expectStartUpToDate(text, base: "pm/issue-3")
+        #expect(!text.contains("origin/main"))
+    }
+
+    @Test func feedbackPromptStartsUpToDateWithThePullRequestBase() {
+        let text = prompt(
+            .code,
+            .prFeedback(
+                pullRequest: 5,
+                baseBranch: "develop",
+                commentIDs: [10]
+            )
+        )
+        expectStartUpToDate(text, base: "develop")
+    }
+
+    @Test func triageAndAnswerPromptsDoNotUpdateTheBranch() {
+        let tasks: [AgentTask] = [
+            .triageNew,
+            .triageComment(commentID: 5),
+            .answerComment(commentID: 5)
+        ]
+        for task in tasks {
+            let text = prompt(.triage, task)
+            #expect(!text.contains("Start up to date"))
+        }
+    }
 }

@@ -135,7 +135,8 @@ nonisolated public struct PromptBuilder: Sendable {
             """
             Pull request #\(pullRequest) has new review feedback, quoted \
             in the extra context. Address each item on the current branch \
-            (it is the pull request's branch). Commit, then `git push`. \
+            (it is the pull request's branch). \
+            \(Self.startUpToDate(base: baseBranch)) Commit, then `git push`. \
             Never force-push; if the branch conflicts with \
             `origin/\(baseBranch)`, merge `origin/\(baseBranch)` into it. \
             Do not resolve review threads. \
@@ -159,6 +160,18 @@ nonisolated public struct PromptBuilder: Sendable {
             settings.testCommand
                 ?? "the test command from the repository's CLAUDE.md"
         )
+    }
+
+    /// Shared by new work and review feedback.
+    private static func startUpToDate(base: String) -> String {
+        """
+        Start up to date, before any edit: run `git fetch origin`. Review \
+        and commit any uncommitted work an earlier run left behind. Then, \
+        if `origin/\(base)` is not an ancestor of `HEAD` \
+        (`git merge-base --is-ancestor origin/\(base) HEAD`), merge it \
+        into the current branch (never rebase), resolve any conflicts, and \
+        only then start.
+        """
     }
 
     /// Shared by new work and review feedback.
@@ -201,6 +214,7 @@ nonisolated public struct PromptBuilder: Sendable {
         stackParentPullRequest: Int?,
         settings: RepositorySettings
     ) -> String {
+        let base = stackBase ?? baseBranch
         var text = """
             Implement this issue on the current branch:
             1. Post a short comment on the issue that you are starting.
@@ -211,12 +225,13 @@ nonisolated public struct PromptBuilder: Sendable {
             instructions fully.
             4. Work on the current branch. If a pull request for this \
             branch already exists, continue it instead of starting over. \
-            Commit in small steps.
+            Commit in small steps. \
+            \(startUpToDate(base: base))
             5. Verify locally before you push. \
             \(verification(settings: settings))
             6. Then `git push -u origin HEAD`. Never force-push. If the \
-            branch conflicts with `origin/\(baseBranch)`, merge \
-            `origin/\(baseBranch)` into it, resolve the conflicts and verify \
+            branch conflicts with `origin/\(base)`, merge \
+            `origin/\(base)` into it, resolve the conflicts and verify \
             again.
             7. Open a pull request that is ready for review, not a draft \
             (or keep the existing one and run `gh pr ready` on it). Its \
@@ -238,8 +253,7 @@ nonisolated public struct PromptBuilder: Sendable {
                 \(pullRequestText)), not on `\(baseBranch)`. Open the pull \
                 request with `--base \(stackBase)`, and put \
                 `Stacked on \(pullRequestText)` plus `Closes #\(issue)` in \
-                the body. If the branch conflicts, merge \
-                `origin/\(stackBase)`.
+                the body.
                 """
         }
         if let brief {

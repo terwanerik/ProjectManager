@@ -228,8 +228,8 @@ protocol AgentRunner
   func start(_: AgentRunRequest) async -> AsyncStream<AgentEvent>
   func stop(runID: UUID) async
 protocol WorktreeService
-  func prepare(_: Repository, clone: URL, issue: Int, branch: String)
-       async throws(WorktreeError) -> URL
+  func prepare(_: Repository, clone: URL, issue: Int, branch: String,
+               base: String) async throws(WorktreeError) -> URL
   func hasUnpushedWork(at: URL) async throws(WorktreeError) -> Bool
   func remove(at: URL, discardingWork: Bool) async throws(WorktreeError)
        // throws .unpushedWork unless discardingWork

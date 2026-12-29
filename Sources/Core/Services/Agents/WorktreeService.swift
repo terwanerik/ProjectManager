@@ -1,8 +1,12 @@
 import Foundation
 
 nonisolated public protocol WorktreeService: Sendable {
-    /// A new branch is cut from `origin/<base>`: the default branch, or
-    /// the parent's branch of a stacked issue.
+    /// Fetches origin. A new branch is cut from `origin/<base>`: the
+    /// default branch, or the parent's branch of a stacked issue. An
+    /// existing worktree is updated only without a merge commit
+    /// (fast-forward to `origin/<branch>`, or moved to `origin/<base>`
+    /// while it has no commits of its own), otherwise returned unchanged
+    /// for the agent to merge.
     func prepare(
         _ repository: Repository,
         clone: URL,
