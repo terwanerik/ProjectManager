@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Observation
 import OSLog
+import SwiftUI
 
 @MainActor
 public protocol BoardViewModel: AnyObject, Observable {
@@ -51,6 +52,11 @@ public protocol BoardViewModel: AnyObject, Observable {
         on status: IssueStatus,
         before target: Int?
     ) -> Bool
+    /// Keeps `dropTarget` on the column a drag is over.
+    func dropSessionChanged(
+        _ phase: DropSession.Phase,
+        over status: IssueStatus
+    )
     func moveToTodo(_ number: Int)
     /// Places a Todo issue before `target`, or last when nil.
     func moveInQueue(_ number: Int, before target: Int?)
@@ -234,6 +240,27 @@ public final class DefaultBoardViewModel: BoardViewModel {
             }
         }
         return true
+    }
+
+    public func dropSessionChanged(
+        _ phase: DropSession.Phase,
+        over status: IssueStatus
+    ) {
+        switch phase {
+        case .entering, .active:
+            dropTarget = status
+        case .exiting, .ended, .dataTransferCompleted:
+            clearDropTarget(status)
+        @unknown default:
+            clearDropTarget(status)
+        }
+    }
+
+    /// Only clears its own column: a late exit from the previous column
+    /// must not clear the new column's highlight.
+    private func clearDropTarget(_ status: IssueStatus) {
+        guard dropTarget == status else { return }
+        dropTarget = nil
     }
 
     public func moveInQueue(_ number: Int, before target: Int?) {
@@ -861,6 +888,10 @@ public final class MockBoardViewModel: BoardViewModel {
         on status: IssueStatus,
         before target: Int?
     ) -> Bool { false }
+    public func dropSessionChanged(
+        _ phase: DropSession.Phase,
+        over status: IssueStatus
+    ) {}
     public func moveToTodo(_ number: Int) {}
     public func moveInQueue(_ number: Int, before target: Int?) {}
     public func close(_ number: Int, reason: IssueCloseReason) async {}
