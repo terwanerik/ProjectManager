@@ -1150,7 +1150,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$lld/%3$lld"
+            "value": "%1$@ %2$@/%3$lld"
           }
         }
       },
@@ -1161,7 +1161,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$lld/%3$lld · on #%4$lld"
+            "value": "%1$@ %2$@/%3$lld · on #%4$@"
           }
         }
       },
@@ -1904,6 +1904,61 @@
       },
       "extractionState": "manual"
     },
+    "Model.Effort.ExtraHigh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra high"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.High": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Low": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Medium": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Notification.Blocked.Title": {
       "localizations": {
         "en": {
@@ -1964,7 +2019,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "#%1$lld is stacked on #%2$lld, whose pull request was closed without merging, so I stopped. Reply here to say how it should continue, or close the issue."
+            "value": "#%1$lld is stacked on #%2$@, whose pull request was closed without merging, so I stopped. Reply here to say how it should continue, or close the issue."
           }
         }
       },
@@ -2784,6 +2839,17 @@
       },
       "extractionState": "manual"
     },
+    "Settings.Repository.EffortLabel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Settings.Repository.FolderMismatch": {
       "localizations": {
         "en": {
@@ -2845,6 +2911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ModelLabel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
           }
         }
       },
