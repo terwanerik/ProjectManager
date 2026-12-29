@@ -94,11 +94,12 @@ struct DefaultProcessRunnerTests {
     }
 
     @Test func runReturnsWhenAChildKeepsThePipeOpen() async throws {
+        let patient = DefaultProcessRunner(outputGrace: .milliseconds(500))
         let clock = ContinuousClock()
         let start = clock.now
-        let output = try await runner.run(
+        let output = try await patient.run(
             URL(filePath: "/bin/sh"),
-            arguments: ["-c", "sleep 6 & echo hi"],
+            arguments: ["-c", "sleep 30 & echo hi"],
             directory: nil,
             environment: nil,
             stdin: nil
@@ -106,6 +107,25 @@ struct DefaultProcessRunnerTests {
         let elapsed = clock.now - start
         #expect(output.stdout == "hi\n")
         #expect(output.status == 0)
-        #expect(elapsed < .seconds(5))
+        #expect(elapsed < .seconds(10))
+    }
+
+    @Test func streamFinishesWhenAChildKeepsThePipeOpen() async {
+        let patient = DefaultProcessRunner(outputGrace: .milliseconds(500))
+        let clock = ContinuousClock()
+        let start = clock.now
+        let stream = patient.stream(
+            URL(filePath: "/bin/sh"),
+            arguments: ["-c", "sleep 30 & echo hi"],
+            directory: nil,
+            environment: nil
+        )
+        var events: [ProcessEvent] = []
+        for await event in stream.events {
+            events.append(event)
+        }
+        let elapsed = clock.now - start
+        #expect(events == [.line("hi"), .exit(0)])
+        #expect(elapsed < .seconds(10))
     }
 }
