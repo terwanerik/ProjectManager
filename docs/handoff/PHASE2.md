@@ -137,7 +137,7 @@ NeedsYou-*, RelayTrack-*.
 - IssueCard: number (`pmRef`), type chip, `ready` chip (check glyph, ok
   colour), title (`pmHeadline`), RelayTrack, one footer: needs (question
   glyph, attention, "Needs your answer") beats role (AgentBadge running) beats
-  note ("Next up", "Queued", "Filed by you", "Checks passed", "Merged by
+  note ("Next up", "Queued", "Filed by you", "Filed by <Role>", "Checks passed", "Merged by
   you"); PR ref on the right with check/cross. `.contextMenu`: Move to Todo,
   Open on GitHub, Copy link. Selected = accent stroke.
 - Tests: column grouping, refusing drops into agent-owned columns, drop to

@@ -12,7 +12,9 @@ extension DemoData {
                 issue(149, "Document the legacy import format", in: tab,
                       status: .backlog, labels: ["documentation", "ready"],
                       body: "The importer still reads the 2019 format.\n\n"
-                        + "Filed by Code from #142",
+                        + "Filed by Code from #142\n\n"
+                        + "<!-- pm:agent=code "
+                        + "run=6F1D2C3A-0B4E-4C7A-9D58-2E1A7B3C4D5E -->",
                       minutesAgo: 95),
                 issue(147, "Search loses focus on iPad", in: tab,
                       status: .todo, labels: ["bug", "ready"], minutesAgo: 60),

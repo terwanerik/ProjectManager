@@ -136,6 +136,11 @@ struct PromptBuilderTests {
         #expect(text.contains("<!-- pm:agent=code run=\(runID.uuidString) -->"))
         #expect(text.contains("Never merge, close or assign"))
         #expect(text.contains("Filed by Code from #7"))
+        #expect(text.contains("Start its body with the robot emoji"))
+        #expect(text.contains(
+            "🤖 <your text>\n\nFiled by Code from #7\n\n"
+                + "<!-- pm:agent=code run=\(runID.uuidString) -->"
+        ))
         #expect(text.contains("Search the open issues first"))
     }
 

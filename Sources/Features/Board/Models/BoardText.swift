@@ -129,6 +129,12 @@ public struct BoardText {
         localized: "Board.Card.FiledByYou",
         defaultValue: "Filed by you"
     )
+    public func filedBy(_ role: AgentRole) -> String {
+        String(
+            localized: "Board.Card.FiledByAgent",
+            defaultValue: "Filed by \(role.name)"
+        )
+    }
     public var checksPassed = String(
         localized: "Board.Card.ChecksPassed",
         defaultValue: "Checks passed"

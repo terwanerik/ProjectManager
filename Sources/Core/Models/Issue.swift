@@ -23,6 +23,28 @@ nonisolated public struct Issue: Sendable, Hashable, Codable, Identifiable {
 
     public var isBlocked: Bool { labels.contains(IssueLabel.blocked) }
 
+    public var marker: AgentMarker? { AgentMarker.parse(body) }
+
+    /// The agent that filed this issue: from the hidden marker, else from a
+    /// trailing `Filed by <Role> from #<n>` line (issues filed earlier).
+    public var filingAgent: AgentRole? {
+        if let marker { return marker.role }
+        guard
+            let last = body.split(
+                whereSeparator: \.isNewline
+            ).last(where: {
+                !$0.trimmingCharacters(in: .whitespaces).isEmpty
+            })
+        else { return nil }
+        let line = last.trimmingCharacters(in: .whitespaces)
+        return AgentRole.allCases.first { role in
+            let prefix = "Filed by \(role.name) from #"
+            guard line.hasPrefix(prefix) else { return false }
+            let digits = line.dropFirst(prefix.count)
+            return !digits.isEmpty && digits.allSatisfy(\.isNumber)
+        }
+    }
+
     public init(
         number: Int,
         nodeID: String,

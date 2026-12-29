@@ -452,6 +452,17 @@
       },
       "extractionState": "manual"
     },
+    "Board.Card.FiledByAgent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filed by %@"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Board.Card.FiledByYou": {
       "localizations": {
         "en": {

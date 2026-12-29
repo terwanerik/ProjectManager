@@ -255,6 +255,9 @@ nonisolated public struct PromptBuilder: Sendable {
     ) -> String {
         let example = AgentMarker(role: role, runID: runID)
             .stamp("<your text>")
+        let filedExample = AgentMarker(role: role, runID: runID).stamp(
+            "<your text>\n\nFiled by \(role.name) from #\(issue.number)"
+        )
         return """
             Rules:
             - Every comment you post starts with the robot emoji and ends \
@@ -263,8 +266,10 @@ nonisolated public struct PromptBuilder: Sendable {
             - Never merge, close or assign anything.
             - If you find a bug or loose end outside this issue, file a new \
             Backlog issue for it. Search the open issues first to avoid \
-            duplicates. End its body with "Filed by \(role.name) from \
-            #\(issue.number)".
+            duplicates. Start its body with the robot emoji and end it with \
+            "Filed by \(role.name) from #\(issue.number)" followed by the \
+            hidden marker line, exactly like this:
+            \(filedExample)
             - Never resolve review threads; the reviewer does that.
             """
     }
