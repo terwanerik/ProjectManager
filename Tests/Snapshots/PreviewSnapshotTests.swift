@@ -8,11 +8,15 @@ import Testing
 /// (`allPreviewsMatchReferences.<File>.<preview>.png` in
 /// `__Snapshots__/PreviewSnapshotTests/<Platform>/`). To accept an intended
 /// change, delete that file's changed images and run its test again.
+/// Shotty's default `accuracy` of 0.99 lets changed text pass on a large
+/// screen. Every pixel must match; `pixelTolerance` absorbs rendering noise.
 private func verify(_ file: String) async throws {
 	Shotty.screenSize = CGSize(width: 1280, height: 800)
 	try await Shotty.verifyPreviews(
 		inModule: "ProjectManager",
 		files: [file],
+		accuracy: 1.0,
+		pixelTolerance: 8,
 		testName: "allPreviewsMatchReferences"
 	)
 }

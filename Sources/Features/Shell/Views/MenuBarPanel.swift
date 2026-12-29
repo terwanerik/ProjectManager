@@ -127,7 +127,7 @@ private struct MenuBarRowView: View {
                 }
                 Spacer()
                 if let startedAt = row.startedAt {
-                    Text(startedAt, style: .timer)
+                    elapsed(since: startedAt)
                         .font(.pmRef)
                         .foregroundStyle(Palette.ink2)
                 } else if row.isBlocked {
@@ -139,6 +139,14 @@ private struct MenuBarRowView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    private func elapsed(since startedAt: Date) -> Text {
+        if let frozen = row.frozenElapsed {
+            Text(frozen)
+        } else {
+            Text(startedAt, style: .timer)
+        }
     }
 }
 
@@ -152,9 +160,10 @@ private func sampleRows() -> (runs: [MenuBarRow], blocked: [MenuBarRow]) {
                 heading: "Code · #142",
                 detail: "Fieldnote · fixing build errors",
                 caption: ModelChoice.opus5_5.displayName,
-                startedAt: .now,
+                startedAt: DemoData.now,
                 isBlocked: false,
-                repositoryID: "northwind-labs/Fieldnote"
+                repositoryID: "northwind-labs/Fieldnote",
+                frozenElapsed: "4:12"
             )
         ],
         [
@@ -266,7 +275,8 @@ private func panel(_ model: MockMenuBarViewModel) -> some View {
             caption: $0.caption,
             startedAt: $0.startedAt,
             isBlocked: false,
-            repositoryID: $0.repositoryID
+            repositoryID: $0.repositoryID,
+            frozenElapsed: $0.frozenElapsed
         )
     }
     return panel(MockMenuBarViewModel(runRows: rows))
