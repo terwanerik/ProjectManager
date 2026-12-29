@@ -218,7 +218,9 @@ private struct CardRow<Model: BoardViewModel>: View {
         }
         if column.status == .todo {
             content.dropDestination(for: IssueDragItem.self) { items, _ in
-                viewModel.drop(items, on: .todo, before: card.number)
+                // This overload's action returns Void; refusals show
+                // through `errorMessage`.
+                _ = viewModel.drop(items, on: .todo, before: card.number)
             }
         } else {
             content
