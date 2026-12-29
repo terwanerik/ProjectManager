@@ -3103,6 +3103,17 @@
       },
       "extractionState": "manual"
     },
+    "Settings.Repository.Time.240": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 hours"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Settings.Repository.Time.30": {
       "localizations": {
         "en": {

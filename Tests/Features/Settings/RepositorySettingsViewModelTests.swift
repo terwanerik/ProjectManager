@@ -42,6 +42,20 @@ struct RepositorySettingsViewModelTests {
         }
     }
 
+    @Test func defaultTimeLimitIsAnOption() {
+        let limit = RepositorySettings.defaults(for: repository.id)
+            .timeLimitMinutes
+        let values = makeModel().timeLimitOptions.map(\.value)
+        #expect(values.contains(limit))
+    }
+
+    @Test func mockDefaultTimeLimitIsAnOption() {
+        let settings = RepositorySettings.defaults(for: repository.id)
+        let model = MockRepositorySettingsViewModel(settings: settings)
+        let values = model.timeLimitOptions.map(\.value)
+        #expect(values.contains(settings.timeLimitMinutes))
+    }
+
     @Test func folderOfAnotherRepositoryIsRejectedAndNothingSaved() async {
         let store = MockSettingsStore()
         let model = makeModel(
