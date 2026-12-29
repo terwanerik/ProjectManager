@@ -9,7 +9,7 @@
 | Sidebar, content, inspector | `NavigationSplitView` with `List` sidebar and `.inspector` |
 | Toolbar | `.toolbar` with `ToolbarItemGroup` and `ToolbarSpacer`, `.searchable`, `.navigationSubtitle` |
 | Repositories | `NavigationSplitView`: sidebar of Repositories plus the app settings sections; detail is a `LazyVGrid` of repository cards with an add card |
-| Board | Four `ScrollView` columns; `.draggable` and `.dropDestination` |
+| Board | Five `ScrollView` columns; `.draggable` and `.dropDestination` |
 | Agents | `List` plus log view |
 | Coordinator | Scrolling transcript and a composer with `.glassEffect()`. Replies render as markdown; tool output is a monospace block with `+`/`-` line colours |
 | Repository settings | `Form` with `.formStyle(.grouped)` |
