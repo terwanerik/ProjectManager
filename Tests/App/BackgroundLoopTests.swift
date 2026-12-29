@@ -89,7 +89,7 @@ struct BackgroundLoopTests {
     @Test func iterationTicksAndNotifies() async {
         let rig = rig(issues: [blockedIssue])
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.blockedCount == 1)
+        #expect(rig.workspace.needsYouCount == 1)
         #expect(
             await rig.notifications.calls
                 == ["notify \(F.repository.id)#1", "setBadge 1"]
@@ -99,7 +99,7 @@ struct BackgroundLoopTests {
     @Test func pausedSkipsTheTick() async {
         let rig = rig(isPaused: true)
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.blockedCount == 0)
+        #expect(rig.workspace.needsYouCount == 0)
         #expect(await rig.notifications.calls == ["setBadge 0"])
     }
 
@@ -114,7 +114,7 @@ struct BackgroundLoopTests {
         )
         let rig = rig(repository: placeholder)
         await rig.loop.iterate(repositoryID: placeholder.id)
-        #expect(rig.workspace.blockedCount == 0)
+        #expect(rig.workspace.needsYouCount == 0)
     }
 
     @Test func placeholderRepositoryIsRetriedSoon() async {
@@ -174,7 +174,7 @@ struct BackgroundLoopTests {
             )
         ]
         await rig.loop.iterate(repositoryID: F.repository.id)
-        #expect(rig.workspace.blockedCount == 0)
+        #expect(rig.workspace.needsYouCount == 0)
     }
 
     @Test func aBlockedIssueNotifiesOnce() async {

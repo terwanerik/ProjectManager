@@ -28,7 +28,7 @@ struct ShellViewModelTests {
     @Test func countsBlockedIssuesAndActiveRuns() {
         let workspace = DemoData.workspace()
         let viewModel = makeViewModel(workspace: workspace)
-        let blocked = workspace.blockedIssues(in: repository.id).count
+        let blocked = workspace.issuesNeedingYou(in: repository.id).count
         #expect(viewModel.badge(for: .board) == blocked)
         #expect(viewModel.needsAttention == (blocked > 0))
         #expect(

@@ -20,7 +20,7 @@ public struct WindowRootView: View {
                             localized: "Shell.Window.Repositories",
                             defaultValue: "Repositories"
                         ),
-                        needsAttention: environment.workspace.blockedCount > 0
+                        needsAttention: environment.workspace.needsYouCount > 0
                     )
                 )
         case .repository(let id):

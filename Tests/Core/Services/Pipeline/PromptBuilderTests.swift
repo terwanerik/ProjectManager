@@ -156,7 +156,8 @@ struct PromptBuilderTests {
 
     @Test func triageCommentFoldsAnswersAndDecides() {
         let text = prompt(.triage, .triageComment(commentID: 5))
-        #expect(text.contains("fold the answer"))
+        #expect(!text.contains("answers its question"))
+        #expect(text.contains("`\(IssueLabel.blocked)` again"))
         #expect(text.contains("PM-DECISION: code"))
         #expect(!text.contains("PM-DECISION: build"))
     }

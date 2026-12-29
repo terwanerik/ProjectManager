@@ -772,7 +772,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
         queueIndex: Int,
         pullRequest: PullRequest?
     ) -> IssueCardFooter {
-        if issue.isBlocked {
+        if workspace.needsYou(issue) {
             return .needs(text.needsYou)
         }
         let active = workspace.activeRuns(in: repository.id)
