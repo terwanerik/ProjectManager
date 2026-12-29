@@ -49,6 +49,7 @@ public actor DefaultWorktreeService: WorktreeService {
         if fileManager.fileExists(
             atPath: worktree.appending(path: ".git").path
         ) {
+            try await update(worktree, branch: branch, base: base)
             return worktree
         }
         try createFolder(worktree.deletingLastPathComponent())
@@ -580,6 +581,66 @@ public actor DefaultWorktreeService: WorktreeService {
                 in: clone
             )
         }
+    }
+
+    /// Brings an existing worktree up to date where that needs no merge
+    /// commit: a fast-forward to `origin/<branch>`, or, while the branch is
+    /// not on origin and has no commits of its own, a move to
+    /// `origin/<base>`. Anything else is left for the agent to merge. Git
+    /// refusing, for example over uncommitted changes, is only logged.
+    private func update(
+        _ worktree: URL,
+        branch: String,
+        base: String
+    ) async throws(WorktreeError) {
+        let head = try await git(
+            ["symbolic-ref", "--quiet", "--short", "HEAD"],
+            in: worktree,
+            allowFailure: true
+        )
+        let current = head.stdout
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard head.status == 0, current == branch else {
+            logger.info(
+                "Not updating: \(branch, privacy: .public) is not checked out"
+            )
+            return
+        }
+        let probe = try await git(
+            [
+                "rev-parse", "--verify", "--quiet",
+                "refs/remotes/origin/\(branch)"
+            ],
+            in: worktree,
+            allowFailure: true
+        )
+        let arguments: [String]
+        if probe.status == 0 {
+            arguments = [
+                "merge", "--ff-only", "--no-autostash", "origin/\(branch)"
+            ]
+        } else {
+            let own = try await git(
+                ["rev-list", "--count", "HEAD", "--not", "--remotes=origin"],
+                in: worktree,
+                allowFailure: true
+            )
+            let count = own.stdout
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard own.status == 0, Int(count) == 0 else { return }
+            arguments = ["reset", "--keep", "origin/\(base)"]
+        }
+        let result = try await git(
+            arguments,
+            in: worktree,
+            allowFailure: true
+        )
+        guard result.status != 0 else { return }
+        let message = result.stderr
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        logger.error(
+            "Update of \(branch, privacy: .public) failed: \(message)"
+        )
     }
 
     private func hasCommits(
