@@ -29,10 +29,10 @@ public actor DefaultGitHubService: GitHubService {
     }
 
     public func repositories() async throws(GitHubError) -> [Repository] {
-        let (data, _) = try await get("/user/repos?per_page=100&sort=pushed")
-        return try Self.decode([RestRepositoryDTO].self, data).map {
-            Self.repository($0)
-        }
+        try await getAll(
+            [RestRepositoryDTO].self,
+            "/user/repos?per_page=100&sort=pushed"
+        ).map { Self.repository($0) }
     }
 
     public func repository(
@@ -110,11 +110,11 @@ public actor DefaultGitHubService: GitHubService {
     public func collaborators(
         in repository: Repository
     ) async throws(GitHubError) -> [String] {
-        let (data, _) = try await get(
+        try await getAll(
+            [LoginDTO].self,
             "/repos/\(repository.id)/collaborators?per_page=100"
                 + "&permission=push"
-        )
-        return try Self.decode([LoginDTO].self, data).map(\.login)
+        ).map(\.login)
     }
 
     // MARK: Writes
