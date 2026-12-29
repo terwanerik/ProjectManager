@@ -66,7 +66,7 @@ struct AgentsViewModelTests {
             viewModel.sections.first?.rows.first { $0.id == DemoData.uuid(9) }
         )
         #expect(running.title == "Test · #138")
-        #expect(running.detail == "Sonnet 5.5 · worktree 138")
+        #expect(running.detail == "Sonnet (latest) · worktree 138")
         let recent = try #require(viewModel.sections.last?.rows.first)
         #expect(recent.detail.hasSuffix("cleaned up"))
     }

@@ -1816,6 +1816,94 @@
       },
       "extractionState": "manual"
     },
+    "Model.Choice.Haiku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haiku (latest)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Haiku5_5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haiku 5.5"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Opus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus (latest)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Opus5_5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus 5.5"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Opus5_6": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opus 5.6"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Sonnet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnet (latest)"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Sonnet5_5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnet 5.5"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Choice.Sonnet5_6": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnet 5.6"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Notification.Blocked.Title": {
       "localizations": {
         "en": {
@@ -2768,6 +2856,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Models"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ModelsLatest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ModelsPinned": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned"
           }
         }
       },

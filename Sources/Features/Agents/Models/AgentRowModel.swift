@@ -8,7 +8,7 @@ public struct AgentRowModel: Identifiable, Hashable {
     /// "Code · #142".
     public let title: String
     public let summary: String
-    /// "Opus 5.5 · worktree 142".
+    /// "Opus (latest) · worktree 142".
     public let detail: String
     /// Spoken state, for accessibility.
     public let stateLabel: String

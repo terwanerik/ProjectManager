@@ -151,7 +151,7 @@ private func sampleRows() -> (runs: [MenuBarRow], blocked: [MenuBarRow]) {
                 isRunning: true,
                 heading: "Code · #142",
                 detail: "Fieldnote · fixing build errors",
-                caption: "Opus 5.5",
+                caption: ModelChoice.opus5_5.displayName,
                 startedAt: .now,
                 isBlocked: false,
                 repositoryID: "northwind-labs/Fieldnote"

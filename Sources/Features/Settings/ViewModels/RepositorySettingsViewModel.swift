@@ -7,6 +7,14 @@ public struct RepositorySettingsText {
         localized: "Settings.Repository.Models",
         defaultValue: "Models"
     )
+    public var modelsLatest = String(
+        localized: "Settings.Repository.ModelsLatest",
+        defaultValue: "Latest"
+    )
+    public var modelsPinned = String(
+        localized: "Settings.Repository.ModelsPinned",
+        defaultValue: "Pinned"
+    )
     public var pipeline = String(
         localized: "Settings.Repository.Pipeline",
         defaultValue: "Pipeline"
@@ -120,6 +128,8 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var text: RepositorySettingsText { get }
     var settings: RepositorySettings { get set }
     var pollOptions: [SettingsOption] { get }
+    /// The model picker's sections: latest aliases, then pinned versions.
+    var modelGroups: [ModelGroup] { get }
     var timeLimitOptions: [SettingsOption] { get }
     var attemptRange: ClosedRange<Int> { get }
     var allowsListedOnly: Bool { get set }
@@ -195,6 +205,20 @@ public final class DefaultRepositorySettingsViewModel:
             )
         )
     ]
+    public var modelGroups: [ModelGroup] {
+        [
+            ModelGroup(
+                id: "latest",
+                title: text.modelsLatest,
+                choices: ModelChoice.latest
+            ),
+            ModelGroup(
+                id: "pinned",
+                title: text.modelsPinned,
+                choices: ModelChoice.pinned
+            )
+        ]
+    }
     public let timeLimitOptions: [SettingsOption] = [
         SettingsOption(
             value: 30,
@@ -433,6 +457,21 @@ public final class MockRepositorySettingsViewModel:
 
     public var localFolderText: String {
         settings.localPath ?? text.notSet
+    }
+
+    public var modelGroups: [ModelGroup] {
+        [
+            ModelGroup(
+                id: "latest",
+                title: text.modelsLatest,
+                choices: ModelChoice.latest
+            ),
+            ModelGroup(
+                id: "pinned",
+                title: text.modelsPinned,
+                choices: ModelChoice.pinned
+            )
+        ]
     }
 
     public func save() async {}

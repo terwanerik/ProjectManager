@@ -22,6 +22,13 @@ struct RepositorySettingsViewModelTests {
         )
     }
 
+    @Test func modelGroupsSplitLatestFromPinned() {
+        let groups = makeModel().modelGroups
+        #expect(groups.map(\.title) == ["Latest", "Pinned"])
+        #expect(groups.first?.choices == ModelChoice.latest)
+        #expect(groups.last?.choices == ModelChoice.pinned)
+    }
+
     @Test func folderOfAnotherRepositoryIsRejectedAndNothingSaved() async {
         let store = MockSettingsStore()
         let model = makeModel(

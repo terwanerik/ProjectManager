@@ -121,10 +121,17 @@ enum AgentRole: String, CaseIterable  // coordinator, triage, comment, code,
   static let stages: [AgentRole]   // triage, code, build, test
   var name: String                 // localized "Triage"
   var defaultModel: ModelChoice    // runtime.md table
-enum ModelChoice: String, CaseIterable  // opus, sonnet, haiku
-  var cliName: String   // "claude-opus-5-5", "claude-sonnet-5-5",
-                        // "claude-haiku-5-5"
-  var displayName: String  // "Opus 5.5" …
+enum ModelChoice: String, CaseIterable  // rawValue == the CLI argument
+  // latest (aliases that move forward on their own): opus, sonnet, haiku
+  // pinned (one version): opus5_6 "claude-opus-5-6", opus5_5, sonnet5_6,
+  //                       sonnet5_5, haiku5_5 "claude-haiku-5-5"
+  static let latest: [ModelChoice]   // opus, sonnet, haiku
+  static let pinned: [ModelChoice]
+  var cliName: String        // rawValue: "opus" or "claude-opus-5-6" …
+  var family: ModelFamily    // opus, sonnet, haiku; the Agent tool takes
+                             // only family names
+  var isLatest: Bool
+  var displayName: String    // "Opus (latest)", "Opus 5.6" …
 enum StageState: String  // pending, running, done, failed, blocked
 struct RelayProgress
   states: [AgentRole: StageState]   // only AgentRole.stages

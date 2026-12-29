@@ -13,12 +13,13 @@ struct DefaultCoordinatorServiceTests {
     private let paths = AppPaths(root: URL(filePath: "/tmp/pm-test"))
 
     private func makeService(
-        runner: MockProcessRunner
+        runner: MockProcessRunner,
+        settings: AppSettings = .defaults
     ) -> DefaultCoordinatorService {
         DefaultCoordinatorService(
             runner: runner,
             locator: MockExecutableLocator(),
-            settings: MockSettingsStore(),
+            settings: MockSettingsStore(settings: settings),
             paths: paths,
             claudeProjects: URL(filePath: "/tmp/pm-test-claude")
         )
@@ -50,10 +51,27 @@ struct DefaultCoordinatorServiceTests {
         #expect(new.hasPrefix(
             "rex new pm-fieldnote --json --cwd /tmp/clone -- /usr/bin/claude"
         ))
-        #expect(new.contains("--model claude-opus-5-5"))
+        #expect(new.contains("--model opus "))
         #expect(new.contains("--session-id "))
         #expect(new.contains("--append-system-prompt "))
         #expect(new.contains("/tmp/pm-test/settings.proposed.json"))
+    }
+
+    @Test func openPassesAPinnedCoordinatorModel() async throws {
+        let runner = MockProcessRunner()
+        var settings = AppSettings.defaults
+        settings.repositories = [
+            RepositorySettings(
+                repositoryID: repository.id,
+                models: [.coordinator: .opus5_6]
+            )
+        ]
+        try await makeService(runner: runner, settings: settings).open(
+            for: repository,
+            clone: URL(filePath: "/tmp/clone")
+        )
+        let new = try #require(await runner.calls.last)
+        #expect(new.contains("--model claude-opus-5-6 "))
     }
 
     @Test func terminalScriptStartsThenResumesSession() async throws {
