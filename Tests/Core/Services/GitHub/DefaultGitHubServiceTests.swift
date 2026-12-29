@@ -405,20 +405,21 @@ struct DefaultGitHubServiceTests {
         )
     }
 
+    nonisolated private static func repositoryJSON(_ name: String) -> String {
+        "[{\"full_name\":\"o/\(name)\",\"name\":\"\(name)\","
+            + "\"owner\":{\"login\":\"o\"},\"private\":false,"
+            + "\"default_branch\":\"main\"}]"
+    }
+
     @Test func repositoriesFollowLinkPagination() async throws {
-        func json(_ name: String) -> String {
-            "[{\"full_name\":\"o/\(name)\",\"name\":\"\(name)\","
-                + "\"owner\":{\"login\":\"o\"},\"private\":false,"
-                + "\"default_branch\":\"main\"}]"
-        }
         let page2 = "https://api.github.com/user/repos"
             + "?per_page=100&sort=pushed&page=2"
         let (service, http) = service { request throws(GitHubError) in
             if request.url?.query?.contains("page=2") == true {
-                return MockHTTPClient.response(body: json("b"))
+                return MockHTTPClient.response(body: Self.repositoryJSON("b"))
             }
             return MockHTTPClient.response(
-                body: json("a"),
+                body: Self.repositoryJSON("a"),
                 headers: ["Link": "<\(page2)>; rel=\"next\""]
             )
         }
