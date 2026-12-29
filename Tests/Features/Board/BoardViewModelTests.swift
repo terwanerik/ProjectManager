@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import ProjectManager
 
@@ -191,6 +192,35 @@ struct BoardViewModelTests {
         let foreign = IssueDragItem(repositoryID: "x/y", number: 1)
         #expect(!viewModel.drop([foreign], on: .todo))
         #expect(viewModel.errorMessage == nil)
+    }
+
+    @Test func enteringAndActiveDragsTargetTheColumn() {
+        let (viewModel, _, _) = make(issues: [])
+        viewModel.dropSessionChanged(.entering, over: .todo)
+        #expect(viewModel.dropTarget == .todo)
+        viewModel.dropSessionChanged(.active, over: .backlog)
+        #expect(viewModel.dropTarget == .backlog)
+    }
+
+    @Test func leavingOrFinishingADragClearsTheTarget() {
+        let (viewModel, _, _) = make(issues: [])
+        let phases: [DropSession.Phase] = [
+            .exiting, .ended(.move), .dataTransferCompleted,
+        ]
+        for phase in phases {
+            viewModel.dropSessionChanged(.entering, over: .todo)
+            #expect(viewModel.dropTarget == .todo)
+            viewModel.dropSessionChanged(phase, over: .todo)
+            #expect(viewModel.dropTarget == nil)
+        }
+    }
+
+    @Test func lateExitKeepsTheNewColumnTargeted() {
+        let (viewModel, _, _) = make(issues: [])
+        viewModel.dropSessionChanged(.entering, over: .backlog)
+        viewModel.dropSessionChanged(.entering, over: .todo)
+        viewModel.dropSessionChanged(.exiting, over: .backlog)
+        #expect(viewModel.dropTarget == .todo)
     }
 
     @Test func movingToTodoCallsSetStatus() async {

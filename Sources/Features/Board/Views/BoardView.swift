@@ -170,13 +170,11 @@ private struct ColumnView<Model: BoardViewModel>: View {
                 .onTapGesture { viewModel.deselect() }
         }
         .dropDestination(for: IssueDragItem.self) { items, _ in
-            viewModel.drop(items, on: column.status, before: nil)
-        } isTargeted: { isTargeted in
-            if isTargeted {
-                viewModel.dropTarget = column.status
-            } else if viewModel.dropTarget == column.status {
-                viewModel.dropTarget = nil
-            }
+            // Refusals show through errorMessage.
+            _ = viewModel.drop(items, on: column.status, before: nil)
+        }
+        .onDropSessionUpdated { session in
+            viewModel.dropSessionChanged(session.phase, over: column.status)
         }
     }
 }
