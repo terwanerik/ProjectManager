@@ -49,7 +49,7 @@ While the highest Claude usage percent (session or week) is at or above the usag
 
 ## Findings
 
-A bug or loose end that is out of scope becomes a new Backlog issue, with "Filed by Code from #142". Triage and Code search open issues first to avoid duplicates.
+A bug or loose end that is out of scope becomes a new Backlog issue, with "Filed by Code from #142". Filed issues also start with 🤖 and end with the hidden agent marker, so the board footer reads "Filed by Code". Triage and Code search open issues first to avoid duplicates.
 
 ## Who wrote a comment
 

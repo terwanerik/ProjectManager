@@ -783,6 +783,9 @@ public final class DefaultBoardViewModel: BoardViewModel {
         }
         switch issue.status {
         case .backlog:
+            if let agent = issue.filingAgent {
+                return .note(text.filedBy(agent))
+            }
             return issue.author == workspace.account
                 ? .note(text.filedByYou) : .none
         case .todo:

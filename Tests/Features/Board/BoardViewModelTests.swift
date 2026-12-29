@@ -211,6 +211,24 @@ struct BoardViewModelTests {
         )
     }
 
+    @Test func agentFiledBacklogIssueShowsTheAgent() {
+        let stamped = AgentMarker(role: .triage, runID: UUID())
+            .stamp("Text\n\nFiled by Triage from #3")
+        let (viewModel, _, _) = make(
+            issues: [
+                issue(1, .backlog, body: stamped),
+                issue(2, .backlog, body: "plain")
+            ]
+        )
+        #expect(
+            card(viewModel, 1)?.footer
+                == .note(viewModel.text.filedBy(.triage))
+        )
+        #expect(
+            card(viewModel, 2)?.footer == .note(viewModel.text.filedByYou)
+        )
+    }
+
     @Test func footerPriorityIsNeedsThenRoleThenNote() {
         let (viewModel, _, _) = make(
             issues: [
