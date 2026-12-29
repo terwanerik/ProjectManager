@@ -77,6 +77,14 @@ struct PipelineDriverTests {
         #expect(rig.workspace.history[F.repository.id]?[1]?.isEmpty == false)
     }
 
+    @Test func startedRunCarriesTheEffortFromTheSettings() async {
+        let rig = rig()
+        rig.workspace.settings.repositories[0].efforts = [.triage: .high]
+        await rig.driver.tick(F.repository)
+        await rig.driver.waitForRuns()
+        #expect(rig.workspace.runs.first?.effort == .high)
+    }
+
     @Test func startedEventUpdatesTheRunSessionID() async {
         let rig = rig()
         let sessionID = UUID()

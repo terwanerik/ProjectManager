@@ -9,6 +9,7 @@ struct DefaultAgentRunnerTests {
         in folder: URL,
         resume: Bool = false,
         model: ModelChoice = .opus,
+        effort: EffortLevel? = nil,
         timeLimit: Duration = .seconds(60)
     ) -> AgentRunRequest {
         AgentRunRequest(
@@ -22,7 +23,8 @@ struct DefaultAgentRunnerTests {
                 sessionID: UUID(),
                 attempt: 1,
                 startedAt: Date(timeIntervalSince1970: 0),
-                summary: ""
+                summary: "",
+                effort: effort
             ),
             prompt: "Do the thing",
             worktree: folder.appending(path: "wt"),
@@ -128,6 +130,27 @@ struct DefaultAgentRunnerTests {
         let arguments = DefaultAgentRunner.arguments(for: request)
         let index = arguments.firstIndex(of: "--model")
         #expect(index.map { arguments[$0 + 1] } == "claude-opus-5-6")
+    }
+
+    @Test(arguments: [false, true])
+    func effortFollowsTheModel(resume: Bool) {
+        let request = request(
+            in: URL(filePath: "/tmp/x"),
+            resume: resume,
+            effort: .high
+        )
+        let arguments = DefaultAgentRunner.arguments(for: request)
+        let index = arguments.firstIndex(of: "--model")
+        #expect(
+            index.map { Array(arguments[($0 + 2)...($0 + 3)]) }
+                == ["--effort", "high"]
+        )
+    }
+
+    @Test func runWithoutEffortGetsNoFlag() {
+        let request = request(in: URL(filePath: "/tmp/x"))
+        let arguments = DefaultAgentRunner.arguments(for: request)
+        #expect(!arguments.contains("--effort"))
     }
 
     @Test func resumeUsesResumeFlag() {

@@ -20,6 +20,8 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
     /// Groups of Todo issues built on each other. Optional so older
     /// settings files still decode.
     public var stacks: [IssueStack]?
+    /// Effort per agent. Optional so older settings files still decode.
+    public var efforts: [AgentRole: EffortLevel]?
 
     public var id: String { repositoryID }
 
@@ -39,7 +41,8 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         buildCommand: String? = nil,
         testCommand: String? = nil,
         queueOrder: [Int]? = nil,
-        stacks: [IssueStack]? = nil
+        stacks: [IssueStack]? = nil,
+        efforts: [AgentRole: EffortLevel]? = nil
     ) {
         self.repositoryID = repositoryID
         self.pollInterval = pollInterval
@@ -53,12 +56,17 @@ nonisolated public struct RepositorySettings: Sendable, Hashable, Codable,
         self.testCommand = testCommand
         self.queueOrder = queueOrder
         self.stacks = stacks
+        self.efforts = efforts
     }
 
     public static func defaults(
         for repositoryID: String
     ) -> RepositorySettings {
         RepositorySettings(repositoryID: repositoryID)
+    }
+
+    public func effort(for role: AgentRole) -> EffortLevel {
+        efforts?[role] ?? .standard
     }
 
     public func model(for role: AgentRole) -> ModelChoice {

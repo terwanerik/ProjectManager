@@ -15,6 +15,14 @@ public struct RepositorySettingsText {
         localized: "Settings.Repository.ModelsPinned",
         defaultValue: "Pinned"
     )
+    public var modelLabel = String(
+        localized: "Settings.Repository.ModelLabel",
+        defaultValue: "Model"
+    )
+    public var effortLabel = String(
+        localized: "Settings.Repository.EffortLabel",
+        defaultValue: "Effort"
+    )
     public var pipeline = String(
         localized: "Settings.Repository.Pipeline",
         defaultValue: "Pipeline"
@@ -130,6 +138,7 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var pollOptions: [SettingsOption] { get }
     /// The model picker's sections: latest aliases, then pinned versions.
     var modelGroups: [ModelGroup] { get }
+    var effortLevels: [EffortLevel] { get }
     var timeLimitOptions: [SettingsOption] { get }
     var attemptRange: ClosedRange<Int> { get }
     var allowsListedOnly: Bool { get set }
@@ -143,6 +152,8 @@ public protocol RepositorySettingsViewModel: AnyObject, Observable {
     var isFolderPickerPresented: Bool { get set }
     /// The local folder's path, or "Not set".
     var localFolderText: String { get }
+    func effort(for role: AgentRole) -> EffortLevel
+    func setEffort(_ effort: EffortLevel, for role: AgentRole)
     func save() async
     /// Fills both commands from the local folder's build system and saves.
     func detectCommands() async
@@ -219,6 +230,7 @@ public final class DefaultRepositorySettingsViewModel:
             )
         ]
     }
+    public let effortLevels = EffortLevel.allCases
     public let timeLimitOptions: [SettingsOption] = [
         SettingsOption(
             value: 30,
@@ -331,6 +343,16 @@ public final class DefaultRepositorySettingsViewModel:
             .map(String.init)
     }
 
+    public func effort(for role: AgentRole) -> EffortLevel {
+        settings.effort(for: role)
+    }
+
+    public func setEffort(_ effort: EffortLevel, for role: AgentRole) {
+        var efforts = settings.efforts ?? [:]
+        efforts[role] = effort
+        settings.efforts = efforts
+    }
+
     public func save() async {
         if allowsListedOnly { settings.allowedUsers = .list(parsedUsers) }
         do {
@@ -439,6 +461,7 @@ public final class MockRepositorySettingsViewModel:
     public let subtitle: String
     public let text = RepositorySettingsText.standard
     public let attemptRange = 1...5
+    public let effortLevels = EffortLevel.allCases
     public let memoryURL = URL(filePath: "/tmp/memory")
     public let pollOptions: [SettingsOption]
     public let timeLimitOptions: [SettingsOption]
@@ -480,6 +503,16 @@ public final class MockRepositorySettingsViewModel:
                 choices: ModelChoice.pinned
             )
         ]
+    }
+
+    public func effort(for role: AgentRole) -> EffortLevel {
+        settings.effort(for: role)
+    }
+
+    public func setEffort(_ effort: EffortLevel, for role: AgentRole) {
+        var efforts = settings.efforts ?? [:]
+        efforts[role] = effort
+        settings.efforts = efforts
     }
 
     public func save() async {}

@@ -889,7 +889,8 @@ extension PipelineDriver {
             startedAt: now(),
             branch: branch,
             summary: "",
-            task: task
+            task: task,
+            effort: settings.effort(for: role)
         )
         guard let localPath = settings.localPath else {
             logger.info(

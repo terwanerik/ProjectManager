@@ -1904,6 +1904,61 @@
       },
       "extractionState": "manual"
     },
+    "Model.Effort.ExtraHigh": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra high"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.High": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Low": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Model.Effort.Medium": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Notification.Blocked.Title": {
       "localizations": {
         "en": {
@@ -2784,6 +2839,17 @@
       },
       "extractionState": "manual"
     },
+    "Settings.Repository.EffortLabel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
     "Settings.Repository.FolderMismatch": {
       "localizations": {
         "en": {
@@ -2845,6 +2911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes for this repository"
+          }
+        }
+      },
+      "extractionState": "manual"
+    },
+    "Settings.Repository.ModelLabel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
           }
         }
       },

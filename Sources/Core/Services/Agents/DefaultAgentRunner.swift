@@ -88,7 +88,12 @@ public actor DefaultAgentRunner: AgentRunner {
             ?? run.repositoryID
         var arguments = [
             "--bg", request.prompt,
-            "--model", request.run.model.cliName,
+            "--model", run.model.cliName
+        ]
+        if let effort = run.effort {
+            arguments += ["--effort", effort.cliName]
+        }
+        arguments += [
             "--settings", request.settingsFile.path,
             // The user's own plugins and hooks must not run in agent
             // sessions: a user Stop hook resumed a finished session.
@@ -132,6 +137,7 @@ public actor DefaultAgentRunner: AgentRunner {
         let issue = request.run.issueNumber.map(String.init) ?? "none"
         let limit = Int(request.timeLimit / .seconds(1))
         let worktreePath = request.worktree.path
+        let effort = request.run.effort?.cliName ?? "none"
         logger.info(
             """
             Start run \(runID, privacy: .public) \
@@ -140,6 +146,7 @@ public actor DefaultAgentRunner: AgentRunner {
             issue=\(issue, privacy: .public) \
             resume=\(request.resume, privacy: .public) \
             model=\(request.run.model.cliName, privacy: .public) \
+            effort=\(effort, privacy: .public) \
             limit=\(limit, privacy: .public)s \
             worktree=\(worktreePath, privacy: .public) \
             active=\(self.active.count, privacy: .public)

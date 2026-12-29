@@ -29,6 +29,19 @@ struct RepositorySettingsViewModelTests {
         #expect(groups.last?.choices == ModelChoice.pinned)
     }
 
+    @Test func allEffortLevelsAreOffered() {
+        #expect(makeModel().effortLevels == EffortLevel.allCases)
+    }
+
+    @Test func settingAnEffortChangesOnlyThatRole() {
+        let model = makeModel()
+        model.setEffort(.high, for: .code)
+        #expect(model.effort(for: .code) == .high)
+        for role in AgentRole.allCases where role != .code {
+            #expect(model.effort(for: role) == .medium)
+        }
+    }
+
     @Test func defaultTimeLimitIsAnOption() {
         let limit = RepositorySettings.defaults(for: repository.id)
             .timeLimitMinutes

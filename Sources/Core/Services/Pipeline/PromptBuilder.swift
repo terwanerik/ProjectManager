@@ -166,13 +166,17 @@ nonisolated public struct PromptBuilder: Sendable {
         let (build, test) = commands(settings)
         let buildModel = settings.model(for: .build).family.rawValue
         let testModel = settings.model(for: .test).family.rawValue
+        let buildEffort = settings.effort(for: .build).cliName
+        let testEffort = settings.effort(for: .test).cliName
         return """
             Spawn a Build subagent with the Agent tool \
-            (model: \(buildModel)) and give it exactly this job: run \
+            (model: \(buildModel), effort: \(buildEffort)) and give \
+            it exactly this job: run \
             `\(build)` once from the repository root, edit nothing, fix \
             nothing, and report PASS or FAIL with every `error:` line and \
             its file:line. When it passes, spawn a Test subagent \
-            (model: \(testModel)) the same way for `\(test)`, reporting \
+            (model: \(testModel), effort: \(testEffort)) the same way \
+            for `\(test)`, reporting \
             PASS or FAIL with every failing test and its file:line. \
             Tell both subagents that the command's exit status alone \
             decides the verdict: PASS when it is 0, FAIL otherwise. A \

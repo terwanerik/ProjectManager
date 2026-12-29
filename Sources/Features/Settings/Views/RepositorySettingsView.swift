@@ -115,10 +115,31 @@ private struct ModelsSection<Model: RepositorySettingsViewModel>: View {
     }
 
     var body: some View {
-        @Bindable var viewModel = viewModel
         Section(viewModel.text.models) {
             ForEach(AgentRole.allCases, id: \.self) { role in
+                ModelRow(viewModel: viewModel, role: role)
+            }
+        }
+    }
+}
+
+private struct ModelRow<Model: RepositorySettingsViewModel>: View {
+    private let viewModel: Model
+    private let role: AgentRole
+
+    init(
+        viewModel: Model,
+        role: AgentRole
+    ) {
+        self.viewModel = viewModel
+        self.role = role
+    }
+
+    var body: some View {
+        LabeledContent {
+            HStack(spacing: Padding.xs) {
                 Picker(
+                    viewModel.text.modelLabel,
                     selection: Binding(
                         get: { viewModel.settings.model(for: role) },
                         set: { viewModel.settings.models[role] = $0 }
@@ -131,10 +152,30 @@ private struct ModelsSection<Model: RepositorySettingsViewModel>: View {
                             }
                         }
                     }
-                } label: {
-                    AgentBadge(role: role)
                 }
+                .labelsHidden()
+                .accessibilityLabel(
+                    role.name + " " + viewModel.text.modelLabel
+                )
+                Picker(
+                    viewModel.text.effortLabel,
+                    selection: Binding(
+                        get: { viewModel.effort(for: role) },
+                        set: { viewModel.setEffort($0, for: role) }
+                    )
+                ) {
+                    ForEach(viewModel.effortLevels, id: \.self) {
+                        Text($0.displayName).tag($0)
+                    }
+                }
+                .labelsHidden()
+                .accessibilityLabel(
+                    role.name + " " + viewModel.text.effortLabel
+                )
             }
+            .fixedSize()
+        } label: {
+            AgentBadge(role: role)
         }
     }
 }
@@ -214,6 +255,9 @@ private func previewModel(
 ) -> MockRepositorySettingsViewModel {
     var settings = RepositorySettings.defaults(for: DemoData.fieldnote.id)
     settings.isPaused = paused
+    if listed {
+        settings.efforts = [.coordinator: .xhigh, .code: .high]
+    }
     let model = MockRepositorySettingsViewModel(
         settings: settings,
         subtitle: subtitle
