@@ -240,6 +240,13 @@ public final class DefaultRepositorySettingsViewModel:
                 localized: "Settings.Repository.Time.120",
                 defaultValue: "2 hours"
             )
+        ),
+        SettingsOption(
+            value: 240,
+            title: String(
+                localized: "Settings.Repository.Time.240",
+                defaultValue: "4 hours"
+            )
         )
     ]
 
@@ -451,7 +458,8 @@ public final class MockRepositorySettingsViewModel:
         timeLimitOptions = [
             SettingsOption(value: 30, title: "30 minutes"),
             SettingsOption(value: 60, title: "1 hour"),
-            SettingsOption(value: 120, title: "2 hours")
+            SettingsOption(value: 120, title: "2 hours"),
+            SettingsOption(value: 240, title: "4 hours")
         ]
     }
 
