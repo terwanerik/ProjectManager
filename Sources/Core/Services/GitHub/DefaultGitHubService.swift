@@ -1,9 +1,15 @@
 import Foundation
+import OSLog
 
 public actor DefaultGitHubService: GitHubService {
     private let tokens: any TokenProvider
     private let http: any HTTPClient
     private let rest = URL(string: "https://api.github.com")!
+    private let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "App",
+        category: "GitHubService"
+    )
+    private static let maxPages = 50
     /// repository id -> status name -> status id
     private var statusIDs: [String: [String: String]] = [:]
 
@@ -82,11 +88,10 @@ public actor DefaultGitHubService: GitHubService {
         on issue: Int,
         in repository: Repository
     ) async throws(GitHubError) -> [Comment] {
-        let (data, _) = try await get(
+        try await getAll(
+            [RestCommentDTO].self,
             "/repos/\(repository.id)/issues/\(issue)/comments?per_page=100"
-        )
-        return try Self.decode([RestCommentDTO].self, data)
-            .map { $0.comment(on: issue) }
+        ).map { $0.comment(on: issue) }
     }
 
     public func pullRequests(
@@ -364,6 +369,46 @@ public actor DefaultGitHubService: GitHubService {
         try await send("GET", path)
     }
 
+    private func getAll<T: Decodable & Sendable>(
+        _ type: [T].Type,
+        _ path: String
+    ) async throws(GitHubError) -> [T] {
+        var (data, response) = try await get(path)
+        var items = try Self.decode(type, data)
+        var pages = 1
+        while let next = Self.nextPageURL(from: response) {
+            guard pages < Self.maxPages else {
+                logger.error("Pagination stopped at \(Self.maxPages) pages")
+                break
+            }
+            (data, response) = try await send("GET", url: next)
+            items += try Self.decode(type, data)
+            pages += 1
+        }
+        return items
+    }
+
+    /// The `rel="next"` URL of a `Link` header, if there is one.
+    nonisolated public static func nextPageURL(
+        from response: HTTPURLResponse
+    ) -> URL? {
+        guard let link = response.value(forHTTPHeaderField: "Link")
+        else { return nil }
+        for entry in link.split(separator: ",") {
+            let parts = entry.split(separator: ";")
+            guard let target = parts.first,
+                  parts.dropFirst().contains(where: {
+                      $0.filter { !$0.isWhitespace } == "rel=\"next\""
+                  })
+            else { continue }
+            let trimmed = target.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix("<"), trimmed.hasSuffix(">")
+            else { continue }
+            return URL(string: String(trimmed.dropFirst().dropLast()))
+        }
+        return nil
+    }
+
     private func graphQL<T: Decodable & Sendable>(
         _ type: T.Type,
         _ query: String,
@@ -394,10 +439,29 @@ public actor DefaultGitHubService: GitHubService {
         body: [String: any Sendable]? = nil,
         allowNotModified: Bool = false
     ) async throws(GitHubError) -> (Data, HTTPURLResponse) {
-        let token = try await tokens.token()
         guard let url = URL(string: rest.absoluteString + path) else {
             throw .notFound
         }
+        return try await send(
+            method,
+            url: url,
+            headers: headers,
+            body: body,
+            allowNotModified: allowNotModified
+        )
+    }
+
+    private func send(
+        _ method: String,
+        url: URL,
+        headers: [String: String] = [:],
+        body: [String: any Sendable]? = nil,
+        allowNotModified: Bool = false
+    ) async throws(GitHubError) -> (Data, HTTPURLResponse) {
+        guard url.scheme == rest.scheme, url.host() == rest.host() else {
+            throw .decoding("Unexpected pagination URL")
+        }
+        let token = try await tokens.token()
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue(
