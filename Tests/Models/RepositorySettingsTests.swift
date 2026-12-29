@@ -121,4 +121,38 @@ struct RepositorySettingsTests {
         #expect(AgentRole.build.defaultModel == .haiku)
         #expect(AgentRole.test.defaultModel == .haiku)
     }
+
+    @Test func everyRoleDefaultsToMediumEffort() {
+        let settings = RepositorySettings.defaults(for: "a/b")
+        for role in AgentRole.allCases {
+            #expect(settings.effort(for: role) == .medium)
+        }
+    }
+
+    @Test func settingsWithoutEffortsStillDecode() throws {
+        let data = try JSONEncoder().encode(
+            RepositorySettings.defaults(for: "o/r")
+        )
+        let object = try #require(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+        #expect(object["efforts"] == nil)
+        let decoded = try JSONDecoder().decode(
+            RepositorySettings.self,
+            from: data
+        )
+        #expect(decoded.efforts == nil)
+        #expect(decoded.effort(for: .code) == .medium)
+    }
+
+    @Test func chosenEffortSurvivesARoundTrip() throws {
+        var settings = RepositorySettings.defaults(for: "o/r")
+        settings.efforts = [.code: .xhigh]
+        let decoded = try JSONDecoder().decode(
+            RepositorySettings.self,
+            from: JSONEncoder().encode(settings)
+        )
+        #expect(decoded.effort(for: .code) == .xhigh)
+        #expect(decoded.effort(for: .triage) == .medium)
+    }
 }

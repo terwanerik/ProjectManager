@@ -161,8 +161,9 @@ public actor DefaultCoordinatorService: CoordinatorService {
             logger.error("Settings unreadable: \(error.localizedDescription)")
             loaded = .defaults
         }
-        let model = loaded.settings(for: repository.id)
-            .model(for: .coordinator).cliName
+        let chosen = loaded.settings(for: repository.id)
+        let model = chosen.model(for: .coordinator).cliName
+        let effort = chosen.effort(for: .coordinator).cliName
         let claude: String
         if loaded.claudePath.isEmpty {
             do {
@@ -176,6 +177,7 @@ public actor DefaultCoordinatorService: CoordinatorService {
         return [
             claude,
             "--model", model,
+            "--effort", effort,
             sessionFlag, sessionID.uuidString.lowercased(),
             "--append-system-prompt",
             Self.prompt(proposed: paths.proposedSettings)

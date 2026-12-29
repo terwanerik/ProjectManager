@@ -56,4 +56,18 @@ struct AgentRunTests {
         )
         #expect(try decode(json(run)) == run)
     }
+
+    @Test func runWithoutEffortDecodes() throws {
+        var run = PipelineFixtures.run(.code, .failed)
+        run.effort = .high
+        var object = try json(run)
+        #expect(object.removeValue(forKey: "effort") != nil)
+        #expect(try decode(object).effort == nil)
+    }
+
+    @Test func effortSurvivesARoundTrip() throws {
+        var run = PipelineFixtures.run(.code, .running)
+        run.effort = .max
+        #expect(try decode(json(run)).effort == .max)
+    }
 }

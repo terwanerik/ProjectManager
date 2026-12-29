@@ -45,10 +45,22 @@ struct PromptBuilderTests {
             .code(brief: nil, commentID: nil),
             settings: settings
         )
-        #expect(text.contains("(model: haiku)"))
-        #expect(text.contains("(model: sonnet)"))
+        #expect(text.contains("(model: haiku, effort: medium)"))
+        #expect(text.contains("(model: sonnet, effort: medium)"))
         #expect(!text.contains("claude-haiku-5-5"))
         #expect(!text.contains("claude-sonnet-5-6"))
+    }
+
+    @Test func buildAndTestSubagentsGetTheirOwnEffort() {
+        var settings = configured
+        settings.efforts = [.build: .low, .test: .high]
+        let text = prompt(
+            .code,
+            .code(brief: nil, commentID: nil),
+            settings: settings
+        )
+        #expect(text.contains("(model: haiku, effort: low)"))
+        #expect(text.contains("(model: sonnet, effort: high)"))
     }
 
     @Test func codePromptVerifiesLocallyWithSubagents() {
@@ -59,8 +71,8 @@ struct PromptBuilderTests {
         )
         #expect(text.contains("`make build`"))
         #expect(text.contains("`make test`"))
-        #expect(text.contains("(model: haiku)"))
-        #expect(text.contains("(model: sonnet)"))
+        #expect(text.contains("(model: haiku, effort: medium)"))
+        #expect(text.contains("(model: sonnet, effort: medium)"))
         #expect(text.contains("PM-STAGE: build running"))
         #expect(text.contains("PM-STAGE: build failed"))
         #expect(text.contains("`PM-STAGE: build passed`"))

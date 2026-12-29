@@ -51,7 +51,7 @@ struct DefaultCoordinatorServiceTests {
         #expect(new.hasPrefix(
             "rex new pm-fieldnote --json --cwd /tmp/clone -- /usr/bin/claude"
         ))
-        #expect(new.contains("--model opus "))
+        #expect(new.contains("--model opus --effort medium "))
         #expect(new.contains("--session-id "))
         #expect(new.contains("--append-system-prompt "))
         #expect(new.contains("/tmp/pm-test/settings.proposed.json"))
@@ -63,7 +63,8 @@ struct DefaultCoordinatorServiceTests {
         settings.repositories = [
             RepositorySettings(
                 repositoryID: repository.id,
-                models: [.coordinator: .opus5_6]
+                models: [.coordinator: .opus5_6],
+                efforts: [.coordinator: .high]
             )
         ]
         try await makeService(runner: runner, settings: settings).open(
@@ -71,7 +72,7 @@ struct DefaultCoordinatorServiceTests {
             clone: URL(filePath: "/tmp/clone")
         )
         let new = try #require(await runner.calls.last)
-        #expect(new.contains("--model claude-opus-5-6 "))
+        #expect(new.contains("--model claude-opus-5-6 --effort high "))
     }
 
     @Test func terminalScriptStartsThenResumesSession() async throws {

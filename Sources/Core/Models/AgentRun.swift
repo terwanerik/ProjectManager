@@ -20,6 +20,8 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
     public var resumedAt: Date?
     /// What the run was started for; `nil` for older runs.
     public var task: AgentTask?
+    /// `nil` for older runs, which get no `--effort` flag.
+    public var effort: EffortLevel?
 
     public init(
         id: UUID,
@@ -37,7 +39,8 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
         summary: String,
         stopReason: StopReason? = nil,
         resumedAt: Date? = nil,
-        task: AgentTask? = nil
+        task: AgentTask? = nil,
+        effort: EffortLevel? = nil
     ) {
         self.id = id
         self.repositoryID = repositoryID
@@ -55,6 +58,7 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
         self.stopReason = stopReason
         self.resumedAt = resumedAt
         self.task = task
+        self.effort = effort
     }
 
     /// A missing or unreadable `task` becomes `nil`, so that a change to
@@ -82,6 +86,7 @@ nonisolated public struct AgentRun: Sendable, Hashable, Codable, Identifiable {
             forKey: .stopReason
         )
         resumedAt = try c.decodeIfPresent(Date.self, forKey: .resumedAt)
+        effort = try c.decodeIfPresent(EffortLevel.self, forKey: .effort)
         do {
             task = try c.decodeIfPresent(AgentTask.self, forKey: .task)
         } catch {
