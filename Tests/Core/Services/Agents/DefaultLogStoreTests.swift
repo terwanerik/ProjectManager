@@ -50,6 +50,44 @@ struct DefaultLogStoreTests {
         #expect(entries.map(\.id) == [0, 200])
     }
 
+    @Test func lastAssistantTextReadsTheFullText() async throws {
+        let root = tempRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let worktree = URL(filePath: "/tmp/wt.2")
+        let id = UUID()
+        let file = DefaultLogStore.sessionFile(
+            root: root,
+            sessionID: id,
+            worktree: worktree
+        )
+        try FileManager.default.createDirectory(
+            at: file.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let long = String(repeating: "b", count: 1_000)
+        let text = """
+        {"type":"user","message":{"content":"Go"}}
+        {"type":"assistant","message":{"content":[\
+        {"type":"text","text":"\(long)"}]}}
+        """
+        try text.write(to: file, atomically: true, encoding: .utf8)
+        let store = DefaultLogStore(root: root)
+        #expect(
+            await store.lastAssistantText(sessionID: id, worktree: worktree)
+                == long
+        )
+    }
+
+    @Test func lastAssistantTextIsNilForAMissingFile() async {
+        let store = DefaultLogStore(root: tempRoot())
+        #expect(
+            await store.lastAssistantText(
+                sessionID: UUID(),
+                worktree: URL(filePath: "/tmp/none")
+            ) == nil
+        )
+    }
+
     @Test func missingFileGivesNoEntriesAndFollowYieldsOnce() async {
         let store = DefaultLogStore(
             root: tempRoot(),

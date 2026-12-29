@@ -46,6 +46,32 @@ public actor DefaultLogStore: LogStore {
         ))
     }
 
+    public func lastAssistantText(
+        sessionID: UUID,
+        worktree: URL
+    ) async -> String? {
+        let file = Self.sessionFile(
+            root: root,
+            sessionID: sessionID,
+            worktree: worktree
+        )
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            return nil
+        }
+        do {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            return SessionLogParser.lastAssistantText(
+                in: text.split(
+                    separator: "\n",
+                    omittingEmptySubsequences: true
+                ).map(String.init)
+            )
+        } catch {
+            logger.error("Read failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
     public func follow(
         sessionID: UUID,
         worktree: URL
