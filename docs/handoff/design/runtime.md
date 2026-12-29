@@ -21,11 +21,11 @@ Assumption to verify in a spike: reading the transcript file and sending input t
 
 ## Default models
 
-| Agent | Model |
-|---|---|
-| Coordinator, Triage, Comment | Opus (latest) |
-| Code | Sonnet (latest) |
-| Build, Test | Haiku (latest) |
+| Agent | Model | Effort |
+|---|---|---|
+| Coordinator, Triage, Comment | Opus (latest) | Medium |
+| Code | Sonnet (latest) | Medium |
+| Build, Test | Haiku (latest) | Medium |
 
 ## Coming from a single-repository script
 

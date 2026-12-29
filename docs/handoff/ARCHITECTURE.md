@@ -132,6 +132,10 @@ enum ModelChoice: String, CaseIterable  // rawValue == the CLI argument
                              // only family names
   var isLatest: Bool
   var displayName: String    // "Opus (latest)", "Opus 5.6" …
+enum EffortLevel: String, CaseIterable  // low, medium, high, xhigh, max
+  static let standard: EffortLevel   // medium, Claude's default
+  var cliName: String        // rawValue, the `--effort` argument
+  var displayName: String    // "Low" … "Extra high", "Max"
 enum StageState: String  // pending, running, done, failed, blocked
 struct RelayProgress
   states: [AgentRole: StageState]   // only AgentRole.stages
@@ -144,7 +148,8 @@ struct AgentRun: Identifiable
   id: UUID, repositoryID: String, issueNumber: Int?, role: AgentRole,
   model: ModelChoice, state: RunState, sessionID: UUID, attempt: Int,
   startedAt: Date, endedAt: Date?, worktreePath: String?, branch: String?,
-  summary: String, stopReason: StopReason?, resumedAt: Date?
+  summary: String, stopReason: StopReason?, resumedAt: Date?,
+  effort: EffortLevel?  // nil for older runs
 enum LogKind: String  // user, assistant, tool, toolResult, system, error
 struct LogEntry: Identifiable
   id: Int (line index), date: Date?, kind: LogKind, text: String
@@ -155,8 +160,10 @@ struct RepositorySettings: Identifiable  // id = repositoryID
   timeLimitMinutes: Int (240), allowedUsers: AllowedUsers (.collaborators),
   isPaused: Bool (false), localPath: String?,
   buildCommand: String?, testCommand: String?  // run by Build and Test
+  efforts: [AgentRole: EffortLevel]?
   static func defaults(for repositoryID: String) -> RepositorySettings
   func model(for: AgentRole) -> ModelChoice
+  func effort(for: AgentRole) -> EffortLevel  // standard when unset
 struct AppSettings
   claudePath: String (""), rexEnabled: Bool (true),
   notificationsEnabled: Bool (true), launchAtLogin: Bool (true),

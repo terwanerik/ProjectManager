@@ -223,7 +223,8 @@ verified ones).
   --force`.
 - `DefaultAgentRunner` (actor): one active run per issue (`alreadyRunning`
   guard keyed by repo+issue); builds args: `-p <prompt> --output-format
-  stream-json --verbose --model <cliName> --settings <file> --session-id
+  stream-json --verbose --model <cliName> --effort <level> --settings <file>
+  --session-id
   <uuid>` (or `--resume <uuid>` when `resume`), `--permission-mode
   bypassPermissions` is NOT used: use `--permission-mode acceptEdits
   --permission-prompts none`; cwd = worktree; streams lines through
@@ -367,7 +368,8 @@ Screenshots: ScreenCoordinator-*, ScreenSettings-*.
   `[DiffLine]`.
 - `DefaultCoordinatorService` (actor): `isAvailable` = `rex` located and `rex
   ls` exits 0. `open` = if no session `pm-<name>`, `rex new pm-<name> --json
-  --cwd <clone> -- <claude> --model <coordinator model> --session-id <uuid>
+  --cwd <clone> -- <claude> --model <coordinator model> --effort <coordinator effort>
+  --session-id <uuid>
   --append-system-prompt <coordinator prompt>` (prompt says: you configure
   Project Manager for this repo; edit only `<AppPaths.proposedSettings>`;
   the user applies changes); stores session ids per repo in memory.
@@ -383,7 +385,7 @@ Screenshots: ScreenCoordinator-*, ScreenSettings-*.
   button; Rex unavailable → `ContentUnavailableView` "Rex is not running"
   with the `rex` instructions.
 - RepositorySettingsView: `Form` `.formStyle(.grouped)`: Polling interval
-  picker (1, 5, 15 min), per-agent model `Picker`s (AgentBadge label),
+  picker (1, 5, 15 min), per-agent model and effort `Picker`s (AgentBadge label),
   attempt limit stepper (1–5), time limit picker (30, 60, 120 min), who can
   start agents (collaborators / listed users text field), workflow approval
   toggle, publish toggle, runner toggle, Memory section ("Notes for this
