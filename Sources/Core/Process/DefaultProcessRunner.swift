@@ -8,7 +8,11 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
         category: "DefaultProcessRunner"
     )
 
-    public init() {}
+    private let outputGrace: Duration
+
+    public init(outputGrace: Duration = .seconds(2)) {
+        self.outputGrace = outputGrace
+    }
 
     /// `environment` is merged over the current environment.
     @concurrent
@@ -95,8 +99,10 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
             throw .launchFailed(launchError)
         }
 
-        let stdout = await out.result(waitingAtMost: .seconds(2))
-        let stderr = await err.result(waitingAtMost: .seconds(2))
+        let grace = outputGrace
+        async let pendingStdout = out.result(waitingAtMost: grace)
+        async let pendingStderr = err.result(waitingAtMost: grace)
+        let (stdout, stderr) = await (pendingStdout, pendingStderr)
         if stdout.timedOut || stderr.timedOut {
             logger.error(
                 """
@@ -179,10 +185,16 @@ nonisolated public struct DefaultProcessRunner: ProcessRunner {
                 continuation.yield(.errorLine(line))
             }
         }
+        let grace = outputGrace
         process.terminationHandler = { finished in
             Task {
-                let stdout = await outReader.result(waitingAtMost: .seconds(2))
-                let stderr = await errReader.result(waitingAtMost: .seconds(2))
+                async let pendingStdout = outReader.result(
+                    waitingAtMost: grace
+                )
+                async let pendingStderr = errReader.result(
+                    waitingAtMost: grace
+                )
+                let (stdout, stderr) = await (pendingStdout, pendingStderr)
                 if stdout.timedOut || stderr.timedOut {
                     exitLogger.error(
                         """

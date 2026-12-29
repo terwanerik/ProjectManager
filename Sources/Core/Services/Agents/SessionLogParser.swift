@@ -36,6 +36,30 @@ nonisolated public enum SessionLogParser {
         }
     }
 
+    /// The last non-empty `text` block of the last `assistant` line, in full
+    /// (no truncation), or nil when there is none.
+    public static func lastAssistantText(in lines: [String]) -> String? {
+        for line in lines.reversed() {
+            guard
+                let object = jsonObject(line),
+                object["type"] as? String == "assistant",
+                let message = object["message"] as? [String: Any],
+                let blocks = message["content"] as? [[String: Any]]
+            else { continue }
+            let texts = blocks.compactMap { block -> String? in
+                guard block["type"] as? String == "text",
+                      let text = block["text"] as? String
+                else { return nil }
+                let trimmed = text.trimmingCharacters(
+                    in: .whitespacesAndNewlines
+                )
+                return trimmed.isEmpty ? nil : trimmed
+            }
+            if let last = texts.last { return last }
+        }
+        return nil
+    }
+
     public static func jsonObject(_ line: String) -> [String: Any]? {
         guard let data = line.data(using: .utf8) else { return nil }
         do {

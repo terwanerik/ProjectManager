@@ -97,7 +97,7 @@ public final class DefaultRepositoriesViewModel: RepositoriesViewModel {
                 repository: repository,
                 openIssues: issues.filter { !$0.status.isClosed }.count,
                 runningAgents: workspace.activeRuns(in: repository.id).count,
-                blocked: workspace.blockedIssues(in: repository.id).count,
+                blocked: workspace.issuesNeedingYou(in: repository.id).count,
                 isLoading: !workspace.syncedRepositories
                     .contains(repository.id) && issues.isEmpty
             )

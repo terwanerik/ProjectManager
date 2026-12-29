@@ -337,20 +337,27 @@ nonisolated private struct PipelinePass {
         }
         guard
             !remaining.isEmpty,
-            !busy.contains(number),
-            !issue.isBlocked
+            !busy.contains(number)
         else { return false }
         guard !hasPendingComment(on: number) else { return true }
         guard codeAttempts(for: number) < snapshot.settings.attemptLimit
         else {
-            commentAndBlock(
-                issue,
-                role: .code,
-                text: PipelineText.attemptLimit(issue: number)
-            )
+            if !issue.isBlocked {
+                commentAndBlock(
+                    issue,
+                    role: .code,
+                    text: PipelineText.attemptLimit(issue: number)
+                )
+            }
             return true
         }
         guard canStart else { return true }
+        // Your review feedback counts as the answer to what was open.
+        if issue.isBlocked {
+            actions.append(
+                .removeLabel(issue: number, IssueLabel.blocked)
+            )
+        }
         if issue.status != .inProgress {
             actions.append(.setStatus(issue: number, .inProgress))
         }
@@ -426,6 +433,15 @@ nonisolated private struct PipelinePass {
                 {
                     handleCommentLimit(comment, among: comments, on: issue)
                 } else if canStart {
+                    // Your reply counts as the answer to what was open.
+                    if issue.isBlocked {
+                        actions.append(
+                            .removeLabel(
+                                issue: issue.number,
+                                IssueLabel.blocked
+                            )
+                        )
+                    }
                     start(
                         .triage,
                         issue: issue.number,

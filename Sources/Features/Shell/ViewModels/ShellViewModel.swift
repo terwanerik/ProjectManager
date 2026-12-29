@@ -76,7 +76,7 @@ public final class DefaultShellViewModel: ShellViewModel {
     public var isPaused: Bool { workspace.isPaused }
 
     public var needsAttention: Bool {
-        !workspace.blockedIssues(in: repository.id).isEmpty
+        !workspace.issuesNeedingYou(in: repository.id).isEmpty
     }
 
     public var connectionText: String? {
@@ -190,7 +190,7 @@ public final class DefaultShellViewModel: ShellViewModel {
     public func badge(for section: RepositorySection) -> Int {
         switch section {
         case .board:
-            workspace.blockedIssues(in: repository.id).count
+            workspace.issuesNeedingYou(in: repository.id).count
         case .agents:
             workspace.activeRuns(in: repository.id).count
         case .coordinator, .settings:

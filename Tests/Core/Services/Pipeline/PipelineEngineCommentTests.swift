@@ -36,6 +36,61 @@ struct PipelineEngineCommentTests {
         )
     }
 
+    private var blockedIssue: ProjectManager.Issue {
+        F.issue(1, status: .inReview, labels: ["ready", "blocked"])
+    }
+
+    @Test func humanCommentOnBlockedIssueRemovesTheLabelThenTriages() {
+        #expect(
+            F.actions(snapshot([F.comment(10)], issue: blockedIssue))
+                == [
+                    .removeLabel(issue: 1, "blocked"),
+                    .startAgent(
+                        .triage,
+                        issue: 1,
+                        task: .triageComment(commentID: 10)
+                    )
+                ]
+        )
+    }
+
+    @Test func unblockedIssueGetsNoRemoveLabel() {
+        let actions = F.actions(snapshot([F.comment(10)]))
+        #expect(!actions.contains(.removeLabel(issue: 1, "blocked")))
+    }
+
+    @Test func agentOrStrangerCommentOnBlockedIssueIsOnlyMarked() {
+        let marker = AgentMarker(role: .code, runID: UUID())
+        let agent = F.comment(10, body: marker.stamp("Done"))
+        let stranger = F.comment(11, author: "stranger")
+        #expect(
+            F.actions(snapshot([agent, stranger], issue: blockedIssue))
+                == [
+                    .markProcessed(commentID: 10),
+                    .markProcessed(commentID: 11)
+                ]
+        )
+    }
+
+    @Test func busyBlockedIssueKeepsTheLabel() {
+        let actions = F.actions(
+            snapshot(
+                [F.comment(10)],
+                issue: blockedIssue,
+                runs: [F.run(.code, .running)]
+            )
+        )
+        #expect(!actions.contains(.removeLabel(issue: 1, "blocked")))
+    }
+
+    @Test func blockedIssueAtTheLimitKeepsTheLabel() {
+        let runs = triageRuns(3, comment: 10)
+        let actions = F.actions(
+            snapshot([F.comment(10)], issue: blockedIssue, runs: runs)
+        )
+        #expect(!actions.contains(.removeLabel(issue: 1, "blocked")))
+    }
+
     @Test func commentFromOthersIsOnlyMarked() {
         let stranger = F.comment(10, author: "stranger")
         #expect(

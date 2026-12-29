@@ -221,7 +221,7 @@ public final class BackgroundLoop {
             await driver.tick(repository, cleanUpOnly: isPaused)
         }
         await notifyNewlyBlocked()
-        await notifications.setBadge(workspace.blockedCount)
+        await notifications.setBadge(workspace.needsYouCount)
     }
 
     private func isTracked(_ repository: Repository) -> Bool {
@@ -233,7 +233,7 @@ public final class BackgroundLoop {
     private func notifyNewlyBlocked() async {
         var current: Set<String> = []
         for repository in workspace.repositories {
-            for issue in workspace.blockedIssues(in: repository.id) {
+            for issue in workspace.issuesNeedingYou(in: repository.id) {
                 let key = "\(repository.id)/\(issue.number)"
                 current.insert(key)
                 guard notified.insert(key).inserted else { continue }

@@ -2,6 +2,7 @@ import Foundation
 
 public actor MockLogStore: LogStore {
     public var logs: [UUID: [LogEntry]]
+    public var lastAssistantTexts: [UUID: String] = [:]
     public private(set) var calls: [String] = []
 
     public init(logs: [UUID: [LogEntry]] = [:]) {
@@ -15,6 +16,18 @@ public actor MockLogStore: LogStore {
     public func entries(sessionID: UUID, worktree: URL) async -> [LogEntry] {
         calls.append("entries \(sessionID)")
         return logs[sessionID] ?? []
+    }
+
+    public func lastAssistantText(
+        sessionID: UUID,
+        worktree: URL
+    ) async -> String? {
+        calls.append("lastAssistantText \(sessionID)")
+        return lastAssistantTexts[sessionID]
+    }
+
+    public func setLastAssistantText(_ text: String, for sessionID: UUID) {
+        lastAssistantTexts[sessionID] = text
     }
 
     public func follow(

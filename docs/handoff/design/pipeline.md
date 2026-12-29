@@ -22,13 +22,15 @@ Labels remain only for what status cannot say: `ready` (triaged) and `blocked` (
 
 ## The relay
 
-1. **New issue** → Triage writes an analysis into the issue (original text stays on top), sets the type, adds `ready`. If it has a blocking question, it asks and adds `blocked`; once you answer it, Triage removes `blocked` and adds `ready`.
+1. **New issue** → Triage writes an analysis into the issue (original text stays on top), sets the type, adds `ready`. If it has a blocking question, it asks and adds `blocked`; once you answer it, the app removes `blocked` and Triage adds `ready` (or asks again and re-adds `blocked`).
 2. **You move it to Todo.** A Todo issue without `ready` is triaged first.
 3. **Code** takes a stalled In progress issue (no active run, no pull request) first, then the top Todo issue. It sets In progress and works on a branch.
 4. **Build, then Test** run as subagents of the Code agent, locally in its worktree, with the commands from the repository's settings. Code fixes what they report until both pass, then opens the pull request ready for review. Its `PM-STAGE: <role> running|passed|failed` lines drive the Build and Test stages on the board.
 5. **Comment** on an issue or pull request → Triage decides: Comment answers, or Code changes. Review feedback on a pull request goes back to Code. The attempts start over when you comment or give review feedback. Code only acts on review feedback for the app's own `pm/issue-<number>` pull requests, and does not start from a comment while a pull request from another branch is open for the issue (it explains that in a comment instead).
 6. **Merge conflicts**: an open `pm/issue-<number>` pull request that GitHub reports as conflicting (never while it is still unknown) gets a Code run that merges the base branch into it, verifies and pushes, after any pending review feedback.
 7. **Failure** that Code cannot fix within the set number of attempts → the app posts a stamped comment on the issue and adds `blocked` (it never posts twice for an already blocked issue). A comment or feedback whose run fails is tried again up to the attempt limit, after which the app does the same. Reply on GitHub or in the inspector to continue.
+
+**Needs you** means `blocked` and the latest comment is from an agent (or there is none). It hides the moment you reply. A human reply (issue comment or PR review) removes `blocked` on the tick that starts Triage or Code; the label stays if that run cannot start yet or the attempt limit is hit.
 8. **You merge.** The issue closes and lands in Done.
 
 ## Stacks (one-shotting several issues)

@@ -169,16 +169,24 @@ public final class Workspace {
         return usage.highestPercent >= settings.usageLimitPercent
     }
 
-    /// Open issues marked `blocked` in one repository.
-    public func blockedIssues(in repositoryID: String) -> [Issue] {
-        (issues[repositoryID] ?? []).filter {
-            $0.isBlocked && !$0.status.isClosed
-        }
+    /// True when the issue is open, `blocked`, and waiting on you: its
+    /// newest comment is from an agent, or it has none.
+    public func needsYou(_ issue: Issue) -> Bool {
+        guard issue.isBlocked, !issue.status.isClosed else { return false }
+        let thread = comments[issue.repositoryID]?[issue.number] ?? []
+        guard let latest = thread.max(by: { $0.createdAt < $1.createdAt })
+        else { return true }
+        return latest.isFromAgent
     }
 
-    /// Open issues marked `blocked`, across all repositories.
-    public var blockedCount: Int {
-        repositories.reduce(0) { $0 + blockedIssues(in: $1.id).count }
+    /// Open issues waiting on you in one repository.
+    public func issuesNeedingYou(in repositoryID: String) -> [Issue] {
+        (issues[repositoryID] ?? []).filter { needsYou($0) }
+    }
+
+    /// Open issues waiting on you, across all repositories.
+    public var needsYouCount: Int {
+        repositories.reduce(0) { $0 + issuesNeedingYou(in: $1.id).count }
     }
 
     public func settings(for repositoryID: String) -> RepositorySettings {
