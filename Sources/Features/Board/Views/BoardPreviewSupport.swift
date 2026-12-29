@@ -13,7 +13,8 @@ public enum BoardPreviewSupport {
             github: MockGitHubService(),
             settingsStore: MockSettingsStore(),
             sync: MockIssueSyncService(),
-            runner: MockAgentRunner()
+            runner: MockAgentRunner(),
+            now: { DemoData.now }
         )
     }
 

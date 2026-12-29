@@ -111,6 +111,8 @@ public final class DefaultBoardViewModel: BoardViewModel {
     private let sync: any IssueSyncService
     private let runner: any AgentRunner
     private let wake: (String) -> Void
+    /// The time comment dates are relative to; previews fix it.
+    private let now: () -> Date
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "App",
         category: "BoardViewModel"
@@ -131,7 +133,8 @@ public final class DefaultBoardViewModel: BoardViewModel {
         settingsStore: any SettingsStore,
         sync: any IssueSyncService,
         runner: any AgentRunner,
-        wake: @escaping (String) -> Void = { _ in }
+        wake: @escaping (String) -> Void = { _ in },
+        now: @escaping () -> Date = { .now }
     ) {
         self.workspace = workspace
         self.repository = repository
@@ -140,6 +143,7 @@ public final class DefaultBoardViewModel: BoardViewModel {
         self.sync = sync
         self.runner = runner
         self.wake = wake
+        self.now = now
     }
 
     // MARK: Board
@@ -660,12 +664,16 @@ public final class DefaultBoardViewModel: BoardViewModel {
 
     private func commentContents(for number: Int) -> [IssueCommentContent] {
         let comments = workspace.comments[repository.id]?[number] ?? []
+        let now = now()
         return comments.sorted { $0.createdAt < $1.createdAt }.map {
             IssueCommentContent(
                 id: $0.id,
                 author: $0.marker == nil && $0.isFromAgent
                     ? text.agentAuthor : $0.author,
-                date: $0.createdAt.formatted(.relative(presentation: .named)),
+                date: Date.AnchoredRelativeFormatStyle(
+                    anchor: $0.createdAt,
+                    presentation: .named
+                ).format(now),
                 body: markdown($0.body),
                 agentRole: $0.marker?.role
             )

@@ -62,7 +62,8 @@ struct BoardViewModelTests {
         pullRequests: [PullRequest] = [],
         github: MockGitHubService? = nil,
         store: MockSettingsStore = MockSettingsStore(),
-        sync: MockIssueSyncService? = nil
+        sync: MockIssueSyncService? = nil,
+        now: @escaping () -> Date = { .now }
     ) -> (DefaultBoardViewModel, Workspace, MockGitHubService) {
         let github = github ?? MockGitHubService(issues: [repo.id: issues])
         let workspace = Workspace(
@@ -78,7 +79,8 @@ struct BoardViewModelTests {
             github: github,
             settingsStore: store,
             sync: sync ?? MockIssueSyncService(),
-            runner: MockAgentRunner()
+            runner: MockAgentRunner(),
+            now: now
         )
         return (viewModel, workspace, github)
     }
@@ -354,6 +356,31 @@ struct BoardViewModelTests {
         #expect(text.contains("Working on it"))
         #expect(!text.contains("pm:agent"))
         #expect(content?.comments.first?.agentRole == nil)
+    }
+
+    @Test func commentDatesAreRelativeToTheInjectedNow() {
+        let written = Date(timeIntervalSince1970: 1_000_000)
+        var now = written.addingTimeInterval(2 * 3600)
+        let (viewModel, workspace, _) = make(
+            issues: [issue(1, .todo)],
+            now: { now }
+        )
+        workspace.comments[repo.id] = [
+            1: [comment(1, "First", at: written.timeIntervalSince1970)]
+        ]
+        viewModel.select(1)
+        func expected() -> String {
+            Date.AnchoredRelativeFormatStyle(
+                anchor: written,
+                presentation: .named
+            ).format(now)
+        }
+        let first = viewModel.inspector?.comments.first?.date
+        #expect(first == expected())
+        now = written.addingTimeInterval(3 * 86_400)
+        let later = viewModel.inspector?.comments.first?.date
+        #expect(later == expected())
+        #expect(first != later)
     }
 
     private static func plainText(_ block: MarkdownBlock) -> String {
